@@ -1,8 +1,144 @@
-# teleprompter
-Teleprompter Project (Android)
+# Teleprompter
 
-Initial prompt:
-```prompt
+> App Android de teleprompter para cifras musicais com controle por gestos via câmera
+
+**Status**: 🚧 Em desenvolvimento - Dia 1 (Setup inicial)
+
+## Descrição
+
+Teleprompter para letra+cifra de músicas no formato ChordPro, com auto-scroll de velocidade controlável, transposição, biblioteca de músicas e controle por gestos via câmera frontal para uso ao vivo tocando instrumento.
+
+## Decisões Técnicas
+
+- **Formato de entrada**: ChordPro exclusivo (`.cho`)
+- **Linguagem**: Kotlin 1.9.22
+- **UI**: Jetpack Compose (BOM 2024.02.00)
+- **Build**: Gradle 8.2 + AGP 8.2
+- **SDK mínimo**: API 26 (Android 8.0)
+- **SDK alvo**: API 34 (Android 14)
+- **Persistência**: Room (SQLite)
+- **Câmera**: CameraX
+- **Reconhecimento de gestos**: MediaPipe Hands 0.10.9
+- **Fonte de renderização**: Monoespaçada (v1)
+
+## Como Rodar
+
+### Requisitos
+
+- Android Studio Hedgehog (2023.1.1) ou superior
+- JDK 17+
+- Device ou emulador Android 8.0+ (API 26+)
+
+### Passos
+
+1. Clone o repositório
+2. Abra o projeto no Android Studio
+3. Aguarde sincronização do Gradle
+4. Conecte um device Android via USB (ou inicie emulador)
+5. Run > Run 'app'
+
+## Estrutura do Projeto
+
+```
+app/
+├── src/main/
+│   ├── java/com/humbertofneto/teleprompter/
+│   │   ├── model/           # ChordProSong, Section, Chord
+│   │   ├── parser/          # ChordProParser
+│   │   ├── transpose/       # TransposeEngine
+│   │   ├── ui/              # Composables (Player, Library, Editor)
+│   │   └── MainActivity.kt
+│   ├── res/
+│   └── AndroidManifest.xml
+└── src/test/               # Testes unitários (parser, transposição)
+```
+
+## Roadmap / Progresso
+
+### Dia 1 (Target: 4-8h)
+- [ ] Estrutura do projeto Android criada
+- [ ] Parser ChordPro funcional (parsing de diretivas, acordes inline)
+- [ ] Engine de transposição (semitons, respeita acidentes)
+- [ ] Tela de Player com música hardcoded
+- [ ] Auto-scroll com controle de velocidade
+- [ ] Botões: Play/Pause, +/- velocidade, +/- tom
+- [ ] APK instalável no device
+
+### Dia 2
+- [ ] Banco de dados Room (entidades Song, Setlist)
+- [ ] Tela de Biblioteca (lista, busca)
+- [ ] Importar arquivo .cho
+- [ ] Editor básico com preview
+
+### Dia 3
+- [ ] Navegação por seções (próxima/anterior)
+- [ ] Modos: só-letra, só-acorde, palco
+- [ ] Setlists (criar, ordenar, iniciar)
+- [ ] Voltar ao topo
+
+### Dia 4
+- [ ] Integração CameraX
+- [ ] MediaPipe Hands rodando
+- [ ] 1 gesto funcional (prova de conceito)
+
+### Dia 5+
+- [ ] 3-4 gestos estáveis
+- [ ] Calibração de sensibilidade
+- [ ] Toggle ativar/desativar gestos no player
+- [ ] Teste ao vivo com instrumento
+
+## Funcionalidades Planejadas
+
+### Tela do Player (MVP)
+- Auto-scroll com velocidade ajustável
+- Transposição (+/- semitom)
+- Navegação por seções (verse, chorus, bridge)
+- Ajuste de fonte
+- Voltar ao topo
+- Modos de visualização (só letra, só acorde, palco)
+
+### Biblioteca
+- Lista de músicas com busca
+- Importar arquivos .cho
+- Editar/duplicar/deletar
+
+### Editor
+- Edição de texto ChordPro
+- Syntax highlight básico
+- Preview renderizado
+
+### Gestos (MediaPipe Hands)
+- Palma parada: Play/Pause
+- Mão subindo/descendo: acelera/desacelera scroll (contínuo)
+- Swipe lateral: próxima/anterior seção
+- Dois dedos subindo: voltar ao topo
+
+### Configurações
+- Velocidade padrão de scroll
+- Fonte padrão
+- Tema claro/escuro
+- Sensibilidade dos gestos
+
+## Workflow de Desenvolvimento
+
+Código escrito em macOS/Linux, buildado e testado no Windows com Android Studio + device físico. Fluxo:
+
+1. Código escrito e commitado aqui
+2. Push para GitHub
+3. Pull no Windows
+4. Build no Android Studio
+5. Teste no device
+6. Logs/erros reportados de volta
+7. Correção, repetir
+
+---
+
+## Apêndice: Prompt Inicial
+
+<details>
+<summary>Clique para expandir o contexto completo do projeto (prompt da sessão inicial)</summary>
+
+```
 Vou iniciar o desenvolvimento de um app Android para Android que acabei de decidir começar.
 Esse projeto foi discutido anteriormente em outra sessão e já tem decisões de
 arquitetura e escopo acordadas. Leia todo o contexto abaixo antes de propor
@@ -278,3 +414,5 @@ NOTAS FINAIS
 - Sem placeholder em código, sem TODOs vagos. Se algo fica para depois,
   documente explicitamente o que falta e por quê foi adiado.
 ```
+
+</details>
