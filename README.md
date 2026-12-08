@@ -2,6 +2,7 @@
 Teleprompter Project (Android)
 
 Initial prompt:
+```prompt
 Vou iniciar o desenvolvimento de um app Android para Android que acabei de decidir começar.
 Esse projeto foi discutido anteriormente em outra sessão e já tem decisões de
 arquitetura e escopo acordadas. Leia todo o contexto abaixo antes de propor
@@ -276,3 +277,4 @@ NOTAS FINAIS
 - Escreva mensagens de commit claras, em português, descrevendo o "porquê".
 - Sem placeholder em código, sem TODOs vagos. Se algo fica para depois,
   documente explicitamente o que falta e por quê foi adiado.
+```
