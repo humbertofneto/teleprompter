@@ -197,17 +197,17 @@ fun PlayerScreen(
                 // Determine section label and colors (sober QME style)
                 val (sectionLabel, borderColor) = when (section.type) {
                     com.humbertofneto.teleprompter.model.SectionType.VERSE ->
-                        Pair("VERSE $verseCount", Color(0xFF43A047)) // Soft green
+                        Pair("VERSE $verseCount", Color(0xFF43A047)) // Green
                     com.humbertofneto.teleprompter.model.SectionType.CHORUS ->
-                        Pair("CHORUS", Color(0xFF43A047)) // Same green for consistency
+                        Pair("CHORUS", Color(0xFFFFA726)) // Orange
                     com.humbertofneto.teleprompter.model.SectionType.BRIDGE ->
-                        Pair("BRIDGE", Color(0xFF43A047))
+                        Pair("BRIDGE", Color(0xFFAB47BC)) // Purple
                     com.humbertofneto.teleprompter.model.SectionType.INTRO ->
-                        Pair("INTRO", Color(0xFF43A047))
+                        Pair("INTRO", Color(0xFF42A5F5)) // Blue
                     com.humbertofneto.teleprompter.model.SectionType.OUTRO ->
-                        Pair("OUTRO", Color(0xFF43A047))
+                        Pair("OUTRO", Color(0xFFEF5350)) // Red
                     else ->
-                        Pair(section.type.name, Color(0xFF43A047))
+                        Pair(section.type.name, Color(0xFF9E9E9E)) // Gray
                 }
 
                 Card(
