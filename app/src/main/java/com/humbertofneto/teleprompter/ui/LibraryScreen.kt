@@ -16,7 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Song
-import com.humbertofneto.teleprompter.ui.components.MicrophoneLogo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,26 +33,19 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header with Logo
+        // App Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
                 .padding(16.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Start
-            ) {
-                MicrophoneLogo(size = 32.dp, color = Color(0xFF43A047))
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "GigScroll",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
+            Text(
+                text = "GigScroll",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
         }
 
         // Library info bar
