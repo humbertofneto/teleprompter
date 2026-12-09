@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onAddSampleClick = {
                                     libraryViewModel.addSampleSong()
+                                },
+                                onDeleteSong = { song ->
+                                    libraryViewModel.deleteSong(song)
                                 }
                             )
                         }

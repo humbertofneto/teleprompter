@@ -25,7 +25,8 @@ fun LibraryScreen(
     onSearchQueryChange: (String) -> Unit,
     onSongClick: (Int) -> Unit,
     onImportClick: () -> Unit,
-    onAddSampleClick: () -> Unit
+    onAddSampleClick: () -> Unit,
+    onDeleteSong: (Song) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -132,7 +133,8 @@ fun LibraryScreen(
                 items(songs) { song ->
                     SongItem(
                         song = song,
-                        onClick = { onSongClick(song.id) }
+                        onClick = { onSongClick(song.id) },
+                        onDeleteClick = { onDeleteSong(song) }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -173,41 +175,57 @@ fun LibraryScreen(
 }
 
 @Composable
-fun SongItem(song: Song, onClick: () -> Unit) {
+fun SongItem(song: Song, onClick: () -> Unit, onDeleteClick: () -> Unit) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFF1E1E1E)
         ),
         shape = RoundedCornerShape(8.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = song.title,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            if (song.artist != null) {
-                Spacer(modifier = Modifier.height(4.dp))
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
-                    text = song.artist,
-                    fontSize = 14.sp,
-                    color = Color(0xFF9E9E9E)
+                    text = song.title,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
+                if (song.artist != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = song.artist,
+                        fontSize = 14.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
+                if (song.key != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Key: ${song.key}",
+                        fontSize = 12.sp,
+                        color = Color(0xFF43A047)
+                    )
+                }
             }
-            if (song.key != null) {
-                Spacer(modifier = Modifier.height(4.dp))
+
+            // Delete button
+            IconButton(
+                onClick = onDeleteClick,
+                modifier = Modifier.size(40.dp)
+            ) {
                 Text(
-                    text = "Key: ${song.key}",
-                    fontSize = 12.sp,
-                    color = Color(0xFF43A047)
+                    text = "🗑",
+                    fontSize = 20.sp
                 )
             }
         }
