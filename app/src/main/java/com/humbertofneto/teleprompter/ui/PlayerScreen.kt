@@ -18,6 +18,7 @@ import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun PlayerScreen() {
@@ -47,6 +48,8 @@ fun PlayerScreen() {
     var fontSize by remember { mutableStateOf(16) }
     var scrollSpeed by remember { mutableStateOf(1.0f) }
     var isPlaying by remember { mutableStateOf(false) }
+
+    val scope = rememberCoroutineScope()
 
     val currentSong = remember(baseSong, transposeSemitones) {
         if (transposeSemitones == 0) baseSong
@@ -173,7 +176,7 @@ fun PlayerScreen() {
                         modifier = Modifier.size(64.dp)
                     ) {
                         Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
                             modifier = Modifier.size(48.dp)
                         )
@@ -185,12 +188,12 @@ fun PlayerScreen() {
                             IconButton(
                                 onClick = { if (scrollSpeed > 0.5f) scrollSpeed -= 0.5f }
                             ) {
-                                Icon(Icons.Default.Remove, "Slower")
+                                Icon(Icons.Filled.Remove, "Slower")
                             }
                             IconButton(
                                 onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.5f }
                             ) {
-                                Icon(Icons.Default.Add, "Faster")
+                                Icon(Icons.Filled.Add, "Faster")
                             }
                         }
                     }
@@ -198,12 +201,12 @@ fun PlayerScreen() {
                     IconButton(
                         onClick = {
                             isPlaying = false
-                            kotlinx.coroutines.GlobalScope.launch {
+                            scope.launch {
                                 scrollState.animateScrollTo(0)
                             }
                         }
                     ) {
-                        Icon(Icons.Default.VerticalAlignTop, "To Top")
+                        Icon(Icons.Filled.VerticalAlignTop, "To Top")
                     }
                 }
 
@@ -218,10 +221,10 @@ fun PlayerScreen() {
                         Text("Transpose: ${if (transposeSemitones > 0) "+" else ""}$transposeSemitones")
                         Row {
                             IconButton(onClick = { transposeSemitones-- }) {
-                                Icon(Icons.Default.KeyboardArrowDown, "Down semitone")
+                                Icon(Icons.Filled.KeyboardArrowDown, "Down semitone")
                             }
                             IconButton(onClick = { transposeSemitones++ }) {
-                                Icon(Icons.Default.KeyboardArrowUp, "Up semitone")
+                                Icon(Icons.Filled.KeyboardArrowUp, "Up semitone")
                             }
                         }
                     }
@@ -232,12 +235,12 @@ fun PlayerScreen() {
                             IconButton(
                                 onClick = { if (fontSize > 10) fontSize-- }
                             ) {
-                                Icon(Icons.Default.Remove, "Smaller")
+                                Icon(Icons.Filled.Remove, "Smaller")
                             }
                             IconButton(
                                 onClick = { if (fontSize < 32) fontSize++ }
                             ) {
-                                Icon(Icons.Default.Add, "Larger")
+                                Icon(Icons.Filled.Add, "Larger")
                             }
                         }
                     }
