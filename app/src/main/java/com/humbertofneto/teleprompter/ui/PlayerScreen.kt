@@ -29,8 +29,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun PlayerScreen() {
-    // Sample song hardcoded for testing
+fun PlayerScreen(
+    songId: Int? = null,
+    onBackClick: (() -> Unit)? = null
+) {
+    // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
         {title: Amazing Grace}
         {artist: John Newton}
@@ -69,10 +72,22 @@ fun PlayerScreen() {
         {end_of_verse}
     """.trimIndent()
 
+    // Load song from database if songId provided
+    var chordProContent by remember { mutableStateOf(sampleChordPro) }
+    var isLoading by remember { mutableStateOf(songId != null) }
+
+    LaunchedEffect(songId) {
+        if (songId != null) {
+            // TODO: Load from database here
+            // For now, just use sample
+            isLoading = false
+        }
+    }
+
     val parser = remember { ChordProParser() }
     val transposeEngine = remember { TransposeEngine() }
 
-    val baseSong = remember { parser.parse(sampleChordPro) }
+    val baseSong = remember(chordProContent) { parser.parse(chordProContent) }
 
     var transposeSemitones by remember { mutableStateOf(0) }
     var fontSize by remember { mutableStateOf(16) }
