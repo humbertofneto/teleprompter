@@ -35,6 +35,28 @@ fun PlayerScreen() {
         [C]Grace, [G]grace, God's [D]grace
         [C]Grace that will [G]pardon and [D]cleanse with[G]in
         {end_of_chorus}
+        {start_of_verse}
+        [G]Twas grace that [C]taught my [G]heart to fear
+        And [Em]grace my [D]fears re[G]lieved
+        How [G]precious [C]did that [G]grace appear
+        The [Em]hour I [D]first be[G]lieved
+        {end_of_verse}
+        {start_of_verse}
+        [G]Through many [C]dangers [G]toils and snares
+        I [Em]have al[D]ready [G]come
+        Tis [G]grace hath [C]brought me [G]safe thus far
+        And [Em]grace will [D]lead me [G]home
+        {end_of_verse}
+        {start_of_chorus}
+        [C]Grace, [G]grace, God's [D]grace
+        [C]Grace that will [G]pardon and [D]cleanse with[G]in
+        {end_of_chorus}
+        {start_of_verse}
+        [G]When we've been [C]there ten [G]thousand years
+        [Em]Bright shining [D]as the [G]sun
+        We've [G]no less [C]days to [G]sing God's praise
+        Than [Em]when we [D]first be[G]gun
+        {end_of_verse}
     """.trimIndent()
 
     val parser = remember { ChordProParser() }
@@ -56,12 +78,23 @@ fun PlayerScreen() {
 
     val scrollState = rememberScrollState()
 
-    // Auto-scroll effect
+    // Auto-scroll effect using coroutine scope
     LaunchedEffect(isPlaying, scrollSpeed) {
-        while (isPlaying) {
-            delay(100)
-            val newPosition = scrollState.value + (scrollSpeed * 20).toInt()
-            scrollState.scrollTo(newPosition)
+        if (isPlaying) {
+            var lastScrollValue = scrollState.value
+            while (isPlaying) {
+                delay(500) // Half second intervals
+                // Check if user manually scrolled (value changed unexpectedly)
+                val expectedScroll = lastScrollValue + (scrollSpeed * 100).toInt()
+                if (scrollState.value == lastScrollValue) {
+                    // User didn't scroll manually, apply auto-scroll
+                    scrollState.scrollTo(expectedScroll)
+                    lastScrollValue = scrollState.value
+                } else {
+                    // User scrolled manually, update tracking
+                    lastScrollValue = scrollState.value
+                }
+            }
         }
     }
 
@@ -183,12 +216,12 @@ fun PlayerScreen() {
                         Text("Speed: ${String.format("%.1f", scrollSpeed)}x")
                         Row {
                             Button(
-                                onClick = { if (scrollSpeed > 0.5f) scrollSpeed -= 0.5f }
+                                onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f }
                             ) {
                                 Text("-")
                             }
                             Button(
-                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.5f }
+                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f }
                             ) {
                                 Text("+")
                             }
