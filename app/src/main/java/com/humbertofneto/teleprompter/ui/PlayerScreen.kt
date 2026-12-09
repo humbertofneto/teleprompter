@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -246,63 +247,79 @@ fun PlayerScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // LEFT SIDE: Speed controls
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
-                        modifier = Modifier.size(36.dp)
+                // LEFT SIDE: Speed controls (in card)
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF1E1E1E)
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("−", fontSize = 20.sp, color = Color(0xFFE0E0E0))
-                    }
-                    Text(
-                        text = String.format("%.1f", scrollSpeed) + "x",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E),
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    IconButton(
-                        onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("+", fontSize = 20.sp, color = Color(0xFFE0E0E0))
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // LEFT SIDE: Font controls
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { if (fontSize > 10) fontSize-- },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("A−", fontSize = 14.sp, color = Color(0xFFE0E0E0))
-                    }
-                    Text(
-                        text = "${fontSize}sp",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E),
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    IconButton(
-                        onClick = { if (fontSize < 32) fontSize++ },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("A+", fontSize = 14.sp, color = Color(0xFFE0E0E0))
+                        IconButton(
+                            onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Text("−", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                        }
+                        Text(
+                            text = String.format("%.1f", scrollSpeed) + "x",
+                            fontSize = 13.sp,
+                            color = Color(0xFF9E9E9E),
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+                        IconButton(
+                            onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Text("+", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                // LEFT SIDE: Font controls (in card)
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF1E1E1E)
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        IconButton(
+                            onClick = { if (fontSize > 10) fontSize-- },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Text("A−", fontSize = 13.sp, color = Color(0xFFE0E0E0))
+                        }
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = 13.sp,
+                            color = Color(0xFF9E9E9E),
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+                        IconButton(
+                            onClick = { if (fontSize < 32) fontSize++ },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Text("A+", fontSize = 13.sp, color = Color(0xFFE0E0E0))
+                        }
+                    }
+                }
 
                 // CENTER: Play/Pause Button (no ripple effect)
                 val interactionSource = remember { MutableInteractionSource() }
                 FilledTonalButton(
                     onClick = { isPlaying = !isPlaying },
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(64.dp)
                         .indication(interactionSource, null), // Disable ripple
                     shape = CircleShape,
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -314,47 +331,60 @@ fun PlayerScreen() {
                 ) {
                     Text(
                         text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 24.sp
+                        fontSize = 28.sp
                     )
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
-
-                // RIGHT SIDE: Transpose controls
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { transposeSemitones-- },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("♭", fontSize = 18.sp, color = Color(0xFFE0E0E0))
-                    }
-                    Text(
-                        text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E),
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    IconButton(
-                        onClick = { transposeSemitones++ },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("♯", fontSize = 18.sp, color = Color(0xFFE0E0E0))
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                // RIGHT SIDE: Top button
-                IconButton(
-                    onClick = {
-                        isPlaying = false
-                        scope.launch {
-                            scrollState.animateScrollTo(0)
-                        }
-                    },
-                    modifier = Modifier.size(36.dp)
+                // RIGHT SIDE: Transpose controls (in card)
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF1E1E1E)
+                    ),
+                    shape = RoundedCornerShape(8.dp)
                 ) {
-                    Text("↑", fontSize = 20.sp, color = Color(0xFFE0E0E0))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        IconButton(
+                            onClick = { transposeSemitones-- },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Text("♭", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                        }
+                        Text(
+                            text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
+                            fontSize = 13.sp,
+                            color = Color(0xFF9E9E9E),
+                            modifier = Modifier.padding(horizontal = 6.dp)
+                        )
+                        IconButton(
+                            onClick = { transposeSemitones++ },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Text("♯", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                        }
+                    }
+                }
+
+                // RIGHT SIDE: Top button (in card)
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF1E1E1E)
+                    ),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            isPlaying = false
+                            scope.launch {
+                                scrollState.animateScrollTo(0)
+                            }
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Text("↑", fontSize = 20.sp, color = Color(0xFFE0E0E0))
+                    }
                 }
             }
         }
