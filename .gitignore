@@ -12,7 +12,7 @@ captures/
 *.aab
 
 # Local config
-gradle.properties
+# (gradle.properties with project settings should be committed)
 
 # OS
 .DS_Store
