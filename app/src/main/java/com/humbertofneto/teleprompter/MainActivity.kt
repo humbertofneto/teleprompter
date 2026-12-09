@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
                 libraryViewModel = viewModel()
                 val navController = rememberNavController()
                 val songs by libraryViewModel.songs.collectAsState()
+                val recentSongs by libraryViewModel.recentSongs.collectAsState()
                 val searchQuery by libraryViewModel.searchQuery.collectAsState()
 
                 var selectedTab by remember { mutableStateOf(0) }
@@ -146,6 +147,10 @@ class MainActivity : ComponentActivity() {
                                 0 -> HomeScreen(
                                     onImportClick = {
                                         filePickerLauncher.launch("*/*")
+                                    },
+                                    recentSongs = recentSongs,
+                                    onSongClick = { songId ->
+                                        navController.navigate(Screen.Player.createRoute(songId))
                                     }
                                 )
                                 1 -> LibraryScreen(

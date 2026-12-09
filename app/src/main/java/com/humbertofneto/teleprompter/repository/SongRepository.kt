@@ -8,6 +8,8 @@ class SongRepository(private val songDao: SongDao) {
 
     val allSongs: Flow<List<Song>> = songDao.getAllSongs()
 
+    val recentSongs: Flow<List<Song>> = songDao.getRecentSongs()
+
     suspend fun getSongById(songId: Int): Song? {
         return songDao.getSongById(songId)
     }

@@ -9,6 +9,9 @@ interface SongDao {
     @Query("SELECT * FROM songs ORDER BY dateAdded DESC")
     fun getAllSongs(): Flow<List<Song>>
 
+    @Query("SELECT * FROM songs ORDER BY dateAdded DESC LIMIT 5")
+    fun getRecentSongs(): Flow<List<Song>>
+
     @Query("SELECT * FROM songs WHERE id = :songId")
     suspend fun getSongById(songId: Int): Song?
 

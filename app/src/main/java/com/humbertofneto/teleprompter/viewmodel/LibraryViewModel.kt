@@ -18,6 +18,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
     val songs: StateFlow<List<Song>> = _songs.asStateFlow()
 
+    private val _recentSongs = MutableStateFlow<List<Song>>(emptyList())
+    val recentSongs: StateFlow<List<Song>> = _recentSongs.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -25,12 +28,21 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val songDao = AppDatabase.getDatabase(application).songDao()
         repository = SongRepository(songDao)
         loadSongs()
+        loadRecentSongs()
     }
 
     private fun loadSongs() {
         viewModelScope.launch {
             repository.allSongs.collect { songList ->
                 _songs.value = songList
+            }
+        }
+    }
+
+    private fun loadRecentSongs() {
+        viewModelScope.launch {
+            repository.recentSongs.collect { songList ->
+                _recentSongs.value = songList
             }
         }
     }
