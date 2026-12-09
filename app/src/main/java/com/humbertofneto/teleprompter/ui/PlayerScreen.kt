@@ -78,17 +78,25 @@ fun PlayerScreen() {
 
     val scrollState = rememberScrollState()
 
-    // Auto-scroll effect - temporarily disabled to test manual scroll
-    // TODO: Implement auto-scroll without blocking manual scroll
-    /*
+    // Auto-scroll effect using coroutine scope
     LaunchedEffect(isPlaying, scrollSpeed) {
-        while (isPlaying) {
-            delay(100)
-            val newPosition = scrollState.value + (scrollSpeed * 20).toInt()
-            scrollState.scrollTo(newPosition)
+        if (isPlaying) {
+            var lastScrollValue = scrollState.value
+            while (isPlaying) {
+                delay(500) // Half second intervals
+                // Check if user manually scrolled (value changed unexpectedly)
+                val expectedScroll = lastScrollValue + (scrollSpeed * 100).toInt()
+                if (scrollState.value == lastScrollValue) {
+                    // User didn't scroll manually, apply auto-scroll
+                    scrollState.scrollTo(expectedScroll)
+                    lastScrollValue = scrollState.value
+                } else {
+                    // User scrolled manually, update tracking
+                    lastScrollValue = scrollState.value
+                }
+            }
         }
     }
-    */
 
     Column(
         modifier = Modifier.fillMaxSize()
