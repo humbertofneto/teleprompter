@@ -2,6 +2,8 @@ package com.humbertofneto.teleprompter.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(onImportClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -54,6 +56,16 @@ fun HomeScreen() {
                     fontSize = 14.sp,
                     color = Color(0xFF9E9E9E)
                 )
+                Spacer(modifier = Modifier.height(32.dp))
+                Button(
+                    onClick = onImportClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF43A047)
+                    ),
+                    modifier = Modifier.fillMaxWidth(0.6f)
+                ) {
+                    Text("+ Import Song", fontSize = 16.sp)
+                }
             }
         }
     }

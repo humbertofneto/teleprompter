@@ -84,8 +84,8 @@ class MainActivity : ComponentActivity() {
                                     )
                                 )
                                 NavigationBarItem(
-                                    icon = { Text("📋", fontSize = 20.sp) },
-                                    label = { Text("Setlist") },
+                                    icon = { Text("🎸", fontSize = 20.sp) },
+                                    label = { Text("Gig") },
                                     selected = selectedTab == 2,
                                     onClick = { selectedTab = 2 },
                                     colors = NavigationBarItemDefaults.colors(
@@ -142,7 +142,11 @@ class MainActivity : ComponentActivity() {
                         } else {
                             // Tab content
                             when (selectedTab) {
-                                0 -> HomeScreen()
+                                0 -> HomeScreen(
+                                    onImportClick = {
+                                        filePickerLauncher.launch("*/*")
+                                    }
+                                )
                                 1 -> LibraryScreen(
                                     songs = songs,
                                     searchQuery = searchQuery,
@@ -152,9 +156,6 @@ class MainActivity : ComponentActivity() {
                                     onSongClick = { songId ->
                                         navController.navigate(Screen.Player.createRoute(songId))
                                     },
-                                    onImportClick = {
-                                        filePickerLauncher.launch("*/*")
-                                    },
                                     onAddSampleClick = {
                                         libraryViewModel.addSampleSong()
                                     },
@@ -162,7 +163,7 @@ class MainActivity : ComponentActivity() {
                                         libraryViewModel.deleteSong(song)
                                     }
                                 )
-                                2 -> SetlistScreen()
+                                2 -> GigScreen()
                                 3 -> ConfigScreen()
                             }
                         }

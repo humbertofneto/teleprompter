@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SetlistScreen() {
+fun GigScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -43,18 +43,28 @@ fun SetlistScreen() {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Setlists",
+                    text = "Gig Playlists",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Coming soon...",
+                    text = "Create playlists from your songs",
                     fontSize = 14.sp,
                     color = Color(0xFF9E9E9E)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Coming soon...",
+                    fontSize = 12.sp,
+                    color = Color(0xFF616161)
                 )
             }
         }
     }
 }
+
+// Keep old name for backward compatibility during transition
+@Composable
+fun SetlistScreen() = GigScreen()

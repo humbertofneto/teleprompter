@@ -24,7 +24,6 @@ fun LibraryScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onSongClick: (Int) -> Unit,
-    onImportClick: () -> Unit,
     onAddSampleClick: () -> Unit,
     onDeleteSong: (Song) -> Unit
 ) {
@@ -114,26 +113,16 @@ fun LibraryScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Import a ChordPro file to get started",
+                        text = "Go to Home to import songs",
                         fontSize = 14.sp,
                         color = Color(0xFF616161)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Button(
-                        onClick = onImportClick,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF43A047)
-                        )
-                    ) {
-                        Text("+ Import Song")
-                    }
                 }
             }
         } else {
             LazyColumn(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 items(songs) { song ->
@@ -143,24 +132,6 @@ fun LibraryScreen(
                         onDeleteClick = { onDeleteSong(song) }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-
-            // Import button (bottom)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp)
-            ) {
-                Button(
-                    onClick = onImportClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF43A047)
-                    )
-                ) {
-                    Text("+ Import Song", fontSize = 16.sp)
                 }
             }
         }
