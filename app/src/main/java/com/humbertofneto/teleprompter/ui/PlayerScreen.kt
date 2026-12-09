@@ -3,8 +3,6 @@ package com.humbertofneto.teleprompter.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -63,7 +61,7 @@ fun PlayerScreen() {
         while (isPlaying) {
             delay(16) // ~60fps
             val scrollAmount = (scrollSpeed * 2).toInt()
-            scrollState.animateScrollTo(scrollState.value + scrollAmount)
+            scrollState.scrollTo(scrollState.value + scrollAmount)
         }
     }
 
@@ -171,34 +169,33 @@ fun PlayerScreen() {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    Button(
                         onClick = { isPlaying = !isPlaying },
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(80.dp)
                     ) {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            modifier = Modifier.size(48.dp)
+                        Text(
+                            text = if (isPlaying) "⏸" else "▶",
+                            fontSize = 32.sp
                         )
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Speed: ${String.format("%.1f", scrollSpeed)}x")
                         Row {
-                            IconButton(
+                            Button(
                                 onClick = { if (scrollSpeed > 0.5f) scrollSpeed -= 0.5f }
                             ) {
-                                Icon(Icons.Filled.Remove, "Slower")
+                                Text("-")
                             }
-                            IconButton(
+                            Button(
                                 onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.5f }
                             ) {
-                                Icon(Icons.Filled.Add, "Faster")
+                                Text("+")
                             }
                         }
                     }
 
-                    IconButton(
+                    Button(
                         onClick = {
                             isPlaying = false
                             scope.launch {
@@ -206,7 +203,7 @@ fun PlayerScreen() {
                             }
                         }
                     ) {
-                        Icon(Icons.Filled.VerticalAlignTop, "To Top")
+                        Text("↑ Top", fontSize = 16.sp)
                     }
                 }
 
@@ -220,11 +217,11 @@ fun PlayerScreen() {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Transpose: ${if (transposeSemitones > 0) "+" else ""}$transposeSemitones")
                         Row {
-                            IconButton(onClick = { transposeSemitones-- }) {
-                                Icon(Icons.Filled.KeyboardArrowDown, "Down semitone")
+                            Button(onClick = { transposeSemitones-- }) {
+                                Text("-")
                             }
-                            IconButton(onClick = { transposeSemitones++ }) {
-                                Icon(Icons.Filled.KeyboardArrowUp, "Up semitone")
+                            Button(onClick = { transposeSemitones++ }) {
+                                Text("+")
                             }
                         }
                     }
@@ -232,15 +229,15 @@ fun PlayerScreen() {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Font: ${fontSize}sp")
                         Row {
-                            IconButton(
+                            Button(
                                 onClick = { if (fontSize > 10) fontSize-- }
                             ) {
-                                Icon(Icons.Filled.Remove, "Smaller")
+                                Text("-")
                             }
-                            IconButton(
+                            Button(
                                 onClick = { if (fontSize < 32) fontSize++ }
                             ) {
-                                Icon(Icons.Filled.Add, "Larger")
+                                Text("+")
                             }
                         }
                     }
