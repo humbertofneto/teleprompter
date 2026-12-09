@@ -329,16 +329,19 @@ fun PlayerScreen() {
                     label = "scale"
                 )
 
+                // Create interaction source OUTSIDE to avoid recreation
+                val playButtonInteraction = remember { MutableInteractionSource() }
+
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .scale(if (isPlaying) scale else 1f)
-                        .background(Color(0xFFE91E63), CircleShape)
                         .clickable(
                             onClick = { isPlaying = !isPlaying },
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() }
-                        ),
+                            indication = null, // NO ripple effect
+                            interactionSource = playButtonInteraction
+                        )
+                        .scale(if (isPlaying) scale else 1f)
+                        .background(Color(0xFFE91E63), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
