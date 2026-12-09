@@ -2,6 +2,8 @@ package com.humbertofneto.teleprompter.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -247,23 +249,6 @@ fun PlayerScreen() {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Play/Pause Button
-                FilledTonalButton(
-                    onClick = { isPlaying = !isPlaying },
-                    modifier = Modifier.size(56.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(0xFFE91E63),
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(0.dp)
-                ) {
-                    Text(
-                        text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 24.sp
-                    )
-                }
-
                 // Speed controls
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
@@ -284,6 +269,27 @@ fun PlayerScreen() {
                     ) {
                         Text("+", fontSize = 20.sp, color = Color(0xFFE0E0E0))
                     }
+                }
+
+                // Play/Pause Button (centered, no ripple effect)
+                val interactionSource = remember { MutableInteractionSource() }
+                FilledTonalButton(
+                    onClick = { isPlaying = !isPlaying },
+                    modifier = Modifier
+                        .size(56.dp)
+                        .indication(interactionSource, null), // Disable ripple
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = Color(0xFFE91E63),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(0.dp),
+                    interactionSource = interactionSource
+                ) {
+                    Text(
+                        text = if (isPlaying) "⏸" else "▶",
+                        fontSize = 24.sp
+                    )
                 }
 
                 // Transpose controls
