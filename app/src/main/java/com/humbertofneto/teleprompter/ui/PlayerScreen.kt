@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -137,54 +139,90 @@ fun PlayerScreen() {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Sections
+            // Sections with cards
+            var verseCount = 0
             currentSong.sections.forEach { section ->
-                Text(
-                    text = section.type.name,
-                    fontSize = (fontSize - 1).sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                // Count verses for numbering
+                if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                    verseCount++
+                }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                // Determine section label and colors
+                val (sectionLabel, borderColor, backgroundColor) = when (section.type) {
+                    com.humbertofneto.teleprompter.model.SectionType.VERSE ->
+                        Triple("VERSE $verseCount", Color(0xFF4CAF50), Color(0xFF1B5E20).copy(alpha = 0.1f))
+                    com.humbertofneto.teleprompter.model.SectionType.CHORUS ->
+                        Triple("CHORUS", Color(0xFF2196F3), Color(0xFF0D47A1).copy(alpha = 0.1f))
+                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE ->
+                        Triple("BRIDGE", Color(0xFFFF9800), Color(0xFFE65100).copy(alpha = 0.1f))
+                    com.humbertofneto.teleprompter.model.SectionType.INTRO ->
+                        Triple("INTRO", Color(0xFF9C27B0), Color(0xFF4A148C).copy(alpha = 0.1f))
+                    com.humbertofneto.teleprompter.model.SectionType.OUTRO ->
+                        Triple("OUTRO", Color(0xFF9C27B0), Color(0xFF4A148C).copy(alpha = 0.1f))
+                    else ->
+                        Triple(section.type.name, Color.Gray, Color.Gray.copy(alpha = 0.1f))
+                }
 
-                section.lines.forEach { line ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    border = BorderStroke(2.dp, borderColor),
+                    colors = CardDefaults.cardColors(
+                        containerColor = backgroundColor
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
                     ) {
-                        line.parts.forEach { part ->
-                            when (part) {
-                                is LinePart.Text -> {
-                                    Text(
-                                        text = part.text,
-                                        fontSize = fontSize.sp,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                                is LinePart.ChordedText -> {
-                                    Column {
-                                        Text(
-                                            text = part.chord,
-                                            fontSize = (fontSize - 2).sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = part.text,
-                                            fontSize = fontSize.sp,
-                                            fontFamily = FontFamily.Monospace
-                                        )
+                        // Section header
+                        Text(
+                            text = sectionLabel,
+                            fontSize = (fontSize - 1).sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = borderColor
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Section lines
+                        section.lines.forEach { line ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                line.parts.forEach { part ->
+                                    when (part) {
+                                        is LinePart.Text -> {
+                                            Text(
+                                                text = part.text,
+                                                fontSize = fontSize.sp,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                        }
+                                        is LinePart.ChordedText -> {
+                                            Column {
+                                                Text(
+                                                    text = part.chord,
+                                                    fontSize = (fontSize - 2).sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    text = part.text,
+                                                    fontSize = fontSize.sp,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
                         }
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
 
