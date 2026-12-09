@@ -1,7 +1,9 @@
 package com.humbertofneto.teleprompter.ui
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -13,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -314,24 +317,34 @@ fun PlayerScreen() {
                     }
                 }
 
-                // CENTER: Play/Pause Button (no ripple effect)
-                val interactionSource = remember { MutableInteractionSource() }
-                FilledTonalButton(
-                    onClick = { isPlaying = !isPlaying },
+                // CENTER: Play/Pause Button (no ripple, pulsing when playing)
+                val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+                val scale by infiniteTransition.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 1.1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(500, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "scale"
+                )
+
+                Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .indication(interactionSource, null), // Disable ripple
-                    shape = CircleShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(0xFFE91E63),
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    interactionSource = interactionSource
+                        .scale(if (isPlaying) scale else 1f)
+                        .background(Color(0xFFE91E63), CircleShape)
+                        .clickable(
+                            onClick = { isPlaying = !isPlaying },
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 28.sp
+                        fontSize = 28.sp,
+                        color = Color.White
                     )
                 }
 
