@@ -216,12 +216,12 @@ fun PlayerScreen() {
                         Text("Speed: ${String.format("%.1f", scrollSpeed)}x")
                         Row {
                             Button(
-                                onClick = { if (scrollSpeed > 0.5f) scrollSpeed -= 0.5f }
+                                onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f }
                             ) {
                                 Text("-")
                             }
                             Button(
-                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.5f }
+                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f }
                             ) {
                                 Text("+")
                             }
