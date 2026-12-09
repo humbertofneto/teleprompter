@@ -241,10 +241,10 @@ fun PlayerScreen() {
         }
 
         // Control buttons - Ultra compact (Option C)
-        Surface(
-            tonalElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF121212) // Darker background
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF121212))
         ) {
             Row(
                 modifier = Modifier
