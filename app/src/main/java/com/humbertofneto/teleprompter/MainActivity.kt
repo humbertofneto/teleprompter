@@ -68,6 +68,9 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onImportClick = {
                                     filePickerLauncher.launch("*/*")
+                                },
+                                onAddSampleClick = {
+                                    libraryViewModel.addSampleSong()
                                 }
                             )
                         }

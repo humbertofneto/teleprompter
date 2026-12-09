@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,7 +24,8 @@ fun LibraryScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onSongClick: (Int) -> Unit,
-    onImportClick: () -> Unit
+    onImportClick: () -> Unit,
+    onAddSampleClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -101,12 +103,22 @@ fun LibraryScreen(
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                     Button(
-                        onClick = onImportClick,
+                        onClick = onAddSampleClick,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF43A047)
                         )
                     ) {
-                        Text("+ Import Song")
+                        Text("+ Add Sample Song")
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onImportClick,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF43A047)
+                        ),
+                        border = BorderStroke(1.dp, Color(0xFF43A047))
+                    ) {
+                        Text("Import from File")
                     }
                 }
             }
@@ -126,21 +138,34 @@ fun LibraryScreen(
                 }
             }
 
-            // Import button (bottom)
+            // Import buttons (bottom)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E1E1E))
                     .padding(16.dp)
             ) {
-                Button(
-                    onClick = onImportClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF43A047)
-                    )
-                ) {
-                    Text("+ Import Song", fontSize = 16.sp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = onAddSampleClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF43A047)
+                        )
+                    ) {
+                        Text("+ Add Sample Song", fontSize = 16.sp)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onImportClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF43A047)
+                        ),
+                        border = BorderStroke(1.dp, Color(0xFF43A047))
+                    ) {
+                        Text("Import from File", fontSize = 16.sp)
+                    }
                 }
             }
         }
