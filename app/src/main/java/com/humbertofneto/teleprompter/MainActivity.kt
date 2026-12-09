@@ -135,7 +135,8 @@ class MainActivity : ComponentActivity() {
                                         onBackClick = {
                                             navController.popBackStack()
                                             selectedTab = 1 // Return to Songs tab
-                                        }
+                                        },
+                                        viewModel = libraryViewModel
                                     )
                                 }
                             }

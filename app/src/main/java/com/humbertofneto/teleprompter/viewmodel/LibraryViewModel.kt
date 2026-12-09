@@ -67,6 +67,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    suspend fun getSongById(songId: Int): Song? {
+        return repository.getSongById(songId)
+    }
+
     fun addSampleSong() {
         val sampleChordPro = """
 {title: Amazing Grace}

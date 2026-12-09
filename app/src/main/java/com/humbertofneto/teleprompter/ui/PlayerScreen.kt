@@ -25,13 +25,15 @@ import com.humbertofneto.teleprompter.model.ChordProSong
 import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
+import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 fun PlayerScreen(
     songId: Int? = null,
-    onBackClick: (() -> Unit)? = null
+    onBackClick: (() -> Unit)? = null,
+    viewModel: LibraryViewModel? = null
 ) {
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
@@ -74,12 +76,16 @@ fun PlayerScreen(
 
     // Load song from database if songId provided
     var chordProContent by remember { mutableStateOf(sampleChordPro) }
+    var songTitle by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(songId != null) }
 
     LaunchedEffect(songId) {
-        if (songId != null) {
-            // TODO: Load from database here
-            // For now, just use sample
+        if (songId != null && viewModel != null) {
+            val song = viewModel.getSongById(songId)
+            if (song != null) {
+                chordProContent = song.chordProContent
+                songTitle = song.title
+            }
             isLoading = false
         }
     }
