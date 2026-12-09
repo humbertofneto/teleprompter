@@ -1,6 +1,7 @@
 package com.humbertofneto.teleprompter.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -101,7 +102,9 @@ fun PlayerScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black) // Black background like example
     ) {
         // Song content area
         Column(
@@ -116,7 +119,8 @@ fun PlayerScreen() {
                 text = currentSong.title,
                 fontSize = (fontSize + 4).sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
+                fontFamily = FontFamily.Monospace,
+                color = Color.White
             )
 
             currentSong.artist?.let {
@@ -124,7 +128,7 @@ fun PlayerScreen() {
                     text = it,
                     fontSize = (fontSize - 2).sp,
                     fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFAAAAAA)
                 )
             }
 
@@ -133,7 +137,7 @@ fun PlayerScreen() {
                     text = "Key: $it",
                     fontSize = (fontSize - 2).sp,
                     fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFAAAAAA)
                 )
             }
 
@@ -147,20 +151,20 @@ fun PlayerScreen() {
                     verseCount++
                 }
 
-                // Determine section label and colors
-                val (sectionLabel, borderColor, backgroundColor) = when (section.type) {
+                // Determine section label and colors (like Paper Lanterns example)
+                val (sectionLabel, borderColor) = when (section.type) {
                     com.humbertofneto.teleprompter.model.SectionType.VERSE ->
-                        Triple("VERSE $verseCount", Color(0xFF4CAF50), Color(0xFF1B5E20).copy(alpha = 0.1f))
+                        Pair("VERSE $verseCount", Color(0xFF00FF00)) // Bright green
                     com.humbertofneto.teleprompter.model.SectionType.CHORUS ->
-                        Triple("CHORUS", Color(0xFF2196F3), Color(0xFF0D47A1).copy(alpha = 0.1f))
+                        Pair("CHORUS", Color(0xFFFF6B35)) // Orange/red
                     com.humbertofneto.teleprompter.model.SectionType.BRIDGE ->
-                        Triple("BRIDGE", Color(0xFFFF9800), Color(0xFFE65100).copy(alpha = 0.1f))
+                        Pair("BRIDGE", Color(0xFFFFD700)) // Gold
                     com.humbertofneto.teleprompter.model.SectionType.INTRO ->
-                        Triple("INTRO", Color(0xFF9C27B0), Color(0xFF4A148C).copy(alpha = 0.1f))
+                        Pair("INTRO", Color(0xFF9B59B6)) // Purple
                     com.humbertofneto.teleprompter.model.SectionType.OUTRO ->
-                        Triple("OUTRO", Color(0xFF9C27B0), Color(0xFF4A148C).copy(alpha = 0.1f))
+                        Pair("OUTRO", Color(0xFF9B59B6)) // Purple
                     else ->
-                        Triple(section.type.name, Color.Gray, Color.Gray.copy(alpha = 0.1f))
+                        Pair(section.type.name, Color.Gray)
                 }
 
                 Card(
@@ -169,7 +173,7 @@ fun PlayerScreen() {
                         .padding(vertical = 8.dp),
                     border = BorderStroke(2.dp, borderColor),
                     colors = CardDefaults.cardColors(
-                        containerColor = backgroundColor
+                        containerColor = Color(0xFF1A1A1A) // Dark background like example
                     )
                 ) {
                     Column(
@@ -197,7 +201,8 @@ fun PlayerScreen() {
                                             Text(
                                                 text = part.text,
                                                 fontSize = fontSize.sp,
-                                                fontFamily = FontFamily.Monospace
+                                                fontFamily = FontFamily.Monospace,
+                                                color = Color.White
                                             )
                                         }
                                         is LinePart.ChordedText -> {
@@ -206,13 +211,14 @@ fun PlayerScreen() {
                                                     text = part.chord,
                                                     fontSize = (fontSize - 2).sp,
                                                     fontFamily = FontFamily.Monospace,
-                                                    color = MaterialTheme.colorScheme.primary,
+                                                    color = Color(0xFF00D4FF), // Bright cyan for chords
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 Text(
                                                     text = part.text,
                                                     fontSize = fontSize.sp,
-                                                    fontFamily = FontFamily.Monospace
+                                                    fontFamily = FontFamily.Monospace,
+                                                    color = Color.White
                                                 )
                                             }
                                         }
@@ -229,7 +235,8 @@ fun PlayerScreen() {
         // Control buttons
         Surface(
             tonalElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xFF1A1A1A) // Dark background
         ) {
             Column(
                 modifier = Modifier.padding(16.dp)
@@ -242,7 +249,11 @@ fun PlayerScreen() {
                 ) {
                     Button(
                         onClick = { isPlaying = !isPlaying },
-                        modifier = Modifier.size(80.dp)
+                        modifier = Modifier.size(80.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF00C853), // Bright green
+                            contentColor = Color.Black
+                        )
                     ) {
                         Text(
                             text = if (isPlaying) "⏸" else "▶",
@@ -251,7 +262,10 @@ fun PlayerScreen() {
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Speed: ${String.format("%.1f", scrollSpeed)}x")
+                        Text(
+                            text = "Speed: ${String.format("%.1f", scrollSpeed)}x",
+                            color = Color.White
+                        )
                         Row {
                             Button(
                                 onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f }
@@ -286,7 +300,10 @@ fun PlayerScreen() {
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Transpose: ${if (transposeSemitones > 0) "+" else ""}$transposeSemitones")
+                        Text(
+                            text = "Transpose: ${if (transposeSemitones > 0) "+" else ""}$transposeSemitones",
+                            color = Color.White
+                        )
                         Row {
                             Button(onClick = { transposeSemitones-- }) {
                                 Text("-")
@@ -298,7 +315,10 @@ fun PlayerScreen() {
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Font: ${fontSize}sp")
+                        Text(
+                            text = "Font: ${fontSize}sp",
+                            color = Color.White
+                        )
                         Row {
                             Button(
                                 onClick = { if (fontSize > 10) fontSize-- }
