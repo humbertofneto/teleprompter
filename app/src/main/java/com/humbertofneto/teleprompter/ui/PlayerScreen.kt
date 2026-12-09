@@ -246,10 +246,10 @@ fun PlayerScreen() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Speed controls
+                // LEFT SIDE: Speed controls
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
@@ -271,50 +271,9 @@ fun PlayerScreen() {
                     }
                 }
 
-                // Play/Pause Button (centered, no ripple effect)
-                val interactionSource = remember { MutableInteractionSource() }
-                FilledTonalButton(
-                    onClick = { isPlaying = !isPlaying },
-                    modifier = Modifier
-                        .size(56.dp)
-                        .indication(interactionSource, null), // Disable ripple
-                    shape = CircleShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color(0xFFE91E63),
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(0.dp),
-                    interactionSource = interactionSource
-                ) {
-                    Text(
-                        text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 24.sp
-                    )
-                }
+                Spacer(modifier = Modifier.width(8.dp))
 
-                // Transpose controls
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { transposeSemitones-- },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("♭", fontSize = 18.sp, color = Color(0xFFE0E0E0))
-                    }
-                    Text(
-                        text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E),
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    IconButton(
-                        onClick = { transposeSemitones++ },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Text("♯", fontSize = 18.sp, color = Color(0xFFE0E0E0))
-                    }
-                }
-
-                // Font controls
+                // LEFT SIDE: Font controls
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = { if (fontSize > 10) fontSize-- },
@@ -336,7 +295,56 @@ fun PlayerScreen() {
                     }
                 }
 
-                // Top button
+                Spacer(modifier = Modifier.width(16.dp))
+
+                // CENTER: Play/Pause Button (no ripple effect)
+                val interactionSource = remember { MutableInteractionSource() }
+                FilledTonalButton(
+                    onClick = { isPlaying = !isPlaying },
+                    modifier = Modifier
+                        .size(56.dp)
+                        .indication(interactionSource, null), // Disable ripple
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = Color(0xFFE91E63),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(0.dp),
+                    interactionSource = interactionSource
+                ) {
+                    Text(
+                        text = if (isPlaying) "⏸" else "▶",
+                        fontSize = 24.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                // RIGHT SIDE: Transpose controls
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { transposeSemitones-- },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Text("♭", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                    }
+                    Text(
+                        text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
+                        fontSize = 14.sp,
+                        color = Color(0xFF9E9E9E),
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    IconButton(
+                        onClick = { transposeSemitones++ },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Text("♯", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // RIGHT SIDE: Top button
                 IconButton(
                     onClick = {
                         isPlaying = false
