@@ -116,61 +116,60 @@ class MainActivity : ComponentActivity() {
                     containerColor = Color(0xFF121212)
                 ) { paddingValues ->
                     Box(modifier = Modifier.padding(paddingValues)) {
-                        // Show tab content or navigation
-                        if (currentRoute?.destination?.route == Screen.Player.route) {
-                            // Deep navigation (Player screen)
-                            NavHost(
-                                navController = navController,
-                                startDestination = Screen.Library.route
-                            ) {
-                                composable(Screen.Library.route) { }
-                                composable(
-                                    route = Screen.Player.route,
-                                    arguments = listOf(
-                                        navArgument("songId") { type = NavType.IntType }
-                                    )
-                                ) { backStackEntry ->
-                                    val songId = backStackEntry.arguments?.getInt("songId") ?: 0
-                                    PlayerScreen(
-                                        songId = songId,
-                                        onBackClick = {
-                                            navController.popBackStack()
-                                            selectedTab = 1 // Return to Songs tab
+                        // NavHost sempre presente para gerenciar navegação
+                        NavHost(
+                            navController = navController,
+                            startDestination = "tabs"
+                        ) {
+                            // Rota de tabs
+                            composable("tabs") {
+                                // Tab content
+                                when (selectedTab) {
+                                    0 -> HomeScreen(
+                                        onImportClick = {
+                                            filePickerLauncher.launch("*/*")
                                         },
-                                        viewModel = libraryViewModel
+                                        recentSongs = recentSongs,
+                                        onSongClick = { songId ->
+                                            navController.navigate(Screen.Player.createRoute(songId))
+                                        }
                                     )
+                                    1 -> LibraryScreen(
+                                        songs = songs,
+                                        searchQuery = searchQuery,
+                                        onSearchQueryChange = { query ->
+                                            libraryViewModel.searchSongs(query)
+                                        },
+                                        onSongClick = { songId ->
+                                            navController.navigate(Screen.Player.createRoute(songId))
+                                        },
+                                        onAddSampleClick = {
+                                            libraryViewModel.addSampleSong()
+                                        },
+                                        onDeleteSong = { song ->
+                                            libraryViewModel.deleteSong(song)
+                                        }
+                                    )
+                                    2 -> GigScreen()
+                                    3 -> ConfigScreen()
                                 }
                             }
-                        } else {
-                            // Tab content
-                            when (selectedTab) {
-                                0 -> HomeScreen(
-                                    onImportClick = {
-                                        filePickerLauncher.launch("*/*")
-                                    },
-                                    recentSongs = recentSongs,
-                                    onSongClick = { songId ->
-                                        navController.navigate(Screen.Player.createRoute(songId))
-                                    }
+
+                            // Rota do player
+                            composable(
+                                route = Screen.Player.route,
+                                arguments = listOf(
+                                    navArgument("songId") { type = NavType.IntType }
                                 )
-                                1 -> LibraryScreen(
-                                    songs = songs,
-                                    searchQuery = searchQuery,
-                                    onSearchQueryChange = { query ->
-                                        libraryViewModel.searchSongs(query)
+                            ) { backStackEntry ->
+                                val songId = backStackEntry.arguments?.getInt("songId") ?: 0
+                                PlayerScreen(
+                                    songId = songId,
+                                    onBackClick = {
+                                        navController.popBackStack()
                                     },
-                                    onSongClick = { songId ->
-                                        navController.navigate(Screen.Player.createRoute(songId))
-                                    },
-                                    onAddSampleClick = {
-                                        libraryViewModel.addSampleSong()
-                                    },
-                                    onDeleteSong = { song ->
-                                        libraryViewModel.deleteSong(song)
-                                    }
+                                    viewModel = libraryViewModel
                                 )
-                                2 -> GigScreen()
-                                3 -> ConfigScreen()
                             }
                         }
                     }
