@@ -56,7 +56,9 @@ fun PlayerScreen() {
 
     val scrollState = rememberScrollState()
 
-    // Auto-scroll effect
+    // Auto-scroll effect - temporarily disabled to test manual scroll
+    // TODO: Implement auto-scroll without blocking manual scroll
+    /*
     LaunchedEffect(isPlaying, scrollSpeed) {
         while (isPlaying) {
             delay(100)
@@ -64,6 +66,7 @@ fun PlayerScreen() {
             scrollState.scrollTo(newPosition)
         }
     }
+    */
 
     Column(
         modifier = Modifier.fillMaxSize()
