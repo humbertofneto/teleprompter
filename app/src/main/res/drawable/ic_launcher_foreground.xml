@@ -5,37 +5,37 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Microphone logo centered with padding -->
+    <!-- Equalizer / Sound waves logo centered -->
     <group
         android:translateX="54"
         android:translateY="54">
 
-        <!-- Microphone head (rounded rectangle) -->
+        <!-- Bar 1 (short) -->
         <path
-            android:pathData="M-8,-20 L8,-20 A8,8 0 0,1 8,5 L-8,5 A8,8 0 0,1 -8,-20 Z"
+            android:pathData="M-18,-8 L-18,8"
             android:strokeColor="#FFFFFF"
-            android:strokeWidth="3"
-            android:fillColor="@android:color/transparent" />
-
-        <!-- Handle (vertical line) -->
-        <path
-            android:pathData="M0,5 L0,18"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="3"
+            android:strokeWidth="5"
             android:strokeLineCap="round" />
 
-        <!-- Base (horizontal line) -->
+        <!-- Bar 2 (tall) -->
         <path
-            android:pathData="M-10,18 L10,18"
+            android:pathData="M-6,-20 L-6,20"
             android:strokeColor="#FFFFFF"
-            android:strokeWidth="3"
+            android:strokeWidth="5"
             android:strokeLineCap="round" />
 
-        <!-- Stand (small vertical) -->
+        <!-- Bar 3 (medium) -->
         <path
-            android:pathData="M0,18 L0,24"
+            android:pathData="M6,-14 L6,14"
             android:strokeColor="#FFFFFF"
-            android:strokeWidth="3"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+
+        <!-- Bar 4 (short) -->
+        <path
+            android:pathData="M18,-8 L18,8"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="5"
             android:strokeLineCap="round" />
     </group>
 </vector>
