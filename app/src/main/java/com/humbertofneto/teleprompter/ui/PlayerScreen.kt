@@ -3,9 +3,7 @@ package com.humbertofneto.teleprompter.ui
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,8 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -317,7 +317,7 @@ fun PlayerScreen() {
                     }
                 }
 
-                // CENTER: Play/Pause Button (no ripple, pulsing when playing)
+                // CENTER: Play/Pause Button (ZERO ripple, pulsing when playing)
                 val infiniteTransition = rememberInfiniteTransition(label = "pulse")
                 val scale by infiniteTransition.animateFloat(
                     initialValue = 1f,
@@ -329,19 +329,19 @@ fun PlayerScreen() {
                     label = "scale"
                 )
 
-                // Create interaction source OUTSIDE to avoid recreation
-                val playButtonInteraction = remember { MutableInteractionSource() }
-
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clickable(
-                            onClick = { isPlaying = !isPlaying },
-                            indication = null, // NO ripple effect
-                            interactionSource = playButtonInteraction
-                        )
                         .scale(if (isPlaying) scale else 1f)
-                        .background(Color(0xFFE91E63), CircleShape),
+                        .clip(CircleShape)
+                        .background(Color(0xFFE91E63))
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = {
+                                    isPlaying = !isPlaying
+                                }
+                            )
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
