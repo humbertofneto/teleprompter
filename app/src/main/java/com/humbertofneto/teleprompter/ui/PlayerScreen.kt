@@ -104,7 +104,7 @@ fun PlayerScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black) // Black background like example
+            .background(Color(0xFF121212)) // Dark background like QME
     ) {
         // Song content area
         Column(
@@ -151,20 +151,20 @@ fun PlayerScreen() {
                     verseCount++
                 }
 
-                // Determine section label and colors (like Paper Lanterns example)
+                // Determine section label and colors (sober QME style)
                 val (sectionLabel, borderColor) = when (section.type) {
                     com.humbertofneto.teleprompter.model.SectionType.VERSE ->
-                        Pair("VERSE $verseCount", Color(0xFF00FF00)) // Bright green
+                        Pair("VERSE $verseCount", Color(0xFF43A047)) // Soft green
                     com.humbertofneto.teleprompter.model.SectionType.CHORUS ->
-                        Pair("CHORUS", Color(0xFFFF6B35)) // Orange/red
+                        Pair("CHORUS", Color(0xFF43A047)) // Same green for consistency
                     com.humbertofneto.teleprompter.model.SectionType.BRIDGE ->
-                        Pair("BRIDGE", Color(0xFFFFD700)) // Gold
+                        Pair("BRIDGE", Color(0xFF43A047))
                     com.humbertofneto.teleprompter.model.SectionType.INTRO ->
-                        Pair("INTRO", Color(0xFF9B59B6)) // Purple
+                        Pair("INTRO", Color(0xFF43A047))
                     com.humbertofneto.teleprompter.model.SectionType.OUTRO ->
-                        Pair("OUTRO", Color(0xFF9B59B6)) // Purple
+                        Pair("OUTRO", Color(0xFF43A047))
                     else ->
-                        Pair(section.type.name, Color.Gray)
+                        Pair(section.type.name, Color(0xFF43A047))
                 }
 
                 Card(
@@ -211,7 +211,7 @@ fun PlayerScreen() {
                                                     text = part.chord,
                                                     fontSize = (fontSize - 2).sp,
                                                     fontFamily = FontFamily.Monospace,
-                                                    color = Color(0xFF00D4FF), // Bright cyan for chords
+                                                    color = Color(0xFF64B5F6), // Soft blue for chords
                                                     fontWeight = FontWeight.Bold
                                                 )
                                                 Text(
@@ -232,104 +232,152 @@ fun PlayerScreen() {
             }
         }
 
-        // Control buttons
+        // Control buttons - QME style
         Surface(
             tonalElevation = 8.dp,
             modifier = Modifier.fillMaxWidth(),
-            color = Color(0xFF1A1A1A) // Dark background
+            color = Color(0xFF121212) // Darker background
         ) {
             Column(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(vertical = 16.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // First row: Play, Speed
+                // Main row with Play button centered
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
+                    // Speed Down
+                    IconButton(
+                        onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f }
+                    ) {
+                        Text(
+                            text = "−",
+                            fontSize = 24.sp,
+                            color = Color(0xFFE0E0E0)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Play/Pause Button (Pink/Red like QME)
+                    FilledTonalButton(
                         onClick = { isPlaying = !isPlaying },
-                        modifier = Modifier.size(80.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF00C853), // Bright green
-                            contentColor = Color.Black
+                        modifier = Modifier.size(72.dp),
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = Color(0xFFE91E63), // Pink/red
+                            contentColor = Color.White
                         )
                     ) {
                         Text(
                             text = if (isPlaying) "⏸" else "▶",
-                            fontSize = 32.sp
+                            fontSize = 28.sp
                         )
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Speed Up
+                    IconButton(
+                        onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f }
+                    ) {
                         Text(
-                            text = "Speed: ${String.format("%.1f", scrollSpeed)}x",
-                            color = Color.White
+                            text = "+",
+                            fontSize = 24.sp,
+                            color = Color(0xFFE0E0E0)
                         )
-                        Row {
-                            Button(
-                                onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f }
-                            ) {
-                                Text("-")
-                            }
-                            Button(
-                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f }
-                            ) {
-                                Text("+")
-                            }
-                        }
                     }
 
-                    Button(
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    // Top button
+                    OutlinedButton(
                         onClick = {
                             isPlaying = false
                             scope.launch {
                                 scrollState.animateScrollTo(0)
                             }
-                        }
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFFE0E0E0)
+                        ),
+                        border = BorderStroke(1.dp, Color(0xFF616161))
                     ) {
-                        Text("↑ Top", fontSize = 16.sp)
+                        Text("↑", fontSize = 18.sp)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Second row: Transpose, Font Size
+                // Info row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Speed: ${String.format("%.1f", scrollSpeed)}x",
+                        fontSize = 12.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Text(
+                        text = "Transpose: ${if (transposeSemitones > 0) "+" else ""}$transposeSemitones",
+                        fontSize = 12.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Text(
+                        text = "Font: ${fontSize}sp",
+                        fontSize = 12.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Secondary controls row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "Transpose: ${if (transposeSemitones > 0) "+" else ""}$transposeSemitones",
-                            color = Color.White
-                        )
-                        Row {
-                            Button(onClick = { transposeSemitones-- }) {
-                                Text("-")
-                            }
-                            Button(onClick = { transposeSemitones++ }) {
-                                Text("+")
-                            }
+                    // Transpose controls
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { transposeSemitones-- },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = Color(0xFFE0E0E0)
+                            )
+                        ) {
+                            Text("♭", fontSize = 20.sp)
+                        }
+                        TextButton(
+                            onClick = { transposeSemitones++ },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = Color(0xFFE0E0E0)
+                            )
+                        ) {
+                            Text("♯", fontSize = 20.sp)
                         }
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "Font: ${fontSize}sp",
-                            color = Color.White
-                        )
-                        Row {
-                            Button(
-                                onClick = { if (fontSize > 10) fontSize-- }
-                            ) {
-                                Text("-")
-                            }
-                            Button(
-                                onClick = { if (fontSize < 32) fontSize++ }
-                            ) {
-                                Text("+")
-                            }
+                    // Font controls
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { if (fontSize > 10) fontSize-- },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = Color(0xFFE0E0E0)
+                            )
+                        ) {
+                            Text("A−", fontSize = 16.sp)
+                        }
+                        TextButton(
+                            onClick = { if (fontSize < 32) fontSize++ },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = Color(0xFFE0E0E0)
+                            )
+                        ) {
+                            Text("A+", fontSize = 16.sp)
                         }
                     }
                 }
