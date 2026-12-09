@@ -58,12 +58,10 @@ fun PlayerScreen() {
 
     // Auto-scroll effect
     LaunchedEffect(isPlaying, scrollSpeed) {
-        if (isPlaying) {
-            while (true) {
-                delay(50) // 20fps
-                scrollState.animateScrollBy(scrollSpeed * 10f)
-                if (!isPlaying) break
-            }
+        while (isPlaying) {
+            delay(100)
+            val newPosition = scrollState.value + (scrollSpeed * 20).toInt()
+            scrollState.scrollTo(newPosition)
         }
     }
 
