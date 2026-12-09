@@ -129,6 +129,20 @@ fun PlayerScreen(
             .fillMaxSize()
             .background(Color(0xFF121212)) // Dark background like QME
     ) {
+        // Back button (if navigation provided)
+        if (onBackClick != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(8.dp)
+            ) {
+                TextButton(onClick = onBackClick) {
+                    Text("← Back to Library", color = Color(0xFFE0E0E0))
+                }
+            }
+        }
+
         // Song content area
         Column(
             modifier = Modifier
