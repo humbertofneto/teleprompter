@@ -275,79 +275,82 @@ fun PlayerScreen(
             }
         }
 
-        // Control buttons - Ultra compact (Option C)
+        // Control buttons - Responsive layout
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF121212))
+                .padding(bottom = 8.dp)  // Extra padding para system nav bar
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // LEFT SIDE: Speed controls (in card)
+                // Speed controls
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
                         IconButton(
                             onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text("−", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                            Text("−", fontSize = 16.sp, color = Color(0xFFE0E0E0))
                         }
                         Text(
                             text = String.format("%.1f", scrollSpeed) + "x",
-                            fontSize = 13.sp,
+                            fontSize = 11.sp,
                             color = Color(0xFF9E9E9E),
-                            modifier = Modifier.padding(horizontal = 6.dp)
+                            modifier = Modifier.widthIn(min = 32.dp)
                         )
                         IconButton(
                             onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text("+", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                            Text("+", fontSize = 16.sp, color = Color(0xFFE0E0E0))
                         }
                     }
                 }
 
-                // LEFT SIDE: Font controls (in card)
+                // Font controls
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
                         IconButton(
                             onClick = { if (fontSize > 10) fontSize-- },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text("A−", fontSize = 13.sp, color = Color(0xFFE0E0E0))
+                            Text("A−", fontSize = 11.sp, color = Color(0xFFE0E0E0))
                         }
                         Text(
                             text = "${fontSize}sp",
-                            fontSize = 13.sp,
+                            fontSize = 11.sp,
                             color = Color(0xFF9E9E9E),
-                            modifier = Modifier.padding(horizontal = 6.dp)
+                            modifier = Modifier.widthIn(min = 32.dp)
                         )
                         IconButton(
                             onClick = { if (fontSize < 32) fontSize++ },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text("A+", fontSize = 13.sp, color = Color(0xFFE0E0E0))
+                            Text("A+", fontSize = 11.sp, color = Color(0xFFE0E0E0))
                         }
                     }
                 }
@@ -366,7 +369,7 @@ fun PlayerScreen(
 
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(56.dp)
                         .scale(if (isPlaying) scale else 1f)
                         .clip(CircleShape)
                         .background(Color(0xFFE91E63))
@@ -381,49 +384,50 @@ fun PlayerScreen(
                 ) {
                     Text(
                         text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 28.sp,
+                        fontSize = 24.sp,
                         color = Color.White
                     )
                 }
 
-                // RIGHT SIDE: Transpose controls (in card)
+                // Transpose controls
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     ) {
                         IconButton(
                             onClick = { transposeSemitones-- },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text("♭", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                            Text("♭", fontSize = 14.sp, color = Color(0xFFE0E0E0))
                         }
                         Text(
                             text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = 13.sp,
+                            fontSize = 11.sp,
                             color = Color(0xFF9E9E9E),
-                            modifier = Modifier.padding(horizontal = 6.dp)
+                            modifier = Modifier.widthIn(min = 28.dp)
                         )
                         IconButton(
                             onClick = { transposeSemitones++ },
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
-                            Text("♯", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                            Text("♯", fontSize = 14.sp, color = Color(0xFFE0E0E0))
                         }
                     }
                 }
 
-                // RIGHT SIDE: Top button (in card)
+                // Top button
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     IconButton(
                         onClick = {
@@ -432,9 +436,9 @@ fun PlayerScreen(
                                 scrollState.animateScrollTo(0)
                             }
                         },
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
-                        Text("↑", fontSize = 20.sp, color = Color(0xFFE0E0E0))
+                        Text("↑", fontSize = 18.sp, color = Color(0xFFE0E0E0))
                     }
                 }
             }
