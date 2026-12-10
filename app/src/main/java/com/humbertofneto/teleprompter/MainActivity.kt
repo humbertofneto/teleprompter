@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,7 +64,12 @@ class MainActivity : ComponentActivity() {
                                 containerColor = Color(0xFF1E1E1E)
                             ) {
                                 NavigationBarItem(
-                                    icon = { Text("🏠", fontSize = 20.sp) },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_home_pixel),
+                                            contentDescription = "Home"
+                                        )
+                                    },
                                     label = { Text("Home") },
                                     selected = selectedTab == 0,
                                     onClick = { selectedTab = 0 },
@@ -76,7 +82,12 @@ class MainActivity : ComponentActivity() {
                                     )
                                 )
                                 NavigationBarItem(
-                                    icon = { Text("📚", fontSize = 20.sp) },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_library_pixel),
+                                            contentDescription = "Songs"
+                                        )
+                                    },
                                     label = { Text("Songs") },
                                     selected = selectedTab == 1,
                                     onClick = { selectedTab = 1 },
@@ -89,7 +100,12 @@ class MainActivity : ComponentActivity() {
                                     )
                                 )
                                 NavigationBarItem(
-                                    icon = { Text("🎸", fontSize = 20.sp) },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_gig_pixel),
+                                            contentDescription = "Gig"
+                                        )
+                                    },
                                     label = { Text("Gig") },
                                     selected = selectedTab == 2,
                                     onClick = { selectedTab = 2 },
@@ -102,7 +118,12 @@ class MainActivity : ComponentActivity() {
                                     )
                                 )
                                 NavigationBarItem(
-                                    icon = { Text("⚙️", fontSize = 20.sp) },
+                                    icon = {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_config_pixel),
+                                            contentDescription = "Config"
+                                        )
+                                    },
                                     label = { Text("Config") },
                                     selected = selectedTab == 3,
                                     onClick = { selectedTab = 3 },

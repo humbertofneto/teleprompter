@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Pixel art microphone - 80s arcade style -->
+    <!-- Mic head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M9,2h6v8H9z"/>
+    <!-- Mic grid -->
+    <path
+        android:fillColor="#121212"
+        android:pathData="M10,4h4v1h-4z"/>
+    <path
+        android:fillColor="#121212"
+        android:pathData="M10,6h4v1h-4z"/>
+    <path
+        android:fillColor="#121212"
+        android:pathData="M10,8h4v1h-4z"/>
+    <!-- Mic stand -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11,10h2v8h-2z"/>
+    <!-- Mic base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M8,18h8v3H8z"/>
+</vector>
