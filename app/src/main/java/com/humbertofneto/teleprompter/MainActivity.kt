@@ -49,9 +49,9 @@ class MainActivity : ComponentActivity() {
                 libraryViewModel = viewModel()
                 val playlistViewModel: PlaylistViewModel = viewModel()
                 val navController = rememberNavController()
-                val songs by libraryViewModel.songs.collectAsState()
-                val recentSongs by libraryViewModel.recentSongs.collectAsState()
-                val searchQuery by libraryViewModel.searchQuery.collectAsState()
+                val songs by libraryViewModel!!.songs.collectAsState()
+                val recentSongs by libraryViewModel!!.recentSongs.collectAsState()
+                val searchQuery by libraryViewModel!!.searchQuery.collectAsState()
                 val playlists by playlistViewModel.playlists.collectAsState()
 
                 var selectedTab by remember { mutableStateOf(0) }
@@ -234,13 +234,13 @@ class MainActivity : ComponentActivity() {
                                         songs = songs,
                                         searchQuery = searchQuery,
                                         onSearchQueryChange = { query ->
-                                            libraryViewModel.searchSongs(query)
+                                            libraryViewModel!!.searchSongs(query)
                                         },
                                         onSongClick = { songId ->
                                             navController.navigate(Screen.Player.createRoute(songId))
                                         },
                                         onDeleteSong = { song ->
-                                            libraryViewModel.deleteSong(song)
+                                            libraryViewModel!!.deleteSong(song)
                                         },
                                         playlists = playlists,
                                         onAddToPlaylist = { playlistId, songId ->
@@ -284,7 +284,7 @@ class MainActivity : ComponentActivity() {
                                         playlistViewModel.stopPlaylistPlayback()
                                         navController.popBackStack()
                                     },
-                                    viewModel = libraryViewModel,
+                                    viewModel = libraryViewModel!!,
                                     playlistSongs = if (playingPlaylistId != null) playingSongs else null,
                                     currentSongIndex = if (playingPlaylistId != null) currentSongIndex else null,
                                     onNextSong = if (playingPlaylistId != null) {
