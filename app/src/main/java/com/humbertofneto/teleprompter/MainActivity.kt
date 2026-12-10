@@ -201,6 +201,13 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onDeleteSong = { song ->
                                             libraryViewModel.deleteSong(song)
+                                        },
+                                        playlists = playlists,
+                                        onAddToPlaylist = { playlistId, songId ->
+                                            playlistViewModel.addSongToPlaylist(playlistId, songId)
+                                        },
+                                        onCreatePlaylistAndAddSong = { name, songId ->
+                                            playlistViewModel.createPlaylistAndAddSong(name, songId)
                                         }
                                     )
                                     2 -> GigScreen(

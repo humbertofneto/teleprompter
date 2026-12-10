@@ -89,6 +89,14 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun createPlaylistAndAddSong(playlistName: String, songId: Int) {
+        viewModelScope.launch {
+            val playlist = Playlist(name = playlistName)
+            val playlistId = repository.insertPlaylist(playlist).toInt()
+            repository.addSongToPlaylist(playlistId, songId)
+        }
+    }
+
     fun removeSongFromPlaylist(playlistId: Int, songId: Int) {
         viewModelScope.launch {
             repository.removeSongFromPlaylist(playlistId, songId)

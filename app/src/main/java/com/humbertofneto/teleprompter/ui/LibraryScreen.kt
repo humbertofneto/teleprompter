@@ -1,8 +1,9 @@
 package com.humbertofneto.teleprompter.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Song
+import com.humbertofneto.teleprompter.database.Playlist
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,8 +27,13 @@ fun LibraryScreen(
     onSearchQueryChange: (String) -> Unit,
     onSongClick: (Int) -> Unit,
     onAddSampleClick: () -> Unit,
-    onDeleteSong: (Song) -> Unit
+    onDeleteSong: (Song) -> Unit,
+    playlists: List<Playlist> = emptyList(),
+    onAddToPlaylist: (Int, Int) -> Unit = { _, _ -> },
+    onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> }
 ) {
+    var showAddToPlaylistDialog by remember { mutableStateOf(false) }
+    var selectedSong by remember { mutableStateOf<Song?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -129,6 +136,10 @@ fun LibraryScreen(
                     SongItem(
                         song = song,
                         onClick = { onSongClick(song.id) },
+                        onLongClick = {
+                            selectedSong = song
+                            showAddToPlaylistDialog = true
+                        },
                         onDeleteClick = { onDeleteSong(song) }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -136,10 +147,33 @@ fun LibraryScreen(
             }
         }
     }
+
+    // Add to Playlist Dialog
+    if (showAddToPlaylistDialog && selectedSong != null) {
+        AddToPlaylistDialog(
+            song = selectedSong!!,
+            playlists = playlists,
+            onDismiss = { showAddToPlaylistDialog = false },
+            onAddToPlaylist = { playlistId ->
+                onAddToPlaylist(playlistId, selectedSong!!.id)
+                showAddToPlaylistDialog = false
+            },
+            onCreatePlaylistAndAddSong = { name ->
+                onCreatePlaylistAndAddSong(name, selectedSong!!.id)
+                showAddToPlaylistDialog = false
+            }
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SongItem(song: Song, onClick: () -> Unit, onDeleteClick: () -> Unit) {
+fun SongItem(
+    song: Song,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    onDeleteClick: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -150,7 +184,10 @@ fun SongItem(song: Song, onClick: () -> Unit, onDeleteClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -195,4 +232,141 @@ fun SongItem(song: Song, onClick: () -> Unit, onDeleteClick: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun AddToPlaylistDialog(
+    song: Song,
+    playlists: List<Playlist>,
+    onDismiss: () -> Unit,
+    onAddToPlaylist: (Int) -> Unit,
+    onCreatePlaylistAndAddSong: (String) -> Unit
+) {
+    var newPlaylistName by remember { mutableStateOf("") }
+    var showCreateField by remember { mutableStateOf(playlists.isEmpty()) }
+    var selectedPlaylistIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Add \"${song.title}\"")
+        },
+        text = {
+            Column(modifier = Modifier.height(400.dp)) {
+                if (playlists.isEmpty()) {
+                    // No playlists - show only create field
+                    Text(
+                        text = "No playlists yet",
+                        fontSize = 14.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextField(
+                        value = newPlaylistName,
+                        onValueChange = { newPlaylistName = it },
+                        placeholder = { Text("New playlist name...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    // Has playlists - show list
+                    LazyColumn(modifier = Modifier.weight(1f)) {
+                        items(playlists) { playlist ->
+                            val isSelected = selectedPlaylistIds.contains(playlist.id)
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .combinedClickable(
+                                        onClick = {
+                                            selectedPlaylistIds = if (isSelected) {
+                                                selectedPlaylistIds - playlist.id
+                                            } else {
+                                                selectedPlaylistIds + playlist.id
+                                            }
+                                        }
+                                    ),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = playlist.name,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Checkbox(
+                                        checked = isSelected,
+                                        onCheckedChange = null,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = Color(0xFF43A047),
+                                            uncheckedColor = Color(0xFF616161)
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Create new playlist option
+                    if (showCreateField) {
+                        TextField(
+                            value = newPlaylistName,
+                            onValueChange = { newPlaylistName = it },
+                            placeholder = { Text("New playlist name...") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        TextButton(
+                            onClick = { showCreateField = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("+ Create new playlist", color = Color(0xFF43A047))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (showCreateField && newPlaylistName.isNotBlank()) {
+                        // Create new playlist and add song
+                        onCreatePlaylistAndAddSong(newPlaylistName)
+                    } else if (selectedPlaylistIds.isNotEmpty()) {
+                        // Add to selected playlists
+                        selectedPlaylistIds.forEach { playlistId ->
+                            onAddToPlaylist(playlistId)
+                        }
+                    }
+                    onDismiss()
+                },
+                enabled = (showCreateField && newPlaylistName.isNotBlank()) || selectedPlaylistIds.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF43A047)
+                )
+            ) {
+                Text(
+                    if (showCreateField && newPlaylistName.isNotBlank()) "Create & Add"
+                    else "Add to ${selectedPlaylistIds.size} playlist${if (selectedPlaylistIds.size > 1) "s" else ""}"
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
