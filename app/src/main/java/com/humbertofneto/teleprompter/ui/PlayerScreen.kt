@@ -536,58 +536,56 @@ fun PlayerScreen(
                 }
             }
 
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        modifier = Modifier.background(Color(0xFF2E2E2E))
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                modifier = Modifier.background(Color(0xFF2E2E2E))
+            ) {
+                // Transpose controls
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(
+                        "Transpose",
+                        fontSize = 12.sp,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        // Transpose controls
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Text(
-                                "Transpose",
-                                fontSize = 12.sp,
-                                color = Color(0xFF9E9E9E),
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                IconButton(onClick = { transposeSemitones-- }) {
-                                    Text("♭", fontSize = 16.sp, color = Color(0xFFE0E0E0))
-                                }
-                                Text(
-                                    text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                                    fontSize = 14.sp,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
-                                )
-                                IconButton(onClick = { transposeSemitones++ }) {
-                                    Text("♯", fontSize = 16.sp, color = Color(0xFFE0E0E0))
-                                }
-                            }
+                        IconButton(onClick = { transposeSemitones-- }) {
+                            Text("♭", fontSize = 16.sp, color = Color(0xFFE0E0E0))
                         }
-
-                        Divider(color = Color(0xFF424242))
-
-                        // Back to top button
-                        TextButton(
-                            onClick = {
-                                isPlaying = false
-                                scope.launch {
-                                    scrollState.animateScrollTo(0)
-                                }
-                                showMenu = false
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("↑ Back to Top", color = Color(0xFFE0E0E0))
+                        Text(
+                            text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
+                            fontSize = 14.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        IconButton(onClick = { transposeSemitones++ }) {
+                            Text("♯", fontSize = 16.sp, color = Color(0xFFE0E0E0))
                         }
                     }
+                }
+
+                Divider(color = Color(0xFF424242))
+
+                // Back to top button
+                TextButton(
+                    onClick = {
+                        isPlaying = false
+                        scope.launch {
+                            scrollState.animateScrollTo(0)
+                        }
+                        showMenu = false
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("↑ Back to Top", color = Color(0xFFE0E0E0))
                 }
             }
         }
