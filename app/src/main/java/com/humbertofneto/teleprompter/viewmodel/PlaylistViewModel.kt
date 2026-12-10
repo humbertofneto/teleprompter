@@ -145,21 +145,26 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                 )
                 .collect { updatedSongs ->
                     // Only update if we're still playing this playlist
-                    if (_playingPlaylistId.value == playlistId && updatedSongs.isNotEmpty()) {
-                        val currentSongId = _playingSongs.value.getOrNull(_currentSongIndex.value)?.id
+                    if (_playingPlaylistId.value == playlistId) {
+                        if (updatedSongs.isEmpty()) {
+                            // Playlist was completely emptied during playback - stop playback
+                            stopPlaylistPlayback()
+                        } else {
+                            val currentSongId = _playingSongs.value.getOrNull(_currentSongIndex.value)?.id
 
-                        // Update the songs list
-                        _playingSongs.value = updatedSongs
+                            // Update the songs list
+                            _playingSongs.value = updatedSongs
 
-                        // Try to maintain the current song position
-                        if (currentSongId != null) {
-                            val newIndex = updatedSongs.indexOfFirst { it.id == currentSongId }
-                            if (newIndex != -1) {
-                                _currentSongIndex.value = newIndex
-                            } else {
-                                // Current song was removed from playlist during playback
-                                // Move to previous song or first song if was first
-                                _currentSongIndex.value = (_currentSongIndex.value - 1).coerceAtLeast(0)
+                            // Try to maintain the current song position
+                            if (currentSongId != null) {
+                                val newIndex = updatedSongs.indexOfFirst { it.id == currentSongId }
+                                if (newIndex != -1) {
+                                    _currentSongIndex.value = newIndex
+                                } else {
+                                    // Current song was removed from playlist during playback
+                                    // Move to previous song or first song if was first
+                                    _currentSongIndex.value = (_currentSongIndex.value - 1).coerceAtLeast(0)
+                                }
                             }
                         }
                     }

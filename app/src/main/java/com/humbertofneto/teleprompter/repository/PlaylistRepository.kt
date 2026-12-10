@@ -62,7 +62,23 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
     }
 
     suspend fun removeSongFromPlaylist(playlistId: Int, songId: Int) {
+        // Remove the song
         playlistDao.removeSongFromPlaylist(playlistId, songId)
+
+        // Reindex remaining songs to eliminate gaps in positions
+        val remainingEntries = playlistDao.getPlaylistSongEntries(playlistId)
+            .sortedBy { it.position }
+
+        if (remainingEntries.isNotEmpty()) {
+            val reindexedEntries = remainingEntries.mapIndexed { index, entry ->
+                entry.copy(position = index)
+            }
+            playlistDao.updatePlaylistSongsTransactional(reindexedEntries)
+        }
+
+        // Update playlist lastModified timestamp
+        val playlist = getPlaylistById(playlistId)
+        playlist?.let { updatePlaylist(it) }
     }
 
     suspend fun reorderPlaylistSongs(playlistId: Int, newOrder: List<Int>) {

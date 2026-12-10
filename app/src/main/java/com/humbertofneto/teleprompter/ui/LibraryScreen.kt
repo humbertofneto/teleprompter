@@ -33,15 +33,16 @@ fun LibraryScreen(
 ) {
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var deletePlaylistCount by remember { mutableIntStateOf(0) }
+    var deleteCandidate by remember { mutableStateOf<Pair<Song, Int>?>(null) }
     var selectedSong by remember { mutableStateOf<Song?>(null) }
     val scope = rememberCoroutineScope()
 
     fun handleDeleteClick(song: Song) {
-        selectedSong = song
         scope.launch {
-            deletePlaylistCount = onGetPlaylistCountForSong(song.id)
-            if (deletePlaylistCount > 0) {
+            val playlistCount = onGetPlaylistCountForSong(song.id)
+            if (playlistCount > 0) {
+                // Store song + count together atomically
+                deleteCandidate = Pair(song, playlistCount)
                 showDeleteConfirmDialog = true
             } else {
                 onDeleteSong(song)
@@ -183,35 +184,44 @@ fun LibraryScreen(
     }
 
     // Delete Confirmation Dialog
-    if (showDeleteConfirmDialog && selectedSong != null) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmDialog = false },
-            title = { Text("Delete Song?") },
-            text = {
-                Text(
-                    "This song is in $deletePlaylistCount playlist${if (deletePlaylistCount > 1) "s" else ""}. " +
-                    "Deleting it will remove it from all playlists. Continue?"
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        selectedSong?.let { onDeleteSong(it) }
-                        showDeleteConfirmDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFE57373)
+    if (showDeleteConfirmDialog) {
+        deleteCandidate?.let { (song, playlistCount) ->
+            AlertDialog(
+                onDismissRequest = {
+                    showDeleteConfirmDialog = false
+                    deleteCandidate = null
+                },
+                title = { Text("Delete Song?") },
+                text = {
+                    Text(
+                        "This song is in $playlistCount playlist${if (playlistCount > 1) "s" else ""}. " +
+                        "Deleting it will remove it from all playlists. Continue?"
                     )
-                ) {
-                    Text("Delete")
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onDeleteSong(song)
+                            showDeleteConfirmDialog = false
+                            deleteCandidate = null
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFE57373)
+                        )
+                    ) {
+                        Text("Delete")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showDeleteConfirmDialog = false
+                        deleteCandidate = null
+                    }) {
+                        Text("Cancel")
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
+            )
+        }
     }
 }
 

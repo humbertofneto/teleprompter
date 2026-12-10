@@ -120,13 +120,16 @@ fun PlayerScreen(
 
     val scrollState = rememberScrollState()
 
+    // Reset scroll position when transpose changes (content layout changes)
+    LaunchedEffect(transposeSemitones) {
+        scrollState.scrollTo(0)
+    }
+
     // Speed indicator effect - show for 1 second when speed changes
     LaunchedEffect(scrollSpeed) {
-        if (scrollSpeed != 1.0f || showSpeedIndicator) {
-            showSpeedIndicator = true
-            delay(1000.milliseconds)
-            showSpeedIndicator = false
-        }
+        showSpeedIndicator = true
+        delay(1000.milliseconds)
+        showSpeedIndicator = false
     }
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
