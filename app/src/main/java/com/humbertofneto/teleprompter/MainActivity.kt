@@ -29,10 +29,10 @@ import com.humbertofneto.teleprompter.viewmodel.PlaylistViewModel
 class MainActivity : ComponentActivity() {
 
     private val filePickerLauncher = registerForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let {
-            contentResolver.openInputStream(it)?.use { inputStream ->
+        ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        uris.forEach { uri ->
+            contentResolver.openInputStream(uri)?.use { inputStream ->
                 val content = inputStream.bufferedReader().use { it.readText() }
                 handleFileImport(content)
             }
