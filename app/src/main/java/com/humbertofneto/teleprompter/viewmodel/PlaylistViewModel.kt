@@ -25,6 +25,16 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
     private val _currentPlaylistId = MutableStateFlow<Int?>(null)
     val currentPlaylistId: StateFlow<Int?> = _currentPlaylistId.asStateFlow()
 
+    // Playlist playback state
+    private val _playingPlaylistId = MutableStateFlow<Int?>(null)
+    val playingPlaylistId: StateFlow<Int?> = _playingPlaylistId.asStateFlow()
+
+    private val _playingSongs = MutableStateFlow<List<Song>>(emptyList())
+    val playingSongs: StateFlow<List<Song>> = _playingSongs.asStateFlow()
+
+    private val _currentSongIndex = MutableStateFlow<Int>(0)
+    val currentSongIndex: StateFlow<Int> = _currentSongIndex.asStateFlow()
+
     init {
         val playlistDao = AppDatabase.getDatabase(application).playlistDao()
         repository = PlaylistRepository(playlistDao)
@@ -83,5 +93,29 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.reorderPlaylistSongs(playlistId, newOrder)
         }
+    }
+
+    // Playlist playback functions
+    fun startPlaylistPlayback(playlistId: Int, songs: List<Song>, startIndex: Int = 0) {
+        _playingPlaylistId.value = playlistId
+        _playingSongs.value = songs
+        _currentSongIndex.value = startIndex
+    }
+
+    fun nextSong(): Int? {
+        val songs = _playingSongs.value
+        val currentIndex = _currentSongIndex.value
+
+        if (currentIndex < songs.size - 1) {
+            _currentSongIndex.value = currentIndex + 1
+            return songs[currentIndex + 1].id
+        }
+        return null
+    }
+
+    fun stopPlaylistPlayback() {
+        _playingPlaylistId.value = null
+        _playingSongs.value = emptyList()
+        _currentSongIndex.value = 0
     }
 }

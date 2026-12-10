@@ -199,12 +199,29 @@ class MainActivity : ComponentActivity() {
                                 )
                             ) { backStackEntry ->
                                 val songId = backStackEntry.arguments?.getInt("songId") ?: 0
+                                val playingSongs by playlistViewModel.playingSongs.collectAsState()
+                                val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
+                                val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
+
                                 PlayerScreen(
                                     songId = songId,
                                     onBackClick = {
+                                        playlistViewModel.stopPlaylistPlayback()
                                         navController.popBackStack()
                                     },
-                                    viewModel = libraryViewModel
+                                    viewModel = libraryViewModel,
+                                    playlistSongs = if (playingPlaylistId != null) playingSongs else null,
+                                    currentSongIndex = if (playingPlaylistId != null) currentSongIndex else null,
+                                    onNextSong = if (playingPlaylistId != null) {
+                                        {
+                                            val nextSongId = playlistViewModel.nextSong()
+                                            if (nextSongId != null) {
+                                                navController.navigate(Screen.Player.createRoute(nextSongId)) {
+                                                    popUpTo(Screen.Player.route) { inclusive = true }
+                                                }
+                                            }
+                                        }
+                                    } else null
                                 )
                             }
 
@@ -238,11 +255,17 @@ class MainActivity : ComponentActivity() {
                                         playlistViewModel.removeSongFromPlaylist(playlistId, song.id)
                                     },
                                     onPlaySong = { songId ->
+                                        // Find song index in playlist
+                                        val songIndex = currentPlaylistSongs.indexOfFirst { it.id == songId }
+                                        if (songIndex != -1) {
+                                            playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, songIndex)
+                                        }
                                         navController.navigate(Screen.Player.createRoute(songId))
                                     },
                                     onPlayAll = {
                                         // Play first song in playlist
                                         if (currentPlaylistSongs.isNotEmpty()) {
+                                            playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
                                             navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
                                         }
                                     }

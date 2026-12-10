@@ -17,6 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -37,7 +39,10 @@ import kotlinx.coroutines.launch
 fun PlayerScreen(
     songId: Int? = null,
     onBackClick: (() -> Unit)? = null,
-    viewModel: LibraryViewModel? = null
+    viewModel: LibraryViewModel? = null,
+    playlistSongs: List<com.humbertofneto.teleprompter.database.Song>? = null,
+    currentSongIndex: Int? = null,
+    onNextSong: (() -> Unit)? = null
 ) {
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
@@ -319,167 +324,223 @@ fun PlayerScreen(
         }
 
         // Control buttons - Responsive layout
-        Box(
+        val configuration = LocalConfiguration.current
+        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF121212))
-                .padding(bottom = 8.dp),  // Extra padding para system nav bar
-            contentAlignment = Alignment.Center
+                .padding(bottom = 4.dp, top = 4.dp)
         ) {
             Row(
                 modifier = Modifier
-                    .wrapContentWidth()
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Speed controls
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
-                    ),
-                    shape = RoundedCornerShape(6.dp)
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF1E1E1E)
+                        ),
+                        shape = RoundedCornerShape(4.dp)
                     ) {
-                        IconButton(
-                            onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
-                            modifier = Modifier.size(36.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                         ) {
-                            Text("−", fontSize = 16.sp, color = Color(0xFFE0E0E0))
-                        }
-                        Text(
-                            text = String.format("%.1f", scrollSpeed) + "x",
-                            fontSize = 11.sp,
-                            color = Color(0xFF9E9E9E),
-                            modifier = Modifier.widthIn(min = 32.dp)
-                        )
-                        IconButton(
-                            onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Text("+", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                            IconButton(
+                                onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("−", fontSize = 14.sp, color = Color(0xFFE0E0E0))
+                            }
+                            Text(
+                                text = String.format("%.1f", scrollSpeed) + "x",
+                                fontSize = 10.sp,
+                                color = Color(0xFF9E9E9E),
+                                modifier = Modifier.widthIn(min = 28.dp)
+                            )
+                            IconButton(
+                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("+", fontSize = 14.sp, color = Color(0xFFE0E0E0))
+                            }
                         }
                     }
                 }
 
                 // Font controls
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
-                    ),
-                    shape = RoundedCornerShape(6.dp)
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF1E1E1E)
+                        ),
+                        shape = RoundedCornerShape(4.dp)
                     ) {
-                        IconButton(
-                            onClick = { if (fontSize > 10) fontSize-- },
-                            modifier = Modifier.size(36.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                         ) {
-                            Text("A−", fontSize = 11.sp, color = Color(0xFFE0E0E0))
-                        }
-                        Text(
-                            text = "${fontSize}sp",
-                            fontSize = 11.sp,
-                            color = Color(0xFF9E9E9E),
-                            modifier = Modifier.widthIn(min = 32.dp)
-                        )
-                        IconButton(
-                            onClick = { if (fontSize < 32) fontSize++ },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Text("A+", fontSize = 11.sp, color = Color(0xFFE0E0E0))
+                            IconButton(
+                                onClick = { if (fontSize > 10) fontSize-- },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("A−", fontSize = 10.sp, color = Color(0xFFE0E0E0))
+                            }
+                            Text(
+                                text = "${fontSize}",
+                                fontSize = 10.sp,
+                                color = Color(0xFF9E9E9E),
+                                modifier = Modifier.widthIn(min = 20.dp)
+                            )
+                            IconButton(
+                                onClick = { if (fontSize < 32) fontSize++ },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("A+", fontSize = 10.sp, color = Color(0xFFE0E0E0))
+                            }
                         }
                     }
                 }
 
-                // CENTER: Play/Pause Button (ZERO ripple, pulsing when playing)
-                val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-                val scale by infiniteTransition.animateFloat(
-                    initialValue = 1f,
-                    targetValue = 1.1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(500, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "scale"
-                )
-
+                // CENTER: Play/Pause Button
                 Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .scale(if (isPlaying) scale else 1f)
-                        .clip(CircleShape)
-                        .background(Color(0xFFE91E63))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    isPlaying = !isPlaying
-                                }
-                            )
-                        },
+                    modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 24.sp,
-                        color = Color.White
+                    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+                    val scale by infiniteTransition.animateFloat(
+                        initialValue = 1f,
+                        targetValue = 1.1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(500, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "scale"
                     )
+
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .scale(if (isPlaying) scale else 1f)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE91E63))
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        isPlaying = !isPlaying
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (isPlaying) "⏸" else "▶",
+                            fontSize = 20.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                // Next button (only if playlist)
+                if (playlistSongs != null && currentSongIndex != null && onNextSong != null) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFF1E1E1E)
+                            ),
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            IconButton(
+                                onClick = onNextSong,
+                                modifier = Modifier.size(40.dp),
+                                enabled = currentSongIndex < playlistSongs.size - 1
+                            ) {
+                                Text(
+                                    text = "⏭",
+                                    fontSize = 16.sp,
+                                    color = if (currentSongIndex < playlistSongs.size - 1)
+                                        Color(0xFFE0E0E0) else Color(0xFF616161)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Transpose controls
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
-                    ),
-                    shape = RoundedCornerShape(6.dp)
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF1E1E1E)
+                        ),
+                        shape = RoundedCornerShape(4.dp)
                     ) {
-                        IconButton(
-                            onClick = { transposeSemitones-- },
-                            modifier = Modifier.size(36.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                         ) {
-                            Text("♭", fontSize = 14.sp, color = Color(0xFFE0E0E0))
-                        }
-                        Text(
-                            text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = 11.sp,
-                            color = Color(0xFF9E9E9E),
-                            modifier = Modifier.widthIn(min = 28.dp)
-                        )
-                        IconButton(
-                            onClick = { transposeSemitones++ },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Text("♯", fontSize = 14.sp, color = Color(0xFFE0E0E0))
+                            IconButton(
+                                onClick = { transposeSemitones-- },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("♭", fontSize = 12.sp, color = Color(0xFFE0E0E0))
+                            }
+                            Text(
+                                text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
+                                fontSize = 10.sp,
+                                color = Color(0xFF9E9E9E),
+                                modifier = Modifier.widthIn(min = 20.dp)
+                            )
+                            IconButton(
+                                onClick = { transposeSemitones++ },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("♯", fontSize = 12.sp, color = Color(0xFFE0E0E0))
+                            }
                         }
                     }
                 }
 
                 // Top button
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
-                    ),
-                    shape = RoundedCornerShape(6.dp)
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center
                 ) {
-                    IconButton(
-                        onClick = {
-                            isPlaying = false
-                            scope.launch {
-                                scrollState.animateScrollTo(0)
-                            }
-                        },
-                        modifier = Modifier.size(44.dp)
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF1E1E1E)
+                        ),
+                        shape = RoundedCornerShape(4.dp)
                     ) {
-                        Text("↑", fontSize = 18.sp, color = Color(0xFFE0E0E0))
+                        IconButton(
+                            onClick = {
+                                isPlaying = false
+                                scope.launch {
+                                    scrollState.animateScrollTo(0)
+                                }
+                            },
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Text("↑", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                        }
                     }
                 }
             }
