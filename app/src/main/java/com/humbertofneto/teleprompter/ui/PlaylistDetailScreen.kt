@@ -227,7 +227,7 @@ fun PlaylistSongItem(
                 if (!song.artist.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = song.artist.orEmpty(),
+                        text = song.artist,
                         fontSize = 12.sp,
                         color = Color(0xFF9E9E9E)
                     )
@@ -237,7 +237,7 @@ fun PlaylistSongItem(
             // Key badge
             if (!song.key.isNullOrBlank()) {
                 Text(
-                    text = song.key.orEmpty(),
+                    text = song.key,
                     fontSize = 12.sp,
                     color = Color(0xFF43A047),
                     modifier = Modifier.padding(horizontal = 4.dp)
