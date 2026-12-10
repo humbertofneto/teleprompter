@@ -196,9 +196,6 @@ class MainActivity : ComponentActivity() {
                                         onSongClick = { songId ->
                                             navController.navigate(Screen.Player.createRoute(songId))
                                         },
-                                        onAddSampleClick = {
-                                            libraryViewModel.addSampleSong()
-                                        },
                                         onDeleteSong = { song ->
                                             libraryViewModel.deleteSong(song)
                                         },

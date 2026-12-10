@@ -1,6 +1,5 @@
 package com.humbertofneto.teleprompter.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -26,7 +25,6 @@ fun LibraryScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onSongClick: (Int) -> Unit,
-    onAddSampleClick: () -> Unit,
     onDeleteSong: (Song) -> Unit,
     playlists: List<Playlist> = emptyList(),
     onAddToPlaylist: (Int, Int) -> Unit = { _, _ -> },
@@ -89,8 +87,10 @@ fun LibraryScreen(
                 onValueChange = onSearchQueryChange,
                 placeholder = { Text("Search songs...", color = Color(0xFF9E9E9E)) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.textFieldColors(
-                    containerColor = Color(0xFF1E1E1E),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF1E1E1E),
+                    unfocusedContainerColor = Color(0xFF1E1E1E),
+                    disabledContainerColor = Color(0xFF1E1E1E),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
                     cursorColor = Color(0xFF43A047),
