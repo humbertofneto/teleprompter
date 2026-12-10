@@ -1,0 +1,299 @@
+package com.humbertofneto.teleprompter.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.humbertofneto.teleprompter.database.Song
+
+@Composable
+fun PlaylistDetailScreen(
+    playlistName: String,
+    songs: List<Song>,
+    allSongs: List<Song>,
+    onBackClick: () -> Unit,
+    onAddSong: (Song) -> Unit,
+    onRemoveSong: (Song) -> Unit,
+    onPlaySong: (Int) -> Unit,
+    onPlayAll: () -> Unit
+) {
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF121212))
+    ) {
+        // Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF1E1E1E))
+                .padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Back button
+                TextButton(onClick = onBackClick) {
+                    Text("← Back", color = Color(0xFF43A047), fontSize = 16.sp)
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = playlistName,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${songs.size} songs",
+                        fontSize = 14.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
+            }
+        }
+
+        if (songs.isEmpty()) {
+            // Empty state
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "No Songs Yet",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Add songs to this playlist",
+                        fontSize = 14.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Button(
+                        onClick = { showAddDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF43A047)
+                        )
+                    ) {
+                        Text("+ Add Songs")
+                    }
+                }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Song list
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(16.dp)
+                ) {
+                    itemsIndexed(songs) { index, song ->
+                        PlaylistSongItem(
+                            position = index + 1,
+                            song = song,
+                            onClick = { onPlaySong(song.id) },
+                            onRemove = { onRemoveSong(song) }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+
+                // Bottom buttons
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1E1E1E))
+                        .padding(16.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onPlayAll,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF43A047)
+                            )
+                        ) {
+                            Text("▶ Play All", fontSize = 16.sp)
+                        }
+
+                        OutlinedButton(
+                            onClick = { showAddDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color(0xFF43A047)
+                            )
+                        ) {
+                            Text("+ Add Songs", fontSize = 16.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Add Songs Dialog
+    if (showAddDialog) {
+        AddSongsDialog(
+            allSongs = allSongs,
+            playlistSongs = songs,
+            onDismiss = { showAddDialog = false },
+            onAddSong = onAddSong
+        )
+    }
+}
+
+@Composable
+fun PlaylistSongItem(
+    position: Int,
+    song: Song,
+    onClick: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFF1E1E1E)
+        ),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Position number
+            Text(
+                text = "$position.",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF9E9E9E),
+                modifier = Modifier.width(32.dp)
+            )
+
+            // Song info
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = song.title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                if (song.artist.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = song.artist,
+                        fontSize = 12.sp,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
+            }
+
+            // Key badge
+            if (song.key.isNotBlank()) {
+                Text(
+                    text = song.key,
+                    fontSize = 12.sp,
+                    color = Color(0xFF43A047),
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+            }
+
+            // Remove button
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(40.dp)
+            ) {
+                Text(
+                    text = "✕",
+                    fontSize = 20.sp,
+                    color = Color(0xFFE57373)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun AddSongsDialog(
+    allSongs: List<Song>,
+    playlistSongs: List<Song>,
+    onDismiss: () -> Unit,
+    onAddSong: (Song) -> Unit
+) {
+    val availableSongs = remember(allSongs, playlistSongs) {
+        allSongs.filter { song ->
+            playlistSongs.none { it.id == song.id }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Songs") },
+        text = {
+            if (availableSongs.isEmpty()) {
+                Text("All songs are already in this playlist")
+            } else {
+                LazyColumn {
+                    items(availableSongs.size) { index ->
+                        val song = availableSongs[index]
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable {
+                                    onAddSong(song)
+                                    onDismiss()
+                                },
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFF2E2E2E)
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = song.title,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                if (song.artist.isNotBlank()) {
+                                    Text(
+                                        text = song.artist,
+                                        fontSize = 12.sp,
+                                        color = Color(0xFF9E9E9E)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
+}

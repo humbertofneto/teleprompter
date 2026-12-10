@@ -21,6 +21,7 @@ import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.ui.*
 import com.humbertofneto.teleprompter.ui.theme.TeleprompterTheme
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
+import com.humbertofneto.teleprompter.viewmodel.PlaylistViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -42,10 +43,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             TeleprompterTheme {
                 libraryViewModel = viewModel()
+                val playlistViewModel: PlaylistViewModel = viewModel()
                 val navController = rememberNavController()
                 val songs by libraryViewModel.songs.collectAsState()
                 val recentSongs by libraryViewModel.recentSongs.collectAsState()
                 val searchQuery by libraryViewModel.searchQuery.collectAsState()
+                val playlists by playlistViewModel.playlists.collectAsState()
 
                 var selectedTab by remember { mutableStateOf(0) }
                 val currentRoute by navController.currentBackStackEntryAsState()
@@ -151,7 +154,18 @@ class MainActivity : ComponentActivity() {
                                             libraryViewModel.deleteSong(song)
                                         }
                                     )
-                                    2 -> GigScreen()
+                                    2 -> GigScreen(
+                                        playlists = playlists,
+                                        onPlaylistClick = { playlistId ->
+                                            navController.navigate("playlist/$playlistId")
+                                        },
+                                        onCreatePlaylist = { name ->
+                                            playlistViewModel.createPlaylist(name)
+                                        },
+                                        onDeletePlaylist = { playlist ->
+                                            playlistViewModel.deletePlaylist(playlist)
+                                        }
+                                    )
                                     3 -> ConfigScreen()
                                 }
                             }
@@ -170,6 +184,47 @@ class MainActivity : ComponentActivity() {
                                         navController.popBackStack()
                                     },
                                     viewModel = libraryViewModel
+                                )
+                            }
+
+                            // Rota de detalhes da playlist
+                            composable(
+                                route = "playlist/{playlistId}",
+                                arguments = listOf(
+                                    navArgument("playlistId") { type = NavType.IntType }
+                                )
+                            ) { backStackEntry ->
+                                val playlistId = backStackEntry.arguments?.getInt("playlistId") ?: 0
+                                val currentPlaylistSongs by playlistViewModel.currentPlaylistSongs.collectAsState()
+                                val currentPlaylist = playlists.find { it.id == playlistId }
+
+                                // Load playlist songs
+                                LaunchedEffect(playlistId) {
+                                    playlistViewModel.loadPlaylistSongs(playlistId)
+                                }
+
+                                PlaylistDetailScreen(
+                                    playlistName = currentPlaylist?.name ?: "Playlist",
+                                    songs = currentPlaylistSongs,
+                                    allSongs = songs,
+                                    onBackClick = {
+                                        navController.popBackStack()
+                                    },
+                                    onAddSong = { song ->
+                                        playlistViewModel.addSongToPlaylist(playlistId, song.id)
+                                    },
+                                    onRemoveSong = { song ->
+                                        playlistViewModel.removeSongFromPlaylist(playlistId, song.id)
+                                    },
+                                    onPlaySong = { songId ->
+                                        navController.navigate(Screen.Player.createRoute(songId))
+                                    },
+                                    onPlayAll = {
+                                        // Play first song in playlist
+                                        if (currentPlaylistSongs.isNotEmpty()) {
+                                            navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
+                                        }
+                                    }
                                 )
                             }
                         }

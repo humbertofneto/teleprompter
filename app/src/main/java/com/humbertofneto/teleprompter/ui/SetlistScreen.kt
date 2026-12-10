@@ -20,7 +20,7 @@ import com.humbertofneto.teleprompter.database.Playlist
 fun GigScreen(
     playlists: List<Playlist>,
     onPlaylistClick: (Int) -> Unit,
-    onCreatePlaylist: () -> Unit,
+    onCreatePlaylist: (String) -> Unit,
     onDeletePlaylist: (Playlist) -> Unit
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -151,7 +151,7 @@ fun GigScreen(
         CreatePlaylistDialog(
             onDismiss = { showCreateDialog = false },
             onCreate = { name ->
-                onCreatePlaylist()
+                onCreatePlaylist(name)
                 showCreateDialog = false
             }
         )
