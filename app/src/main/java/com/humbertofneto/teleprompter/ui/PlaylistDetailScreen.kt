@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Song
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 fun PlaylistDetailScreen(
@@ -26,9 +28,11 @@ fun PlaylistDetailScreen(
     onAddMultipleSongs: ((List<Song>) -> Unit)? = null,
     onRemoveSong: (Song) -> Unit,
     onPlaySong: (Int) -> Unit,
-    onPlayAll: () -> Unit
+    onPlayAll: () -> Unit,
+    onReorder: (List<Int>) -> Unit = {}
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var localSongs by remember(songs) { mutableStateOf(songs) }
 
     Column(
         modifier = Modifier
@@ -102,18 +106,35 @@ fun PlaylistDetailScreen(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Song list
+                // Song list with drag-and-drop reordering
+                val lazyListState = rememberReorderableLazyListState(
+                    onMove = { from, to ->
+                        localSongs = localSongs.toMutableList().apply {
+                            add(to.index, removeAt(from.index))
+                        }
+                    },
+                    onDragEnd = { _, _ ->
+                        // Persist new order to database
+                        onReorder(localSongs.map { it.id })
+                    }
+                )
+
                 LazyColumn(
+                    state = lazyListState.listState,
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(16.dp)
                 ) {
-                    itemsIndexed(songs) { index, song ->
-                        PlaylistSongItem(
-                            position = index + 1,
-                            song = song,
-                            onClick = { onPlaySong(song.id) },
-                            onRemove = { onRemoveSong(song) }
-                        )
+                    itemsIndexed(localSongs, key = { _, song -> song.id }) { index, song ->
+                        ReorderableItem(lazyListState, key = song.id) { isDragging ->
+                            PlaylistSongItem(
+                                position = index + 1,
+                                song = song,
+                                onClick = { onPlaySong(song.id) },
+                                onRemove = { onRemoveSong(song) },
+                                isDragging = isDragging,
+                                dragHandle = lazyListState
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
@@ -168,16 +189,21 @@ fun PlaylistSongItem(
     position: Int,
     song: Song,
     onClick: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    isDragging: Boolean = false,
+    dragHandle: sh.calvin.reorderable.ReorderableLazyListState? = null
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1E1E1E)
+            containerColor = if (isDragging) Color(0xFF2E2E2E) else Color(0xFF1E1E1E)
         ),
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(8.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isDragging) 8.dp else 2.dp
+        )
     ) {
         Row(
             modifier = Modifier
@@ -186,6 +212,27 @@ fun PlaylistSongItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Drag handle (≡)
+            if (dragHandle != null) {
+                IconButton(
+                    onClick = {},
+                    modifier = Modifier
+                        .size(32.dp)
+                        .then(
+                            with(dragHandle) {
+                                Modifier.draggableHandle()
+                            }
+                        )
+                ) {
+                    Text(
+                        text = "≡",
+                        fontSize = 20.sp,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
             // Position number
             Text(
                 text = "$position.",

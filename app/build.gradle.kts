@@ -76,6 +76,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
 
+    // Drag and drop reordering
+    implementation("sh.calvin.reorderable:reorderable:2.1.1")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
 

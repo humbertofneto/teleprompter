@@ -309,6 +309,9 @@ class MainActivity : ComponentActivity() {
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
                                             navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
                                         }
+                                    },
+                                    onReorder = { newOrder ->
+                                        playlistViewModel.reorderSongs(playlistId, newOrder)
                                     }
                                 )
                             }
