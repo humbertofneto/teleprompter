@@ -249,9 +249,24 @@ fun AddSongsDialog(
         }
     }
 
+    var selectedSongs by remember { mutableStateOf<Set<Int>>(emptySet()) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Songs") },
+        title = {
+            Column {
+                Text("Add Songs")
+                if (selectedSongs.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${selectedSongs.size} selected",
+                        fontSize = 12.sp,
+                        color = Color(0xFF43A047),
+                        fontWeight = FontWeight.Normal
+                    )
+                }
+            }
+        },
         text = {
             if (availableSongs.isEmpty()) {
                 Text("All songs are already in this playlist")
@@ -259,31 +274,53 @@ fun AddSongsDialog(
                 LazyColumn {
                     items(availableSongs.size) { index ->
                         val song = availableSongs[index]
+                        val isSelected = selectedSongs.contains(song.id)
+
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
                                 .clickable {
-                                    onAddSong(song)
-                                    onDismiss()
+                                    selectedSongs = if (isSelected) {
+                                        selectedSongs - song.id
+                                    } else {
+                                        selectedSongs + song.id
+                                    }
                                 },
                             colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFF2E2E2E)
+                                containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
                             )
                         ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(
-                                    text = song.title,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                                if (!song.artist.isNullOrBlank()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = song.artist ?: "",
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF9E9E9E)
+                                        text = song.title,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
                                     )
-                                }
+                                    if (!song.artist.isNullOrBlank()) {
+                                        Text(
+                                            text = song.artist ?: "",
+                                            fontSize = 12.sp,
+                                            color = Color(0xFF9E9E9E)
+                                        )
+                                    }
+                                </Column>
+
+                                Checkbox(
+                                    checked = isSelected,
+                                    onCheckedChange = null,
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = Color(0xFF43A047),
+                                        uncheckedColor = Color(0xFF616161)
+                                    )
+                                )
                             }
                         }
                     }
@@ -291,8 +328,25 @@ fun AddSongsDialog(
             }
         },
         confirmButton = {
+            if (availableSongs.isNotEmpty() && selectedSongs.isNotEmpty()) {
+                Button(
+                    onClick = {
+                        availableSongs
+                            .filter { selectedSongs.contains(it.id) }
+                            .forEach { song -> onAddSong(song) }
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF43A047)
+                    )
+                ) {
+                    Text("Add ${selectedSongs.size} Song${if (selectedSongs.size > 1) "s" else ""}")
+                }
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text("Cancel")
             }
         }
     )
