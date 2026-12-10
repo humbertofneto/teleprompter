@@ -80,66 +80,81 @@ fun GigScreen(
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Header with count
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF1E1E1E))
-                        .padding(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val isSmallScreen = maxWidth < 400.dp
+                val padding = if (isSmallScreen) 12.dp else 16.dp
+                val titleSize = if (isSmallScreen) 18.sp else 20.sp
+                val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
+
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Header with count
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF1E1E1E))
+                            .padding(padding)
                     ) {
-                        Column {
-                            Text(
-                                text = "My Gigs",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "${playlists.size} playlists",
-                                fontSize = 14.sp,
-                                color = Color(0xFF9E9E9E)
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "My Gigs",
+                                    fontSize = titleSize,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "${playlists.size} playlists",
+                                    fontSize = subtitleSize,
+                                    color = Color(0xFF9E9E9E)
+                                )
+                            }
                         }
                     }
-                }
 
-                // Playlist list
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(16.dp)
-                ) {
-                    items(playlists) { playlist ->
-                        PlaylistItem(
-                            playlist = playlist,
-                            onClick = { onPlaylistClick(playlist.id) },
-                            onDelete = { onDeletePlaylist(playlist) }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
-
-                // Create button (bottom)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF1E1E1E))
-                        .padding(16.dp)
-                ) {
-                    Button(
-                        onClick = { showCreateDialog = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF43A047)
-                        )
+                    // Playlist list
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(padding)
                     ) {
-                        Text("+ Create Playlist", fontSize = 16.sp)
+                        items(playlists) { playlist ->
+                            PlaylistItem(
+                                playlist = playlist,
+                                onClick = { onPlaylistClick(playlist.id) },
+                                onDelete = { onDeletePlaylist(playlist) },
+                                isSmallScreen = isSmallScreen
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    }
+
+                    // Create button (bottom) - Responsive
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF1E1E1E))
+                            .padding(
+                                start = padding,
+                                end = padding,
+                                top = padding,
+                                bottom = if (isSmallScreen) 68.dp else 72.dp
+                            )
+                    ) {
+                        Button(
+                            onClick = { showCreateDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(if (isSmallScreen) 44.dp else 48.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF43A047)
+                            )
+                        ) {
+                            Text("+ Create Playlist", fontSize = if (isSmallScreen) 14.sp else 16.sp)
+                        }
                     }
                 }
             }
@@ -162,8 +177,15 @@ fun GigScreen(
 fun PlaylistItem(
     playlist: Playlist,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    isSmallScreen: Boolean = false
 ) {
+    val cardPadding = if (isSmallScreen) 12.dp else 16.dp
+    val titleSize = if (isSmallScreen) 16.sp else 18.sp
+    val subtitleSize = if (isSmallScreen) 11.sp else 12.sp
+    val iconSize = if (isSmallScreen) 28.dp else 32.dp
+    val iconFontSize = if (isSmallScreen) 16.sp else 18.sp
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -176,21 +198,21 @@ fun PlaylistItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = playlist.name,
-                    fontSize = 18.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Tap to view songs",
-                    fontSize = 12.sp,
+                    fontSize = subtitleSize,
                     color = Color(0xFF9E9E9E)
                 )
             }
@@ -198,11 +220,11 @@ fun PlaylistItem(
             // Delete button
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(iconSize)
             ) {
                 Text(
                     text = "✕",
-                    fontSize = 18.sp,
+                    fontSize = iconFontSize,
                     color = Color(0xFFE57373)
                 )
             }

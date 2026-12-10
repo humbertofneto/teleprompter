@@ -102,67 +102,88 @@ fun PlaylistDetailScreen(
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Song list with move up/down buttons
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(16.dp)
-                ) {
-                    itemsIndexed(songs) { index, song ->
-                        PlaylistSongItem(
-                            position = index + 1,
-                            song = song,
-                            onClick = { onPlaySong(song.id) },
-                            onRemove = { onRemoveSong(song) },
-                            onMoveUp = if (index > 0) {
-                                {
-                                    val newOrder = songs.toMutableList().apply {
-                                        removeAt(index)
-                                        add(index - 1, song)
-                                    }.map { it.id }
-                                    onReorder(newOrder)
-                                }
-                            } else null,
-                            onMoveDown = if (index < songs.size - 1) {
-                                {
-                                    val newOrder = songs.toMutableList().apply {
-                                        removeAt(index)
-                                        add(index + 1, song)
-                                    }.map { it.id }
-                                    onReorder(newOrder)
-                                }
-                            } else null
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val isSmallScreen = maxWidth < 400.dp
+                val padding = if (isSmallScreen) 12.dp else 16.dp
 
-                // Bottom buttons
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Color(0xFF1E1E1E))
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 72.dp)  // Extra bottom padding for nav bar
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onPlayAll,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF43A047)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Song list with move up/down buttons
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(padding)
+                    ) {
+                        itemsIndexed(songs) { index, song ->
+                            PlaylistSongItem(
+                                position = index + 1,
+                                song = song,
+                                onClick = { onPlaySong(song.id) },
+                                onRemove = { onRemoveSong(song) },
+                                onMoveUp = if (index > 0) {
+                                    {
+                                        val newOrder = songs.toMutableList().apply {
+                                            removeAt(index)
+                                            add(index - 1, song)
+                                        }.map { it.id }
+                                        onReorder(newOrder)
+                                    }
+                                } else null,
+                                onMoveDown = if (index < songs.size - 1) {
+                                    {
+                                        val newOrder = songs.toMutableList().apply {
+                                            removeAt(index)
+                                            add(index + 1, song)
+                                        }.map { it.id }
+                                        onReorder(newOrder)
+                                    }
+                                } else null,
+                                isSmallScreen = isSmallScreen
                             )
-                        ) {
-                            Text("▶ Play All", fontSize = 16.sp)
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
+                    }
 
-                        OutlinedButton(
-                            onClick = { showAddDialog = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color(0xFF43A047)
-                            )
+                    // Bottom buttons - Responsive
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF1E1E1E))
+                    ) {
+                        val bottomPadding = if (isSmallScreen) 68.dp else 72.dp
+                        val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
+                        val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
+
+                        Column(
+                            modifier = Modifier.padding(
+                                start = padding,
+                                end = padding,
+                                top = padding,
+                                bottom = bottomPadding
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("+ Add Songs", fontSize = 16.sp)
+                            Button(
+                                onClick = onPlayAll,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(buttonHeight),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF43A047)
+                                )
+                            ) {
+                                Text("▶ Play All", fontSize = buttonFontSize)
+                            }
+
+                            OutlinedButton(
+                                onClick = { showAddDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(buttonHeight),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color(0xFF43A047)
+                                )
+                            ) {
+                                Text("+ Add Songs", fontSize = buttonFontSize)
+                            }
                         }
                     }
                 }
@@ -189,8 +210,16 @@ fun PlaylistSongItem(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     onMoveUp: (() -> Unit)? = null,
-    onMoveDown: (() -> Unit)? = null
+    onMoveDown: (() -> Unit)? = null,
+    isSmallScreen: Boolean = false
 ) {
+    val cardPadding = if (isSmallScreen) 10.dp else 16.dp
+    val titleSize = if (isSmallScreen) 14.sp else 16.sp
+    val subtitleSize = if (isSmallScreen) 11.sp else 12.sp
+    val positionWidth = if (isSmallScreen) 28.dp else 32.dp
+    val iconSize = if (isSmallScreen) 28.dp else 32.dp
+    val iconFontSize = if (isSmallScreen) 16.sp else 18.sp
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -203,24 +232,24 @@ fun PlaylistSongItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Position number
             Text(
                 text = "$position.",
-                fontSize = 16.sp,
+                fontSize = titleSize,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF9E9E9E),
-                modifier = Modifier.width(32.dp)
+                modifier = Modifier.width(positionWidth)
             )
 
             // Song info
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = song.title,
-                    fontSize = 16.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -228,7 +257,7 @@ fun PlaylistSongItem(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = song.artist,
-                        fontSize = 12.sp,
+                        fontSize = subtitleSize,
                         color = Color(0xFF9E9E9E)
                     )
                 }
@@ -238,7 +267,7 @@ fun PlaylistSongItem(
             if (!song.key.isNullOrBlank()) {
                 Text(
                     text = song.key,
-                    fontSize = 12.sp,
+                    fontSize = subtitleSize,
                     color = Color(0xFF43A047),
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
@@ -248,11 +277,11 @@ fun PlaylistSongItem(
             if (onMoveUp != null) {
                 IconButton(
                     onClick = onMoveUp,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(iconSize)
                 ) {
                     Text(
                         text = "↑",
-                        fontSize = 18.sp,
+                        fontSize = iconFontSize,
                         color = Color(0xFF64B5F6)
                     )
                 }
@@ -262,11 +291,11 @@ fun PlaylistSongItem(
             if (onMoveDown != null) {
                 IconButton(
                     onClick = onMoveDown,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(iconSize)
                 ) {
                     Text(
                         text = "↓",
-                        fontSize = 18.sp,
+                        fontSize = iconFontSize,
                         color = Color(0xFF64B5F6)
                     )
                 }
@@ -275,11 +304,11 @@ fun PlaylistSongItem(
             // Remove button
             IconButton(
                 onClick = onRemove,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(iconSize)
             ) {
                 Text(
                     text = "✕",
-                    fontSize = 18.sp,
+                    fontSize = iconFontSize,
                     color = Color(0xFFE57373)
                 )
             }
