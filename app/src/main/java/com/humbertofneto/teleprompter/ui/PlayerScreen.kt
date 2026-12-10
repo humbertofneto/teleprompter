@@ -550,10 +550,10 @@ fun PlayerScreen(
                         Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
 
-                    // FAR RIGHT: Menu button (Gray - Responsive)
+                    // FAR RIGHT: Menu button (Gray - Responsive, smaller than others)
                     Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .width(buttonHeight)  // Square button, much smaller than weight(1f)
                             .height(buttonHeight)
                             .clip(RoundedCornerShape(8.dp))
                             .background(Color(0xFF424242))
