@@ -337,12 +337,12 @@ fun PlayerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(56.dp)
                     .padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // LEFT: Font controls
+                // LEFT: Font controls (Blue - Rectangular)
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
@@ -351,32 +351,40 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFF1E1E1E)
-                            ),
-                            shape = RoundedCornerShape(4.dp)
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .width(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF1976D2))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (fontSize > 10) fontSize--
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            IconButton(
-                                onClick = { if (fontSize > 10) fontSize-- },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Text("A−", fontSize = 11.sp, color = Color(0xFFE0E0E0), fontWeight = FontWeight.Bold)
-                            }
+                            Text("A−", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFF1E1E1E)
-                            ),
-                            shape = RoundedCornerShape(4.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .width(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF1976D2))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (fontSize < 32) fontSize++
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            IconButton(
-                                onClick = { if (fontSize < 32) fontSize++ },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Text("A+", fontSize = 11.sp, color = Color(0xFFE0E0E0), fontWeight = FontWeight.Bold)
-                            }
+                            Text("A+", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -390,31 +398,35 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        // Previous button (only if playlist)
+                        // Previous button (only if playlist) - Orange/Amber rectangular
                         if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null) {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFF1E1E1E)
-                                ),
-                                shape = RoundedCornerShape(4.dp)
+                            Box(
+                                modifier = Modifier
+                                    .height(40.dp)
+                                    .width(40.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (currentSongIndex > 0) Color(0xFFF57C00) else Color(0xFF424242))
+                                    .pointerInput(currentSongIndex) {
+                                        detectTapGestures(
+                                            onTap = {
+                                                if (currentSongIndex > 0) {
+                                                    onPreviousSong()
+                                                }
+                                            }
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                IconButton(
-                                    onClick = onPreviousSong,
-                                    modifier = Modifier.size(36.dp),
-                                    enabled = currentSongIndex > 0
-                                ) {
-                                    Text(
-                                        text = "⏮",
-                                        fontSize = 14.sp,
-                                        color = if (currentSongIndex > 0)
-                                            Color(0xFFE0E0E0) else Color(0xFF616161)
-                                    )
-                                }
+                                Text(
+                                    text = "⏮",
+                                    fontSize = 14.sp,
+                                    color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
+                                )
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                         }
 
-                        // Play/Pause Button
+                        // Play/Pause Button (Pink - Round, slightly larger)
                         val infiniteTransition = rememberInfiniteTransition(label = "pulse")
                         val scale by infiniteTransition.animateFloat(
                             initialValue = 1f,
@@ -428,7 +440,7 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(52.dp)
                                 .scale(if (isPlaying) scale else 1f)
                                 .clip(CircleShape)
                                 .background(Color(0xFFE91E63))
@@ -443,38 +455,42 @@ fun PlayerScreen(
                         ) {
                             Text(
                                 text = if (isPlaying) "⏸" else "▶",
-                                fontSize = 20.sp,
+                                fontSize = 22.sp,
                                 color = Color.White
                             )
                         }
 
-                        // Next button (only if playlist)
+                        // Next button (only if playlist) - Orange/Amber rectangular
                         if (playlistSongs != null && currentSongIndex != null && onNextSong != null) {
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = Color(0xFF1E1E1E)
-                                ),
-                                shape = RoundedCornerShape(4.dp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .height(40.dp)
+                                    .width(40.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (currentSongIndex < playlistSongs.size - 1) Color(0xFFF57C00) else Color(0xFF424242))
+                                    .pointerInput(currentSongIndex, playlistSongs.size) {
+                                        detectTapGestures(
+                                            onTap = {
+                                                if (currentSongIndex < playlistSongs.size - 1) {
+                                                    onNextSong()
+                                                }
+                                            }
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
                             ) {
-                                IconButton(
-                                    onClick = onNextSong,
-                                    modifier = Modifier.size(36.dp),
-                                    enabled = currentSongIndex < playlistSongs.size - 1
-                                ) {
-                                    Text(
-                                        text = "⏭",
-                                        fontSize = 14.sp,
-                                        color = if (currentSongIndex < playlistSongs.size - 1)
-                                            Color(0xFFE0E0E0) else Color(0xFF616161)
-                                    )
-                                }
+                                Text(
+                                    text = "⏭",
+                                    fontSize = 14.sp,
+                                    color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
+                                )
                             }
                         }
                     }
                 }
 
-                // RIGHT: Speed controls
+                // RIGHT: Speed controls (Green - Rectangular)
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
@@ -483,53 +499,65 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFF1E1E1E)
-                            ),
-                            shape = RoundedCornerShape(4.dp)
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .width(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            IconButton(
-                                onClick = { if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Text("−", fontSize = 16.sp, color = Color(0xFFE0E0E0), fontWeight = FontWeight.Bold)
-                            }
+                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFF1E1E1E)
-                            ),
-                            shape = RoundedCornerShape(4.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .width(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (scrollSpeed < 5f) scrollSpeed += 0.1f
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            IconButton(
-                                onClick = { if (scrollSpeed < 5f) scrollSpeed += 0.1f },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Text("+", fontSize = 16.sp, color = Color(0xFFE0E0E0), fontWeight = FontWeight.Bold)
-                            }
+                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
 
-                // FAR RIGHT: Menu button
+                // FAR RIGHT: Menu button (Gray - Rectangular)
                 Box(
                     modifier = Modifier.weight(0.5f),
                     contentAlignment = Alignment.Center
                 ) {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF1E1E1E)
-                        ),
-                        shape = RoundedCornerShape(4.dp)
+                    Box(
+                        modifier = Modifier
+                            .height(44.dp)
+                            .width(44.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF424242))
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        showMenu = true
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        IconButton(
-                            onClick = { showMenu = true },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Text("⋮", fontSize = 18.sp, color = Color(0xFFE0E0E0))
-                        }
+                        Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
 
                     DropdownMenu(

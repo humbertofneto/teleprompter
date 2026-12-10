@@ -72,7 +72,14 @@ class MainActivity : ComponentActivity() {
                                     },
                                     label = { Text("Home") },
                                     selected = selectedTab == 0,
-                                    onClick = { selectedTab = 0 },
+                                    onClick = {
+                                        selectedTab = 0
+                                        if (currentRoute?.destination?.route != "tabs") {
+                                            navController.navigate("tabs") {
+                                                popUpTo("tabs") { inclusive = false }
+                                            }
+                                        }
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = Color(0xFF43A047),
                                         selectedTextColor = Color(0xFF43A047),
@@ -90,7 +97,14 @@ class MainActivity : ComponentActivity() {
                                     },
                                     label = { Text("Songs") },
                                     selected = selectedTab == 1,
-                                    onClick = { selectedTab = 1 },
+                                    onClick = {
+                                        selectedTab = 1
+                                        if (currentRoute?.destination?.route != "tabs") {
+                                            navController.navigate("tabs") {
+                                                popUpTo("tabs") { inclusive = false }
+                                            }
+                                        }
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = Color(0xFF43A047),
                                         selectedTextColor = Color(0xFF43A047),
@@ -108,7 +122,14 @@ class MainActivity : ComponentActivity() {
                                     },
                                     label = { Text("Gig") },
                                     selected = selectedTab == 2,
-                                    onClick = { selectedTab = 2 },
+                                    onClick = {
+                                        selectedTab = 2
+                                        if (currentRoute?.destination?.route != "tabs") {
+                                            navController.navigate("tabs") {
+                                                popUpTo("tabs") { inclusive = false }
+                                            }
+                                        }
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = Color(0xFF43A047),
                                         selectedTextColor = Color(0xFF43A047),
@@ -126,7 +147,14 @@ class MainActivity : ComponentActivity() {
                                     },
                                     label = { Text("Config") },
                                     selected = selectedTab == 3,
-                                    onClick = { selectedTab = 3 },
+                                    onClick = {
+                                        selectedTab = 3
+                                        if (currentRoute?.destination?.route != "tabs") {
+                                            navController.navigate("tabs") {
+                                                popUpTo("tabs") { inclusive = false }
+                                            }
+                                        }
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = Color(0xFF43A047),
                                         selectedTextColor = Color(0xFF43A047),
