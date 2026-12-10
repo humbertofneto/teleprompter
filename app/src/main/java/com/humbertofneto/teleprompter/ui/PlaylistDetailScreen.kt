@@ -142,7 +142,7 @@ fun PlaylistDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF1E1E1E))
-                        .padding(16.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 72.dp)  // Extra bottom padding for nav bar
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(

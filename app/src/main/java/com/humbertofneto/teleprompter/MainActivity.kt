@@ -281,6 +281,14 @@ class MainActivity : ComponentActivity() {
                                 val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
                                 val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
 
+                                // Debug: Log playlist playback state
+                                LaunchedEffect(playingPlaylistId, playingSongs.size, currentSongIndex) {
+                                    android.util.Log.d("PlayerScreen", "playingPlaylistId=$playingPlaylistId, songs=${playingSongs.size}, index=$currentSongIndex")
+                                }
+
+                                // Check if playlist playback is active (either by ID or by songs list)
+                                val hasActivePlaylist = playingPlaylistId != null || playingSongs.isNotEmpty()
+
                                 PlayerScreen(
                                     songId = songId,
                                     onBackClick = {
@@ -288,9 +296,9 @@ class MainActivity : ComponentActivity() {
                                         navController.popBackStack()
                                     },
                                     viewModel = libraryViewModel!!,
-                                    playlistSongs = if (playingPlaylistId != null) playingSongs else null,
-                                    currentSongIndex = if (playingPlaylistId != null) currentSongIndex else null,
-                                    onNextSong = if (playingPlaylistId != null) {
+                                    playlistSongs = if (hasActivePlaylist) playingSongs else null,
+                                    currentSongIndex = if (hasActivePlaylist) currentSongIndex else null,
+                                    onNextSong = if (hasActivePlaylist) {
                                         {
                                             val nextSongId = playlistViewModel.nextSong()
                                             if (nextSongId != null) {
@@ -300,7 +308,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     } else null,
-                                    onPreviousSong = if (playingPlaylistId != null) {
+                                    onPreviousSong = if (hasActivePlaylist) {
                                         {
                                             val previousSongId = playlistViewModel.previousSong()
                                             if (previousSongId != null) {
