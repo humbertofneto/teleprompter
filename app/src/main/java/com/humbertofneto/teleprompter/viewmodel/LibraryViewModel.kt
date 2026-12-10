@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.humbertofneto.teleprompter.database.AppDatabase
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.repository.SongRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private var searchJob: Job? = null
 
     init {
         val songDao = AppDatabase.getDatabase(application).songDao()
@@ -49,7 +52,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun searchSongs(query: String) {
         _searchQuery.value = query
-        viewModelScope.launch {
+        searchJob?.cancel()  // Cancel previous search
+        searchJob = viewModelScope.launch {
             if (query.isEmpty()) {
                 repository.allSongs.collect { songList ->
                     _songs.value = songList
