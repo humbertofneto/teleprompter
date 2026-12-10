@@ -342,7 +342,7 @@ fun PlayerScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // LEFT: Font controls (Blue - Rectangular)
+                // LEFT: Font controls (Blue - Rectangular, wider)
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
@@ -354,7 +354,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(44.dp)
+                                .width(54.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF1976D2))
                                 .pointerInput(Unit) {
@@ -368,11 +368,11 @@ fun PlayerScreen(
                         ) {
                             Text("A−", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(44.dp)
+                                .width(54.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF1976D2))
                                 .pointerInput(Unit) {
@@ -490,7 +490,7 @@ fun PlayerScreen(
                     }
                 }
 
-                // RIGHT: Speed controls (Green - Rectangular)
+                // RIGHT: Speed controls (Green - Rectangular, wider)
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.Center
@@ -502,7 +502,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(44.dp)
+                                .width(54.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF388E3C))
                                 .pointerInput(Unit) {
@@ -516,11 +516,11 @@ fun PlayerScreen(
                         ) {
                             Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(44.dp)
+                                .width(54.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF388E3C))
                                 .pointerInput(Unit) {
