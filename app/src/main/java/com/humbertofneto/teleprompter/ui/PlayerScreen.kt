@@ -426,7 +426,7 @@ fun PlayerScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                         }
 
-                        // Play/Pause Button (Pink - Round, slightly larger)
+                        // Play/Pause Button (Red - Round, pulses when playing)
                         val infiniteTransition = rememberInfiniteTransition(label = "pulse")
                         val scale by infiniteTransition.animateFloat(
                             initialValue = 1f,
@@ -443,7 +443,7 @@ fun PlayerScreen(
                                 .size(52.dp)
                                 .scale(if (isPlaying) scale else 1f)
                                 .clip(CircleShape)
-                                .background(Color(0xFFE91E63))
+                                .background(Color(0xFFF44336))
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
