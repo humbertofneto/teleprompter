@@ -151,7 +151,7 @@ fun PlayerScreen(
                     .padding(8.dp)
             ) {
                 TextButton(onClick = onBackClick) {
-                    Text("← Back to Library", color = Color(0xFFE0E0E0))
+                    Text("← Back to Library", color = Color(0xFF43A047), fontSize = 16.sp)
                 }
             }
         }
@@ -582,7 +582,7 @@ fun PlayerScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("↑ Back to Top", color = Color(0xFFE0E0E0))
+                    Text("↑ Back to Top", color = Color(0xFF43A047), fontSize = 16.sp)
                 }
             }
         }
