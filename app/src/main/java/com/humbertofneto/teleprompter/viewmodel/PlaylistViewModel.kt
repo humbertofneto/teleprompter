@@ -113,6 +113,17 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         return null
     }
 
+    fun previousSong(): Int? {
+        val songs = _playingSongs.value
+        val currentIndex = _currentSongIndex.value
+
+        if (currentIndex > 0) {
+            _currentSongIndex.value = currentIndex - 1
+            return songs[currentIndex - 1].id
+        }
+        return null
+    }
+
     fun stopPlaylistPlayback() {
         _playingPlaylistId.value = null
         _playingSongs.value = emptyList()

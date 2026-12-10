@@ -221,6 +221,16 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         }
+                                    } else null,
+                                    onPreviousSong = if (playingPlaylistId != null) {
+                                        {
+                                            val previousSongId = playlistViewModel.previousSong()
+                                            if (previousSongId != null) {
+                                                navController.navigate(Screen.Player.createRoute(previousSongId)) {
+                                                    popUpTo(Screen.Player.route) { inclusive = true }
+                                                }
+                                            }
+                                        }
                                     } else null
                                 )
                             }
