@@ -354,7 +354,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(54.dp)
+                                .width(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF1976D2))
                                 .pointerInput(Unit) {
@@ -372,7 +372,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(54.dp)
+                                .width(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF1976D2))
                                 .pointerInput(Unit) {
@@ -398,12 +398,12 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        // Previous button (only if playlist) - Orange/Amber rectangular
+                        // Previous button (only if playlist) - Orange/Amber rectangular, wider
                         if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null) {
                             Box(
                                 modifier = Modifier
-                                    .height(40.dp)
-                                    .width(40.dp)
+                                    .height(44.dp)
+                                    .width(50.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (currentSongIndex > 0) Color(0xFFF57C00) else Color(0xFF424242))
                                     .pointerInput(currentSongIndex) {
@@ -419,11 +419,11 @@ fun PlayerScreen(
                             ) {
                                 Text(
                                     text = "⏮",
-                                    fontSize = 14.sp,
+                                    fontSize = 16.sp,
                                     color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                         }
 
                         // Play/Pause Button (Red - Round, pulses when playing)
@@ -460,13 +460,13 @@ fun PlayerScreen(
                             )
                         }
 
-                        // Next button (only if playlist) - Orange/Amber rectangular
+                        // Next button (only if playlist) - Orange/Amber rectangular, wider
                         if (playlistSongs != null && currentSongIndex != null && onNextSong != null) {
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Box(
                                 modifier = Modifier
-                                    .height(40.dp)
-                                    .width(40.dp)
+                                    .height(44.dp)
+                                    .width(50.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(if (currentSongIndex < playlistSongs.size - 1) Color(0xFFF57C00) else Color(0xFF424242))
                                     .pointerInput(currentSongIndex, playlistSongs.size) {
@@ -482,7 +482,7 @@ fun PlayerScreen(
                             ) {
                                 Text(
                                     text = "⏭",
-                                    fontSize = 14.sp,
+                                    fontSize = 16.sp,
                                     color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
                                 )
                             }
@@ -502,7 +502,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(54.dp)
+                                .width(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF388E3C))
                                 .pointerInput(Unit) {
@@ -520,7 +520,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(44.dp)
-                                .width(54.dp)
+                                .width(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Color(0xFF388E3C))
                                 .pointerInput(Unit) {
