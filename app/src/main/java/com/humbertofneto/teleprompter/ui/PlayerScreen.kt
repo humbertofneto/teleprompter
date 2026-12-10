@@ -334,194 +334,207 @@ fun PlayerScreen(
                 .background(Color(0xFF121212))
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                // LEFT: Font controls (Blue - Responsive)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF1976D2))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (fontSize > 10) fontSize--
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("A−", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                // Adapt to screen size
+                val isSmallScreen = maxWidth < 400.dp
+                val buttonSpacing = if (isSmallScreen) 2.dp else 4.dp
+                val horizontalPadding = if (isSmallScreen) 2.dp else 4.dp
+                val playButtonSize = if (isSmallScreen) 44.dp else 52.dp
+                val barHeight = if (isSmallScreen) 52.dp else 56.dp
+                val buttonHeight = if (isSmallScreen) 40.dp else 44.dp
 
-                Box(
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF1976D2))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (fontSize < 32) fontSize++
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(barHeight)
+                        .padding(horizontal = horizontalPadding),
+                    horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("A+", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                }
-
-                // CENTER: Previous (if playlist) - Responsive
-                if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null) {
+                    // LEFT: Font controls (Blue - Responsive)
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(buttonHeight)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (currentSongIndex > 0) Color(0xFFF57C00) else Color(0xFF424242))
-                            .pointerInput(currentSongIndex) {
+                            .background(Color(0xFF1976D2))
+                            .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = {
-                                        if (currentSongIndex > 0) {
-                                            onPreviousSong()
-                                        }
+                                        if (fontSize > 10) fontSize--
                                     }
                                 )
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "⏮",
-                            fontSize = 16.sp,
-                            color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
-                        )
+                        Text("A−", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
                     }
-                }
 
-                // CENTER: Play/Pause Button (Red - Round, fixed size)
-                val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-                val scale by infiniteTransition.animateFloat(
-                    initialValue = 1f,
-                    targetValue = 1.1f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(500, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "scale"
-                )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(buttonHeight)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF1976D2))
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (fontSize < 32) fontSize++
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("A+", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .scale(if (isPlaying) scale else 1f)
-                        .clip(CircleShape)
-                        .background(Color(0xFFF44336))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    isPlaying = !isPlaying
-                                }
+                    // CENTER: Previous (if playlist) - Responsive
+                    if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (currentSongIndex > 0) Color(0xFFF57C00) else Color(0xFF424242))
+                                .pointerInput(currentSongIndex) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (currentSongIndex > 0) {
+                                                onPreviousSong()
+                                            }
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "⏮",
+                                fontSize = 16.sp,
+                                color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
                             )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isPlaying) "⏸" else "▶",
-                        fontSize = 22.sp,
-                        color = Color.White
+                        }
+                    }
+
+                    // CENTER: Play/Pause Button (Red - Round, adaptive size)
+                    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+                    val scale by infiniteTransition.animateFloat(
+                        initialValue = 1f,
+                        targetValue = 1.1f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(500, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "scale"
                     )
-                }
 
-                // CENTER: Next button (if playlist) - Responsive
-                if (playlistSongs != null && currentSongIndex != null && onNextSong != null) {
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (currentSongIndex < playlistSongs.size - 1) Color(0xFFF57C00) else Color(0xFF424242))
-                            .pointerInput(currentSongIndex, playlistSongs.size) {
+                            .size(playButtonSize)
+                            .scale(if (isPlaying) scale else 1f)
+                            .clip(CircleShape)
+                            .background(Color(0xFFF44336))
+                            .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = {
-                                        if (currentSongIndex < playlistSongs.size - 1) {
-                                            onNextSong()
-                                        }
+                                        isPlaying = !isPlaying
                                     }
                                 )
                             },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "⏭",
-                            fontSize = 16.sp,
-                            color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
+                            text = if (isPlaying) "⏸" else "▶",
+                            fontSize = if (isSmallScreen) 18.sp else 22.sp,
+                            color = Color.White
                         )
                     }
-                }
 
-                // RIGHT: Speed controls (Green - Responsive)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF388E3C))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f
-                                }
+                    // CENTER: Next button (if playlist) - Responsive
+                    if (playlistSongs != null && currentSongIndex != null && onNextSong != null) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (currentSongIndex < playlistSongs.size - 1) Color(0xFFF57C00) else Color(0xFF424242))
+                                .pointerInput(currentSongIndex, playlistSongs.size) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (currentSongIndex < playlistSongs.size - 1) {
+                                                onNextSong()
+                                            }
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "⏭",
+                                fontSize = 16.sp,
+                                color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
                             )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                        }
+                    }
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF388E3C))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (scrollSpeed < 5f) scrollSpeed += 0.1f
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                    // RIGHT: Speed controls (Green - Responsive)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(buttonHeight)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF388E3C))
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
 
-                // FAR RIGHT: Menu button (Gray - Responsive)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF424242))
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = {
-                                    showMenu = true
-                                }
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(buttonHeight)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF388E3C))
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (scrollSpeed < 5f) scrollSpeed += 0.1f
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+
+                    // FAR RIGHT: Menu button (Gray - Responsive)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(buttonHeight)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF424242))
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = {
+                                        showMenu = true
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
+            }
 
                     DropdownMenu(
                         expanded = showMenu,
