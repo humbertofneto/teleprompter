@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.material3.Divider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -26,13 +24,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.humbertofneto.teleprompter.model.ChordProSong
 import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun PlayerScreen(
@@ -104,9 +102,9 @@ fun PlayerScreen(
 
     val baseSong = remember(chordProContent) { parser.parse(chordProContent) }
 
-    var transposeSemitones by remember { mutableStateOf(0) }
-    var fontSize by remember { mutableStateOf(16) }
-    var scrollSpeed by remember { mutableStateOf(1.0f) }
+    var transposeSemitones by remember { mutableIntStateOf(0) }
+    var fontSize by remember { mutableIntStateOf(16) }
+    var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
     var isPlaying by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
@@ -123,7 +121,7 @@ fun PlayerScreen(
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             while (isPlaying) {
-                delay(16) // 60fps for smooth scrolling
+                delay(16.milliseconds) // 60fps for smooth scrolling
                 // Check if user manually scrolled (value changed unexpectedly)
                 val scrollIncrement = (scrollSpeed * 1.67f).toInt() // Smooth increment per frame
                 val expectedScroll = lastScrollValue + scrollIncrement
@@ -294,7 +292,7 @@ fun PlayerScreen(
                                     }
                                 }
 
-                                // Render chords line (if has chords)
+                                // Render chords line (if it has chords)
                                 if (line.parts.any { it is LinePart.ChordedText }) {
                                     Text(
                                         text = chordsText,
@@ -332,6 +330,7 @@ fun PlayerScreen(
                 .background(Color(0xFF121212))
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
+            @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -570,7 +569,7 @@ fun PlayerScreen(
                     }
                 }
 
-                Divider(color = Color(0xFF424242))
+                HorizontalDivider(color = Color(0xFF424242))
 
                 // Back to top button
                 TextButton(
