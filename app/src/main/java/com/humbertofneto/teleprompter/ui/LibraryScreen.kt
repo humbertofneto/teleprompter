@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.database.Playlist
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     songs: List<Song>,
