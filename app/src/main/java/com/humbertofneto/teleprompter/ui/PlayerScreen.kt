@@ -296,7 +296,8 @@ fun PlayerScreen(
                                         fontSize = (fontSize - 2).sp,
                                         fontFamily = FontFamily.Monospace,
                                         color = Color(0xFF64B5F6),
-                                        modifier = Modifier.fillMaxWidth()
+                                        softWrap = true,
+                                        lineHeight = (fontSize - 2).sp * 1.2f
                                     )
                                 }
 
@@ -306,7 +307,8 @@ fun PlayerScreen(
                                     fontSize = fontSize.sp,
                                     fontFamily = FontFamily.Monospace,
                                     color = Color.White,
-                                    modifier = Modifier.fillMaxWidth()
+                                    softWrap = true,
+                                    lineHeight = fontSize.sp * 1.2f
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
@@ -321,11 +323,12 @@ fun PlayerScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF121212))
-                .padding(bottom = 8.dp)  // Extra padding para system nav bar
+                .padding(bottom = 8.dp),  // Extra padding para system nav bar
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .wrapContentWidth()
                     .padding(vertical = 8.dp, horizontal = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
@@ -335,8 +338,7 @@ fun PlayerScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.weight(1f, fill = false)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -368,8 +370,7 @@ fun PlayerScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.weight(1f, fill = false)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -435,8 +436,7 @@ fun PlayerScreen(
                     colors = CardDefaults.cardColors(
                         containerColor = Color(0xFF1E1E1E)
                     ),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.weight(1f, fill = false)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
