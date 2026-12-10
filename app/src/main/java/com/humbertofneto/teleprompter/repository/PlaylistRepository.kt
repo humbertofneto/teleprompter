@@ -63,9 +63,25 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
 
     suspend fun reorderPlaylistSongs(playlistId: Int, newOrder: List<Int>) {
         val entries = playlistDao.getPlaylistSongEntries(playlistId)
-        val updatedEntries = entries.mapIndexed { index, entry ->
-            entry.copy(position = newOrder.indexOf(entry.songId))
+
+        // Create map of songId -> new position for safe lookup
+        val positionMap = newOrder.withIndex().associate { (index, songId) -> songId to index }
+
+        // Update each entry with its new position
+        val updatedEntries = entries.mapNotNull { entry ->
+            val newPosition = positionMap[entry.songId]
+            if (newPosition != null) {
+                entry.copy(position = newPosition)
+            } else {
+                // Song not in newOrder - should not happen, but keep original position
+                null
+            }
         }
+
         updatedEntries.forEach { playlistDao.updatePlaylistSong(it) }
+
+        // Update playlist lastModified timestamp
+        val playlist = getPlaylistById(playlistId)
+        playlist?.let { updatePlaylist(it) }
     }
 }

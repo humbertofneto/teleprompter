@@ -39,6 +39,7 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
     val currentSongIndex: StateFlow<Int> = _currentSongIndex.asStateFlow()
 
     private var loadSongsJob: Job? = null
+    private var playbackSyncJob: Job? = null
 
     init {
         val playlistDao = AppDatabase.getDatabase(application).playlistDao()
@@ -132,6 +133,28 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         _playingPlaylistId.value = playlistId
         _playingSongs.value = songs
         _currentSongIndex.value = startIndex
+
+        // Observe playlist changes during playback to keep order in sync
+        playbackSyncJob?.cancel()
+        playbackSyncJob = viewModelScope.launch {
+            repository.getPlaylistSongs(playlistId).collect { updatedSongs ->
+                // Only update if we're still playing this playlist
+                if (_playingPlaylistId.value == playlistId && updatedSongs.isNotEmpty()) {
+                    val currentSongId = _playingSongs.value.getOrNull(_currentSongIndex.value)?.id
+
+                    // Update the songs list
+                    _playingSongs.value = updatedSongs
+
+                    // Try to maintain the current song position
+                    if (currentSongId != null) {
+                        val newIndex = updatedSongs.indexOfFirst { it.id == currentSongId }
+                        if (newIndex != -1) {
+                            _currentSongIndex.value = newIndex
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fun nextSong(): Int? {
@@ -157,6 +180,8 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun stopPlaylistPlayback() {
+        playbackSyncJob?.cancel()
+        playbackSyncJob = null
         _playingPlaylistId.value = null
         _playingSongs.value = emptyList()
         _currentSongIndex.value = 0

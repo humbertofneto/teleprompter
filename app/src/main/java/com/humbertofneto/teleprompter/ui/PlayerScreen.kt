@@ -130,16 +130,18 @@ fun PlayerScreen(
 
                 // Try to scroll, handle edge cases
                 try {
-                    if (scrollState.value == lastScrollValue && expectedScroll <= scrollState.maxValue) {
+                    if (scrollState.value == lastScrollValue) {
                         // User didn't scroll manually, apply auto-scroll
-                        scrollState.scrollTo(expectedScroll)
+                        // Coerce to maxValue to handle dynamic content changes (transpose, etc)
+                        val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
+                        scrollState.scrollTo(safeScroll)
                         lastScrollValue = scrollState.value
                     } else {
                         // User scrolled manually, update tracking
                         lastScrollValue = scrollState.value
                     }
                 } catch (e: Exception) {
-                    // Reached end of scroll, update tracking
+                    // Reached end of scroll or other edge case, update tracking
                     lastScrollValue = scrollState.value
                 }
             }

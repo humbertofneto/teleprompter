@@ -373,7 +373,18 @@ class MainActivity : ComponentActivity() {
         try {
             val parser = ChordProParser()
             val song = parser.parse(content)
-            libraryViewModel?.importSong(
+
+            // Check if ViewModel is ready
+            if (libraryViewModel == null) {
+                Toast.makeText(
+                    this,
+                    "Import failed: App not ready, please try again",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+
+            libraryViewModel!!.importSong(
                 title = song.title,
                 artist = song.artist,
                 chordProContent = content
