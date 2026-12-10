@@ -17,8 +17,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.ChordProSong
@@ -235,40 +239,77 @@ fun PlayerScreen(
 
                         // Section lines
                         section.lines.forEach { line ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                line.parts.forEach { part ->
-                                    when (part) {
-                                        is LinePart.Text -> {
-                                            Text(
-                                                text = part.text,
-                                                fontSize = fontSize.sp,
-                                                fontFamily = FontFamily.Monospace,
-                                                color = Color.White
-                                            )
-                                        }
-                                        is LinePart.ChordedText -> {
-                                            Column {
-                                                Text(
-                                                    text = part.chord,
-                                                    fontSize = (fontSize - 2).sp,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    color = Color(0xFF64B5F6), // Soft blue for chords
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = part.text,
-                                                    fontSize = fontSize.sp,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    color = Color.White
-                                                )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                // Build chords line
+                                val chordsText = buildAnnotatedString {
+                                    var position = 0
+                                    line.parts.forEach { part ->
+                                        when (part) {
+                                            is LinePart.Text -> {
+                                                // Add spaces for text without chords
+                                                append(" ".repeat(part.text.length))
+                                                position += part.text.length
+                                            }
+                                            is LinePart.ChordedText -> {
+                                                // Add chord
+                                                withStyle(
+                                                    SpanStyle(
+                                                        color = Color(0xFF64B5F6),
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = (fontSize - 2).sp
+                                                    )
+                                                ) {
+                                                    append(part.chord)
+                                                }
+                                                // Add padding if chord is longer than text
+                                                val padding = maxOf(0, part.chord.length - part.text.length)
+                                                if (padding > 0) {
+                                                    append(" ".repeat(padding))
+                                                }
+                                                position += maxOf(part.chord.length, part.text.length)
                                             }
                                         }
                                     }
                                 }
+
+                                // Build lyrics line
+                                val lyricsText = buildAnnotatedString {
+                                    line.parts.forEach { part ->
+                                        when (part) {
+                                            is LinePart.Text -> append(part.text)
+                                            is LinePart.ChordedText -> {
+                                                append(part.text)
+                                                // Add padding if chord is longer than text
+                                                val padding = maxOf(0, part.chord.length - part.text.length)
+                                                if (padding > 0) {
+                                                    append(" ".repeat(padding))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Render chords line (if has chords)
+                                if (line.parts.any { it is LinePart.ChordedText }) {
+                                    Text(
+                                        text = chordsText,
+                                        fontSize = (fontSize - 2).sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = Color(0xFF64B5F6),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+
+                                // Render lyrics line
+                                Text(
+                                    text = lyricsText,
+                                    fontSize = fontSize.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = Color.White,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }
