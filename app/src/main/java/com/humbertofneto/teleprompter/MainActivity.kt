@@ -289,6 +289,9 @@ class MainActivity : ComponentActivity() {
                                     onAddSong = { song ->
                                         playlistViewModel.addSongToPlaylist(playlistId, song.id)
                                     },
+                                    onAddMultipleSongs = { songList ->
+                                        playlistViewModel.addMultipleSongsToPlaylist(playlistId, songList.map { it.id })
+                                    },
                                     onRemoveSong = { song ->
                                         playlistViewModel.removeSongFromPlaylist(playlistId, song.id)
                                     },

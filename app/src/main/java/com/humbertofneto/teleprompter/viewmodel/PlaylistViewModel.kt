@@ -83,6 +83,12 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun addMultipleSongsToPlaylist(playlistId: Int, songIds: List<Int>) {
+        viewModelScope.launch {
+            repository.addMultipleSongsToPlaylist(playlistId, songIds)
+        }
+    }
+
     fun removeSongFromPlaylist(playlistId: Int, songId: Int) {
         viewModelScope.launch {
             repository.removeSongFromPlaylist(playlistId, songId)

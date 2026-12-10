@@ -23,6 +23,7 @@ fun PlaylistDetailScreen(
     allSongs: List<Song>,
     onBackClick: () -> Unit,
     onAddSong: (Song) -> Unit,
+    onAddMultipleSongs: ((List<Song>) -> Unit)? = null,
     onRemoveSong: (Song) -> Unit,
     onPlaySong: (Int) -> Unit,
     onPlayAll: () -> Unit
@@ -156,7 +157,8 @@ fun PlaylistDetailScreen(
             allSongs = allSongs,
             playlistSongs = songs,
             onDismiss = { showAddDialog = false },
-            onAddSong = onAddSong
+            onAddSong = onAddSong,
+            onAddMultipleSongs = onAddMultipleSongs
         )
     }
 }
@@ -241,7 +243,8 @@ fun AddSongsDialog(
     allSongs: List<Song>,
     playlistSongs: List<Song>,
     onDismiss: () -> Unit,
-    onAddSong: (Song) -> Unit
+    onAddSong: (Song) -> Unit,
+    onAddMultipleSongs: ((List<Song>) -> Unit)? = null
 ) {
     val availableSongs = remember(allSongs, playlistSongs) {
         allSongs.filter { song ->
@@ -331,9 +334,14 @@ fun AddSongsDialog(
             if (availableSongs.isNotEmpty() && selectedSongs.isNotEmpty()) {
                 Button(
                     onClick = {
-                        availableSongs
-                            .filter { selectedSongs.contains(it.id) }
-                            .forEach { song -> onAddSong(song) }
+                        val songsToAdd = availableSongs.filter { selectedSongs.contains(it.id) }
+                        if (songsToAdd.size > 1 && onAddMultipleSongs != null) {
+                            // Use bulk add for multiple songs (avoids race condition)
+                            onAddMultipleSongs(songsToAdd)
+                        } else {
+                            // Use single add for one song
+                            songsToAdd.forEach { song -> onAddSong(song) }
+                        }
                         onDismiss()
                     },
                     colors = ButtonDefaults.buttonColors(

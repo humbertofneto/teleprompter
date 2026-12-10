@@ -44,6 +44,19 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
         playlistDao.addSongToPlaylist(playlistSong)
     }
 
+    suspend fun addMultipleSongsToPlaylist(playlistId: Int, songIds: List<Int>) {
+        var currentMaxPosition = playlistDao.getMaxPosition(playlistId) ?: -1
+        songIds.forEach { songId ->
+            currentMaxPosition++
+            val playlistSong = PlaylistSong(
+                playlistId = playlistId,
+                songId = songId,
+                position = currentMaxPosition
+            )
+            playlistDao.addSongToPlaylist(playlistSong)
+        }
+    }
+
     suspend fun removeSongFromPlaylist(playlistId: Int, songId: Int) {
         playlistDao.removeSongFromPlaylist(playlistId, songId)
     }
