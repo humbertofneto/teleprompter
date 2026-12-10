@@ -22,6 +22,10 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
         return playlistDao.getPlaylistSongCount(playlistId)
     }
 
+    suspend fun getPlaylistCountForSong(songId: Int): Int {
+        return playlistDao.getPlaylistCountForSong(songId)
+    }
+
     suspend fun insertPlaylist(playlist: Playlist): Long {
         return playlistDao.insertPlaylist(playlist)
     }
@@ -78,7 +82,8 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
             }
         }
 
-        updatedEntries.forEach { playlistDao.updatePlaylistSong(it) }
+        // Update all entries in a single transaction
+        playlistDao.updatePlaylistSongsTransactional(updatedEntries)
 
         // Update playlist lastModified timestamp
         val playlist = getPlaylistById(playlistId)

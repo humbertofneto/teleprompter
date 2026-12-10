@@ -242,6 +242,9 @@ class MainActivity : ComponentActivity() {
                                         onDeleteSong = { song ->
                                             libraryViewModel!!.deleteSong(song)
                                         },
+                                        onGetPlaylistCountForSong = { songId ->
+                                            libraryViewModel!!.getPlaylistCountForSong(songId)
+                                        },
                                         playlists = playlists,
                                         onAddToPlaylist = { playlistId, songId ->
                                             playlistViewModel.addSongToPlaylist(playlistId, songId)

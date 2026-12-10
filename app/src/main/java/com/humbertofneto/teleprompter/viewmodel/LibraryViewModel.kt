@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.humbertofneto.teleprompter.database.AppDatabase
 import com.humbertofneto.teleprompter.database.Song
+import com.humbertofneto.teleprompter.repository.PlaylistRepository
 import com.humbertofneto.teleprompter.repository.SongRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: SongRepository
+    private val playlistRepository: PlaylistRepository
 
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
     val songs: StateFlow<List<Song>> = _songs.asStateFlow()
@@ -30,8 +32,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private var searchJob: Job? = null
 
     init {
-        val songDao = AppDatabase.getDatabase(application).songDao()
-        repository = SongRepository(songDao)
+        val database = AppDatabase.getDatabase(application)
+        repository = SongRepository(database.songDao())
+        playlistRepository = PlaylistRepository(database.playlistDao())
         loadSongs()
         loadRecentSongs()
     }
@@ -103,6 +106,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     suspend fun getSongById(songId: Int): Song? {
         return repository.getSongById(songId)
+    }
+
+    suspend fun getPlaylistCountForSong(songId: Int): Int {
+        return playlistRepository.getPlaylistCountForSong(songId)
     }
 
     fun addSampleSong() {

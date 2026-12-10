@@ -137,29 +137,44 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         // Observe playlist changes during playback to keep order in sync
         playbackSyncJob?.cancel()
         playbackSyncJob = viewModelScope.launch {
-            repository.getPlaylistSongs(playlistId).collect { updatedSongs ->
-                // Only update if we're still playing this playlist
-                if (_playingPlaylistId.value == playlistId && updatedSongs.isNotEmpty()) {
-                    val currentSongId = _playingSongs.value.getOrNull(_currentSongIndex.value)?.id
+            repository.getPlaylistSongs(playlistId)
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { updatedSongs ->
+                    // Only update if we're still playing this playlist
+                    if (_playingPlaylistId.value == playlistId && updatedSongs.isNotEmpty()) {
+                        val currentSongId = _playingSongs.value.getOrNull(_currentSongIndex.value)?.id
 
-                    // Update the songs list
-                    _playingSongs.value = updatedSongs
+                        // Update the songs list
+                        _playingSongs.value = updatedSongs
 
-                    // Try to maintain the current song position
-                    if (currentSongId != null) {
-                        val newIndex = updatedSongs.indexOfFirst { it.id == currentSongId }
-                        if (newIndex != -1) {
-                            _currentSongIndex.value = newIndex
+                        // Try to maintain the current song position
+                        if (currentSongId != null) {
+                            val newIndex = updatedSongs.indexOfFirst { it.id == currentSongId }
+                            if (newIndex != -1) {
+                                _currentSongIndex.value = newIndex
+                            } else {
+                                // Current song was removed from playlist during playback
+                                // Move to previous song or first song if was first
+                                _currentSongIndex.value = (_currentSongIndex.value - 1).coerceAtLeast(0)
+                            }
                         }
                     }
                 }
-            }
         }
     }
 
     fun nextSong(): Int? {
         val songs = _playingSongs.value
         val currentIndex = _currentSongIndex.value
+
+        // Defensive: ensure currentIndex is valid and there is a next song
+        if (songs.isEmpty() || currentIndex < 0 || currentIndex >= songs.size) {
+            return null
+        }
 
         if (currentIndex < songs.size - 1) {
             _currentSongIndex.value = currentIndex + 1
@@ -172,11 +187,13 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         val songs = _playingSongs.value
         val currentIndex = _currentSongIndex.value
 
-        if (currentIndex > 0) {
-            _currentSongIndex.value = currentIndex - 1
-            return songs[currentIndex - 1].id
+        // Defensive: ensure currentIndex is valid and there is a previous song
+        if (songs.isEmpty() || currentIndex <= 0 || currentIndex >= songs.size) {
+            return null
         }
-        return null
+
+        _currentSongIndex.value = currentIndex - 1
+        return songs[currentIndex - 1].id
     }
 
     fun stopPlaylistPlayback() {

@@ -47,4 +47,12 @@ interface PlaylistDao {
 
     @Query("SELECT COUNT(*) FROM playlist_songs WHERE playlistId = :playlistId")
     fun getPlaylistSongCount(playlistId: Int): Flow<Int>
+
+    @Transaction
+    suspend fun updatePlaylistSongsTransactional(entries: List<PlaylistSong>) {
+        entries.forEach { updatePlaylistSong(it) }
+    }
+
+    @Query("SELECT COUNT(DISTINCT playlistId) FROM playlist_songs WHERE songId = :songId")
+    suspend fun getPlaylistCountForSong(songId: Int): Int
 }

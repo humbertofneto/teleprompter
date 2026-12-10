@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -25,12 +26,29 @@ fun LibraryScreen(
     onSearchQueryChange: (String) -> Unit,
     onSongClick: (Int) -> Unit,
     onDeleteSong: (Song) -> Unit,
+    onGetPlaylistCountForSong: suspend (Int) -> Int = { 0 },
     playlists: List<Playlist> = emptyList(),
     onAddToPlaylist: (Int, Int) -> Unit = { _, _ -> },
     onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> }
 ) {
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var deletePlaylistCount by remember { mutableIntStateOf(0) }
     var selectedSong by remember { mutableStateOf<Song?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun handleDeleteClick(song: Song) {
+        selectedSong = song
+        scope.launch {
+            deletePlaylistCount = onGetPlaylistCountForSong(song.id)
+            if (deletePlaylistCount > 0) {
+                showDeleteConfirmDialog = true
+            } else {
+                onDeleteSong(song)
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -139,7 +157,7 @@ fun LibraryScreen(
                             selectedSong = song
                             showAddToPlaylistDialog = true
                         },
-                        onDeleteClick = { onDeleteSong(song) }
+                        onDeleteClick = { handleDeleteClick(song) }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -160,6 +178,38 @@ fun LibraryScreen(
             onCreatePlaylistAndAddSong = { name ->
                 onCreatePlaylistAndAddSong(name, selectedSong!!.id)
                 showAddToPlaylistDialog = false
+            }
+        )
+    }
+
+    // Delete Confirmation Dialog
+    if (showDeleteConfirmDialog && selectedSong != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmDialog = false },
+            title = { Text("Delete Song?") },
+            text = {
+                Text(
+                    "This song is in $deletePlaylistCount playlist${if (deletePlaylistCount > 1) "s" else ""}. " +
+                    "Deleting it will remove it from all playlists. Continue?"
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        selectedSong?.let { onDeleteSong(it) }
+                        showDeleteConfirmDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFE57373)
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                    Text("Cancel")
+                }
             }
         )
     }

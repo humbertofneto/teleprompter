@@ -1,6 +1,9 @@
 package com.humbertofneto.teleprompter.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -106,6 +109,7 @@ fun PlayerScreen(
     var fontSize by remember { mutableIntStateOf(16) }
     var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
     var isPlaying by remember { mutableStateOf(false) }
+    var showSpeedIndicator by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
@@ -115,6 +119,15 @@ fun PlayerScreen(
     }
 
     val scrollState = rememberScrollState()
+
+    // Speed indicator effect - show for 1 second when speed changes
+    LaunchedEffect(scrollSpeed) {
+        if (scrollSpeed != 1.0f || showSpeedIndicator) {
+            showSpeedIndicator = true
+            delay(1000.milliseconds)
+            showSpeedIndicator = false
+        }
+    }
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
     LaunchedEffect(isPlaying) {
@@ -148,13 +161,16 @@ fun PlayerScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF121212)) // Dark background like QME
+    Box(
+        modifier = Modifier.fillMaxSize()
     ) {
-        // Back button (if navigation provided)
-        if (onBackClick != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF121212)) // Dark background like QME
+        ) {
+            // Back button (if navigation provided)
+            if (onBackClick != null) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -595,6 +611,33 @@ fun PlayerScreen(
                 ) {
                     Text("↑ Back to Top", color = Color(0xFF43A047), fontSize = 16.sp)
                 }
+            }
+        }
+        }
+
+        // Speed indicator overlay
+        AnimatedVisibility(
+            visible = showSpeedIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0xCC388E3C),  // Semi-transparent green
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = 32.dp, vertical = 16.dp)
+            ) {
+                Text(
+                    text = String.format("Speed: %.1fx", scrollSpeed),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
             }
         }
     }
