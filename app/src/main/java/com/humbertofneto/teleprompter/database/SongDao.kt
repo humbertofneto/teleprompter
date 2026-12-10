@@ -1,0 +1,32 @@
+package com.humbertofneto.teleprompter.database
+
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SongDao {
+
+    @Query("SELECT * FROM songs ORDER BY dateAdded DESC")
+    fun getAllSongs(): Flow<List<Song>>
+
+    @Query("SELECT * FROM songs ORDER BY dateAdded DESC LIMIT 5")
+    fun getRecentSongs(): Flow<List<Song>>
+
+    @Query("SELECT * FROM songs WHERE id = :songId")
+    suspend fun getSongById(songId: Int): Song?
+
+    @Query("SELECT * FROM songs WHERE title LIKE '%' || :searchQuery || '%' OR artist LIKE '%' || :searchQuery || '%' ORDER BY dateAdded DESC")
+    fun searchSongs(searchQuery: String): Flow<List<Song>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSong(song: Song): Long
+
+    @Update
+    suspend fun updateSong(song: Song)
+
+    @Delete
+    suspend fun deleteSong(song: Song)
+
+    @Query("UPDATE songs SET lastPlayed = :timestamp WHERE id = :songId")
+    suspend fun updateLastPlayed(songId: Int, timestamp: Long)
+}

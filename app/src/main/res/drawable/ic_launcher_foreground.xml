@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Microphone + Scrolling Text Logo -->
+    <group
+        android:translateX="54"
+        android:translateY="45">
+
+        <!-- Microphone Body -->
+        <path
+            android:pathData="M-6,-12 L-6,0 A6,6 0 0,0 6,0 L6,-12 A6,6 0 0,0 -6,-12 Z"
+            android:fillColor="#FFFFFF" />
+
+        <!-- Microphone Stand -->
+        <path
+            android:pathData="M0,0 L0,8"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round" />
+
+        <!-- Microphone Base -->
+        <path
+            android:pathData="M-6,8 L6,8"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round" />
+
+        <!-- Text Line 1 (long) -->
+        <path
+            android:pathData="M-18,18 L18,18"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round" />
+
+        <!-- Text Line 2 (long) -->
+        <path
+            android:pathData="M-18,24 L16,24"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round" />
+
+        <!-- Text Line 3 (medium) -->
+        <path
+            android:pathData="M-18,30 L10,30"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round" />
+
+        <!-- Text Line 4 (short - fading effect) -->
+        <path
+            android:pathData="M-18,36 L4,36"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:alpha="0.6" />
+
+        <!-- Scroll Arrow -->
+        <path
+            android:pathData="M20,24 L20,30 M20,30 L17,27 M20,30 L23,27"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

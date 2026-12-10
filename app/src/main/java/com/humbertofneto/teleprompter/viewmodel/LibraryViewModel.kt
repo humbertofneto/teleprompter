@@ -1,0 +1,133 @@
+package com.humbertofneto.teleprompter.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.humbertofneto.teleprompter.database.AppDatabase
+import com.humbertofneto.teleprompter.database.Song
+import com.humbertofneto.teleprompter.repository.SongRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+class LibraryViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository: SongRepository
+
+    private val _songs = MutableStateFlow<List<Song>>(emptyList())
+    val songs: StateFlow<List<Song>> = _songs.asStateFlow()
+
+    private val _recentSongs = MutableStateFlow<List<Song>>(emptyList())
+    val recentSongs: StateFlow<List<Song>> = _recentSongs.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    init {
+        val songDao = AppDatabase.getDatabase(application).songDao()
+        repository = SongRepository(songDao)
+        loadSongs()
+        loadRecentSongs()
+    }
+
+    private fun loadSongs() {
+        viewModelScope.launch {
+            repository.allSongs.collect { songList ->
+                _songs.value = songList
+            }
+        }
+    }
+
+    private fun loadRecentSongs() {
+        viewModelScope.launch {
+            repository.recentSongs.collect { songList ->
+                _recentSongs.value = songList
+            }
+        }
+    }
+
+    fun searchSongs(query: String) {
+        _searchQuery.value = query
+        viewModelScope.launch {
+            if (query.isEmpty()) {
+                repository.allSongs.collect { songList ->
+                    _songs.value = songList
+                }
+            } else {
+                repository.searchSongs(query).collect { songList ->
+                    _songs.value = songList
+                }
+            }
+        }
+    }
+
+    fun importSong(title: String, artist: String?, chordProContent: String) {
+        viewModelScope.launch {
+            val song = Song(
+                title = title,
+                artist = artist,
+                chordProContent = chordProContent
+            )
+            repository.insertSong(song)
+        }
+    }
+
+    fun deleteSong(song: Song) {
+        viewModelScope.launch {
+            repository.deleteSong(song)
+        }
+    }
+
+    suspend fun getSongById(songId: Int): Song? {
+        return repository.getSongById(songId)
+    }
+
+    fun addSampleSong() {
+        val sampleChordPro = """
+{title: Amazing Grace}
+{artist: John Newton}
+{key: G}
+
+{start_of_verse}
+[G]Amazing [C]grace how [G]sweet the sound
+That [Em]saved a [D]wretch like [G]me
+I [G]once was [C]lost but [G]now am found
+Was [Em]blind but [D]now I [G]see
+{end_of_verse}
+
+{start_of_chorus}
+[C]Grace, [G]grace, God's [D]grace
+[C]Grace that will [G]pardon and [D]cleanse with[G]in
+{end_of_chorus}
+
+{start_of_verse}
+[G]Twas grace that [C]taught my [G]heart to fear
+And [Em]grace my [D]fears re[G]lieved
+How [G]precious [C]did that [G]grace appear
+The [Em]hour I [D]first be[G]lieved
+{end_of_verse}
+
+{start_of_verse}
+[G]Through many [C]dangers [G]toils and snares
+I [Em]have al[D]ready [G]come
+Tis [G]grace hath [C]brought me [G]safe thus far
+And [Em]grace will [D]lead me [G]home
+{end_of_verse}
+
+{start_of_chorus}
+[C]Grace, [G]grace, God's [D]grace
+[C]Grace that will [G]pardon and [D]cleanse with[G]in
+{end_of_chorus}
+
+{start_of_verse}
+[G]When we've been [C]there ten [G]thousand years
+[Em]Bright shining [D]as the [G]sun
+We've [G]no less [C]days to [G]sing God's praise
+Than [Em]when we [D]first be[G]gun
+{end_of_verse}
+        """.trimIndent()
+
+        importSong("Amazing Grace", "John Newton", sampleChordPro)
+    }
+}
