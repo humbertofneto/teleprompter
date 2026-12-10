@@ -12,11 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.humbertofneto.teleprompter.R
 import com.humbertofneto.teleprompter.database.Song
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -187,12 +185,12 @@ fun SongItem(song: Song, onClick: () -> Unit, onDeleteClick: () -> Unit) {
             // Delete button
             IconButton(
                 onClick = onDeleteClick,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(32.dp)
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_delete_pixel),
-                    contentDescription = "Delete",
-                    tint = Color(0xFFE57373)
+                Text(
+                    text = "✕",
+                    fontSize = 18.sp,
+                    color = Color(0xFFE57373)
                 )
             }
         }
