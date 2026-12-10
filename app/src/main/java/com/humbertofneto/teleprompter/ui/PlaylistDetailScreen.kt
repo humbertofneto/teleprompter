@@ -206,7 +206,7 @@ fun PlaylistSongItem(
                 if (!song.artist.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = song.artist ?: "",
+                        text = song.artist.orEmpty(),
                         fontSize = 12.sp,
                         color = Color(0xFF9E9E9E)
                     )
@@ -216,7 +216,7 @@ fun PlaylistSongItem(
             // Key badge
             if (!song.key.isNullOrBlank()) {
                 Text(
-                    text = song.key ?: "",
+                    text = song.key.orEmpty(),
                     fontSize = 12.sp,
                     color = Color(0xFF43A047),
                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -271,59 +271,61 @@ fun AddSongsDialog(
             }
         },
         text = {
-            if (availableSongs.isEmpty()) {
-                Text("All songs are already in this playlist")
-            } else {
-                LazyColumn {
-                    items(availableSongs.size) { index ->
-                        val song = availableSongs[index]
-                        val isSelected = selectedSongs.contains(song.id)
+            Column {
+                if (availableSongs.isEmpty()) {
+                    Text("All songs are already in this playlist")
+                } else {
+                    LazyColumn(modifier = Modifier.height(400.dp)) {
+                        items(availableSongs.size) { index ->
+                            val song = availableSongs[index]
+                            val isSelected = selectedSongs.contains(song.id)
 
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .clickable {
-                                    selectedSongs = if (isSelected) {
-                                        selectedSongs - song.id
-                                    } else {
-                                        selectedSongs + song.id
-                                    }
-                                },
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
-                            )
-                        ) {
-                            Row(
+                            Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = song.title,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    if (!song.artist.isNullOrBlank()) {
-                                        Text(
-                                            text = song.artist ?: "",
-                                            fontSize = 12.sp,
-                                            color = Color(0xFF9E9E9E)
-                                        )
-                                    }
-                                </Column>
-
-                                Checkbox(
-                                    checked = isSelected,
-                                    onCheckedChange = null,
-                                    colors = CheckboxDefaults.colors(
-                                        checkedColor = Color(0xFF43A047),
-                                        uncheckedColor = Color(0xFF616161)
-                                    )
+                                    .padding(vertical = 4.dp)
+                                    .clickable {
+                                        selectedSongs = if (isSelected) {
+                                            selectedSongs - song.id
+                                        } else {
+                                            selectedSongs + song.id
+                                        }
+                                    },
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
                                 )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = song.title,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                        if (!song.artist.isNullOrBlank()) {
+                                            Text(
+                                                text = song.artist,
+                                                fontSize = 12.sp,
+                                                color = Color(0xFF9E9E9E)
+                                            )
+                                        }
+                                    }
+
+                                    Checkbox(
+                                        checked = isSelected,
+                                        onCheckedChange = null,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = Color(0xFF43A047),
+                                            uncheckedColor = Color(0xFF616161)
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
