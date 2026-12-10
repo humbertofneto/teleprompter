@@ -5,9 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -60,109 +62,149 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         if (showBottomNav) {
-                            NavigationBar(
-                                containerColor = Color(0xFF1E1E1E)
+                            @Suppress("UnusedBoxWithConstraintsScope")
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFF1E1E1E))
                             ) {
-                                NavigationBarItem(
-                                    icon = {
+                                // Adapt to screen size
+                                val isSmallScreen = maxWidth < 400.dp
+                                val iconSize = if (isSmallScreen) 20.dp else 24.dp
+                                val labelFontSize = if (isSmallScreen) 10.sp else 12.sp
+                                val itemHeight = if (isSmallScreen) 64.dp else 80.dp
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(itemHeight),
+                                    horizontalArrangement = Arrangement.SpaceEvenly,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Home button
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .clickable {
+                                                selectedTab = 0
+                                                if (currentRoute?.destination?.route != "tabs") {
+                                                    navController.navigate("tabs") {
+                                                        popUpTo("tabs") { inclusive = false }
+                                                    }
+                                                }
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_home_pixel),
-                                            contentDescription = "Home"
+                                            contentDescription = "Home",
+                                            modifier = Modifier.size(iconSize),
+                                            tint = if (selectedTab == 0) Color(0xFF43A047) else Color(0xFF9E9E9E)
                                         )
-                                    },
-                                    label = { Text("Home") },
-                                    selected = selectedTab == 0,
-                                    onClick = {
-                                        selectedTab = 0
-                                        if (currentRoute?.destination?.route != "tabs") {
-                                            navController.navigate("tabs") {
-                                                popUpTo("tabs") { inclusive = false }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "Home",
+                                            fontSize = labelFontSize,
+                                            color = if (selectedTab == 0) Color(0xFF43A047) else Color(0xFF9E9E9E)
+                                        )
+                                    }
+
+                                    // Songs button
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .clickable {
+                                                selectedTab = 1
+                                                if (currentRoute?.destination?.route != "tabs") {
+                                                    navController.navigate("tabs") {
+                                                        popUpTo("tabs") { inclusive = false }
+                                                    }
+                                                }
                                             }
-                                        }
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color(0xFF43A047),
-                                        selectedTextColor = Color(0xFF43A047),
-                                        unselectedIconColor = Color(0xFF9E9E9E),
-                                        unselectedTextColor = Color(0xFF9E9E9E),
-                                        indicatorColor = Color(0xFF2E2E2E)
-                                    )
-                                )
-                                NavigationBarItem(
-                                    icon = {
+                                            .padding(vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_library_pixel),
-                                            contentDescription = "Songs"
+                                            contentDescription = "Songs",
+                                            modifier = Modifier.size(iconSize),
+                                            tint = if (selectedTab == 1) Color(0xFF43A047) else Color(0xFF9E9E9E)
                                         )
-                                    },
-                                    label = { Text("Songs") },
-                                    selected = selectedTab == 1,
-                                    onClick = {
-                                        selectedTab = 1
-                                        if (currentRoute?.destination?.route != "tabs") {
-                                            navController.navigate("tabs") {
-                                                popUpTo("tabs") { inclusive = false }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "Songs",
+                                            fontSize = labelFontSize,
+                                            color = if (selectedTab == 1) Color(0xFF43A047) else Color(0xFF9E9E9E)
+                                        )
+                                    }
+
+                                    // Gig button
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .clickable {
+                                                selectedTab = 2
+                                                if (currentRoute?.destination?.route != "tabs") {
+                                                    navController.navigate("tabs") {
+                                                        popUpTo("tabs") { inclusive = false }
+                                                    }
+                                                }
                                             }
-                                        }
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color(0xFF43A047),
-                                        selectedTextColor = Color(0xFF43A047),
-                                        unselectedIconColor = Color(0xFF9E9E9E),
-                                        unselectedTextColor = Color(0xFF9E9E9E),
-                                        indicatorColor = Color(0xFF2E2E2E)
-                                    )
-                                )
-                                NavigationBarItem(
-                                    icon = {
+                                            .padding(vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_gig_pixel),
-                                            contentDescription = "Gig"
+                                            contentDescription = "Gig",
+                                            modifier = Modifier.size(iconSize),
+                                            tint = if (selectedTab == 2) Color(0xFF43A047) else Color(0xFF9E9E9E)
                                         )
-                                    },
-                                    label = { Text("Gig") },
-                                    selected = selectedTab == 2,
-                                    onClick = {
-                                        selectedTab = 2
-                                        if (currentRoute?.destination?.route != "tabs") {
-                                            navController.navigate("tabs") {
-                                                popUpTo("tabs") { inclusive = false }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "Gig",
+                                            fontSize = labelFontSize,
+                                            color = if (selectedTab == 2) Color(0xFF43A047) else Color(0xFF9E9E9E)
+                                        )
+                                    }
+
+                                    // Config button
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .clickable {
+                                                selectedTab = 3
+                                                if (currentRoute?.destination?.route != "tabs") {
+                                                    navController.navigate("tabs") {
+                                                        popUpTo("tabs") { inclusive = false }
+                                                    }
+                                                }
                                             }
-                                        }
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color(0xFF43A047),
-                                        selectedTextColor = Color(0xFF43A047),
-                                        unselectedIconColor = Color(0xFF9E9E9E),
-                                        unselectedTextColor = Color(0xFF9E9E9E),
-                                        indicatorColor = Color(0xFF2E2E2E)
-                                    )
-                                )
-                                NavigationBarItem(
-                                    icon = {
+                                            .padding(vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
                                         Icon(
                                             painter = painterResource(id = R.drawable.ic_config_pixel),
-                                            contentDescription = "Config"
+                                            contentDescription = "Config",
+                                            modifier = Modifier.size(iconSize),
+                                            tint = if (selectedTab == 3) Color(0xFF43A047) else Color(0xFF9E9E9E)
                                         )
-                                    },
-                                    label = { Text("Config") },
-                                    selected = selectedTab == 3,
-                                    onClick = {
-                                        selectedTab = 3
-                                        if (currentRoute?.destination?.route != "tabs") {
-                                            navController.navigate("tabs") {
-                                                popUpTo("tabs") { inclusive = false }
-                                            }
-                                        }
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color(0xFF43A047),
-                                        selectedTextColor = Color(0xFF43A047),
-                                        unselectedIconColor = Color(0xFF9E9E9E),
-                                        unselectedTextColor = Color(0xFF9E9E9E),
-                                        indicatorColor = Color(0xFF2E2E2E)
-                                    )
-                                )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "Config",
+                                            fontSize = labelFontSize,
+                                            color = if (selectedTab == 3) Color(0xFF43A047) else Color(0xFF9E9E9E)
+                                        )
+                                    }
+                                }
                             }
                         }
                     },
