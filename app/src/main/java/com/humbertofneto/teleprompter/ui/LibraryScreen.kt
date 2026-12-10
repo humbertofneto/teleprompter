@@ -234,6 +234,7 @@ fun SongItem(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AddToPlaylistDialog(
     song: Song,
