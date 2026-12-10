@@ -8,8 +8,10 @@ import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.repository.SongRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
@@ -36,17 +38,29 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun loadSongs() {
         viewModelScope.launch {
-            repository.allSongs.collect { songList ->
-                _songs.value = songList
-            }
+            repository.allSongs
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { songList ->
+                    _songs.value = songList
+                }
         }
     }
 
     private fun loadRecentSongs() {
         viewModelScope.launch {
-            repository.recentSongs.collect { songList ->
-                _recentSongs.value = songList
-            }
+            repository.recentSongs
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { songList ->
+                    _recentSongs.value = songList
+                }
         }
     }
 
@@ -54,14 +68,18 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         _searchQuery.value = query
         searchJob?.cancel()  // Cancel previous search
         searchJob = viewModelScope.launch {
-            if (query.isEmpty()) {
-                repository.allSongs.collect { songList ->
-                    _songs.value = songList
-                }
+            val flow = if (query.isEmpty()) {
+                repository.allSongs
             } else {
-                repository.searchSongs(query).collect { songList ->
-                    _songs.value = songList
-                }
+                repository.searchSongs(query)
+            }
+
+            flow.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            ).collect { songList ->
+                _songs.value = songList
             }
         }
     }

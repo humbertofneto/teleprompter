@@ -1,6 +1,7 @@
 package com.humbertofneto.teleprompter
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,7 +40,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private lateinit var libraryViewModel: LibraryViewModel
+    private var libraryViewModel: LibraryViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -372,13 +373,22 @@ class MainActivity : ComponentActivity() {
         try {
             val parser = ChordProParser()
             val song = parser.parse(content)
-            libraryViewModel.importSong(
+            libraryViewModel?.importSong(
                 title = song.title,
                 artist = song.artist,
                 chordProContent = content
             )
+            Toast.makeText(
+                this,
+                "Song imported: ${song.title}",
+                Toast.LENGTH_SHORT
+            ).show()
         } catch (e: Exception) {
-            // TODO: Show error message
+            Toast.makeText(
+                this,
+                "Import failed: ${e.message ?: "Unknown error"}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 }

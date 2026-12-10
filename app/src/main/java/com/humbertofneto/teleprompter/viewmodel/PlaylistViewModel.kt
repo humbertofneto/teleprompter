@@ -7,9 +7,12 @@ import com.humbertofneto.teleprompter.database.AppDatabase
 import com.humbertofneto.teleprompter.database.Playlist
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.repository.PlaylistRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PlaylistViewModel(application: Application) : AndroidViewModel(application) {
@@ -35,6 +38,8 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
     private val _currentSongIndex = MutableStateFlow<Int>(0)
     val currentSongIndex: StateFlow<Int> = _currentSongIndex.asStateFlow()
 
+    private var loadSongsJob: Job? = null
+
     init {
         val playlistDao = AppDatabase.getDatabase(application).playlistDao()
         repository = PlaylistRepository(playlistDao)
@@ -43,18 +48,31 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
 
     private fun loadPlaylists() {
         viewModelScope.launch {
-            repository.allPlaylists.collect { playlistList ->
-                _playlists.value = playlistList
-            }
+            repository.allPlaylists
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { playlistList ->
+                    _playlists.value = playlistList
+                }
         }
     }
 
     fun loadPlaylistSongs(playlistId: Int) {
         _currentPlaylistId.value = playlistId
-        viewModelScope.launch {
-            repository.getPlaylistSongs(playlistId).collect { songs ->
-                _currentPlaylistSongs.value = songs
-            }
+        loadSongsJob?.cancel()
+        loadSongsJob = viewModelScope.launch {
+            repository.getPlaylistSongs(playlistId)
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { songs ->
+                    _currentPlaylistSongs.value = songs
+                }
         }
     }
 

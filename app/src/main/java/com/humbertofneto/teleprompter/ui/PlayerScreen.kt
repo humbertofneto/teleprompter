@@ -117,20 +117,29 @@ fun PlayerScreen(
     val scrollState = rememberScrollState()
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
-    LaunchedEffect(isPlaying, scrollSpeed) {
+    LaunchedEffect(isPlaying) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
+                // Read current speed value directly (not from key)
+                val currentSpeed = scrollSpeed
                 // Check if user manually scrolled (value changed unexpectedly)
-                val scrollIncrement = (scrollSpeed * 1.67f).toInt() // Smooth increment per frame
+                val scrollIncrement = (currentSpeed * 1.67f).toInt() // Smooth increment per frame
                 val expectedScroll = lastScrollValue + scrollIncrement
-                if (scrollState.value == lastScrollValue) {
-                    // User didn't scroll manually, apply auto-scroll
-                    scrollState.scrollTo(expectedScroll)
-                    lastScrollValue = scrollState.value
-                } else {
-                    // User scrolled manually, update tracking
+
+                // Try to scroll, handle edge cases
+                try {
+                    if (scrollState.value == lastScrollValue && expectedScroll <= scrollState.maxValue) {
+                        // User didn't scroll manually, apply auto-scroll
+                        scrollState.scrollTo(expectedScroll)
+                        lastScrollValue = scrollState.value
+                    } else {
+                        // User scrolled manually, update tracking
+                        lastScrollValue = scrollState.value
+                    }
+                } catch (e: Exception) {
+                    // Reached end of scroll, update tracking
                     lastScrollValue = scrollState.value
                 }
             }
@@ -485,7 +494,7 @@ fun PlayerScreen(
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = {
-                                        if (scrollSpeed > 0.1f) scrollSpeed -= 0.1f
+                                        scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
                                     }
                                 )
                             },
@@ -503,7 +512,7 @@ fun PlayerScreen(
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = {
-                                        if (scrollSpeed < 5f) scrollSpeed += 0.1f
+                                        scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
                                     }
                                 )
                             },
