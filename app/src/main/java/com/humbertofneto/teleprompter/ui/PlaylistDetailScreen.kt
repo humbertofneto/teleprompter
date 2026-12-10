@@ -201,10 +201,10 @@ fun PlaylistSongItem(
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
-                if (song.artist.isNotBlank()) {
+                if (!song.artist.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = song.artist,
+                        text = song.artist ?: "",
                         fontSize = 12.sp,
                         color = Color(0xFF9E9E9E)
                     )
@@ -212,9 +212,9 @@ fun PlaylistSongItem(
             }
 
             // Key badge
-            if (song.key.isNotBlank()) {
+            if (!song.key.isNullOrBlank()) {
                 Text(
-                    text = song.key,
+                    text = song.key ?: "",
                     fontSize = 12.sp,
                     color = Color(0xFF43A047),
                     modifier = Modifier.padding(horizontal = 8.dp)
@@ -277,9 +277,9 @@ fun AddSongsDialog(
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
-                                if (song.artist.isNotBlank()) {
+                                if (!song.artist.isNullOrBlank()) {
                                     Text(
-                                        text = song.artist,
+                                        text = song.artist ?: "",
                                         fontSize = 12.sp,
                                         color = Color(0xFF9E9E9E)
                                     )
