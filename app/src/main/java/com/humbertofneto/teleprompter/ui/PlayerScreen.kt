@@ -110,6 +110,7 @@ fun PlayerScreen(
     var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
     var isPlaying by remember { mutableStateOf(false) }
     var showSpeedIndicator by remember { mutableStateOf(false) }
+    var showFontIndicator by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
@@ -130,6 +131,13 @@ fun PlayerScreen(
         showSpeedIndicator = true
         delay(1000.milliseconds)
         showSpeedIndicator = false
+    }
+
+    // Font size indicator effect - show for 1 second when font changes
+    LaunchedEffect(fontSize) {
+        showFontIndicator = true
+        delay(1000.milliseconds)
+        showFontIndicator = false
     }
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
@@ -630,13 +638,39 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .background(
-                        color = Color(0xCC388E3C),  // Semi-transparent green
+                        color = Color(0x88388E3C),  // More transparent green (53% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 32.dp, vertical = 16.dp)
             ) {
                 Text(
                     text = String.format("Speed: %.1fx", scrollSpeed),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+
+        // Font size indicator overlay
+        AnimatedVisibility(
+            visible = showFontIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x881976D2),  // More transparent blue (53% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = 32.dp, vertical = 16.dp)
+            ) {
+                Text(
+                    text = "Font: ${fontSize}sp",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
