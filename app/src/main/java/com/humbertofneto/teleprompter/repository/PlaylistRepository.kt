@@ -49,16 +49,19 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
     }
 
     suspend fun addMultipleSongsToPlaylist(playlistId: Int, songIds: List<Int>) {
-        var currentMaxPosition = playlistDao.getMaxPosition(playlistId) ?: -1
-        songIds.forEach { songId ->
-            currentMaxPosition++
-            val playlistSong = PlaylistSong(
+        val currentMaxPosition = playlistDao.getMaxPosition(playlistId) ?: -1
+
+        // Build all entries first
+        val entries = songIds.mapIndexed { index, songId ->
+            PlaylistSong(
                 playlistId = playlistId,
                 songId = songId,
-                position = currentMaxPosition
+                position = currentMaxPosition + 1 + index
             )
-            playlistDao.addSongToPlaylist(playlistSong)
         }
+
+        // Insert all entries in a single transaction (atomic operation)
+        playlistDao.addMultipleSongsTransactional(entries)
     }
 
     suspend fun removeSongFromPlaylist(playlistId: Int, songId: Int) {

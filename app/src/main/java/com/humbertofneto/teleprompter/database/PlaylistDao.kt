@@ -53,6 +53,11 @@ interface PlaylistDao {
         entries.forEach { updatePlaylistSong(it) }
     }
 
+    @Transaction
+    suspend fun addMultipleSongsTransactional(entries: List<PlaylistSong>) {
+        entries.forEach { addSongToPlaylist(it) }
+    }
+
     @Query("SELECT COUNT(DISTINCT playlistId) FROM playlist_songs WHERE songId = :songId")
     suspend fun getPlaylistCountForSong(songId: Int): Int
 }
