@@ -638,7 +638,6 @@ fun PlayerScreen(
                 }
             }
                     }
-                }
             }
         }
 
