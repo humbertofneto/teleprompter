@@ -279,6 +279,7 @@ class MainActivity : ComponentActivity() {
                             ) { backStackEntry ->
                                 val songId = backStackEntry.arguments?.getInt("songId") ?: 0
                                 android.util.Log.e("PLAYLIST_FIX", ">>> OBSERVING playlistViewModel instance=${playlistViewModel.hashCode()}")
+                                android.util.Log.e("PLAYLIST_FIX", ">>> StateFlow.value BEFORE collect: playingPlaylistId=${playlistViewModel.playingPlaylistId.value}, songs=${playlistViewModel.playingSongs.value.size}")
                                 val playingSongs by playlistViewModel.playingSongs.collectAsState()
                                 val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
                                 val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
