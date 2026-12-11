@@ -126,18 +126,22 @@ fun PlayerScreen(
         scrollState.scrollTo(0)
     }
 
-    // Speed indicator effect - show for 1 second when speed changes
-    LaunchedEffect(scrollSpeed) {
-        showSpeedIndicator = true
-        delay(1000.milliseconds)
-        showSpeedIndicator = false
+    // Helper function to show speed indicator
+    fun showSpeedChange() {
+        scope.launch {
+            showSpeedIndicator = true
+            delay(1000.milliseconds)
+            showSpeedIndicator = false
+        }
     }
 
-    // Font size indicator effect - show for 1 second when font changes
-    LaunchedEffect(fontSize) {
-        showFontIndicator = true
-        delay(1000.milliseconds)
-        showFontIndicator = false
+    // Helper function to show font indicator
+    fun showFontChange() {
+        scope.launch {
+            showFontIndicator = true
+            delay(1000.milliseconds)
+            showFontIndicator = false
+        }
     }
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
@@ -398,7 +402,10 @@ fun PlayerScreen(
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = {
-                                        if (fontSize > 10) fontSize--
+                                        if (fontSize > 10) {
+                                            fontSize--
+                                            showFontChange()
+                                        }
                                     }
                                 )
                             },
@@ -416,7 +423,10 @@ fun PlayerScreen(
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = {
-                                        if (fontSize < 32) fontSize++
+                                        if (fontSize < 32) {
+                                            fontSize++
+                                            showFontChange()
+                                        }
                                     }
                                 )
                             },
@@ -524,6 +534,7 @@ fun PlayerScreen(
                                 detectTapGestures(
                                     onTap = {
                                         scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                        showSpeedChange()
                                     }
                                 )
                             },
@@ -542,6 +553,7 @@ fun PlayerScreen(
                                 detectTapGestures(
                                     onTap = {
                                         scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                        showSpeedChange()
                                     }
                                 )
                             },
