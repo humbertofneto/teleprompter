@@ -30,13 +30,13 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
 
     // Playlist playback state
     private val _playingPlaylistId = MutableStateFlow<Int?>(null)
-    val playingPlaylistId: StateFlow<Int?> = _playingPlaylistId.asStateFlow()
+    val playingPlaylistId: StateFlow<Int?> get() = _playingPlaylistId
 
     private val _playingSongs = MutableStateFlow<List<Song>>(emptyList())
-    val playingSongs: StateFlow<List<Song>> = _playingSongs.asStateFlow()
+    val playingSongs: StateFlow<List<Song>> get() = _playingSongs
 
     private val _currentSongIndex = MutableStateFlow<Int>(0)
-    val currentSongIndex: StateFlow<Int> = _currentSongIndex.asStateFlow()
+    val currentSongIndex: StateFlow<Int> get() = _currentSongIndex
 
     private var loadSongsJob: Job? = null
     private var playbackSyncJob: Job? = null
