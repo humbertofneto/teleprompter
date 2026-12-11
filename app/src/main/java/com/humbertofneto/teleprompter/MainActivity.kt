@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
             TeleprompterTheme {
                 libraryViewModel = viewModel()
                 val playlistViewModel: PlaylistViewModel = viewModel()
+                android.util.Log.e("PLAYLIST_FIX", ">>> MainActivity playlistViewModel instance=${playlistViewModel.hashCode()}")
                 val navController = rememberNavController()
                 val songs by libraryViewModel!!.songs.collectAsState()
                 val recentSongs by libraryViewModel!!.recentSongs.collectAsState()
@@ -277,6 +278,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             ) { backStackEntry ->
                                 val songId = backStackEntry.arguments?.getInt("songId") ?: 0
+                                android.util.Log.e("PLAYLIST_FIX", ">>> OBSERVING playlistViewModel instance=${playlistViewModel.hashCode()}")
                                 val playingSongs by playlistViewModel.playingSongs.collectAsState()
                                 val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
                                 val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
@@ -358,6 +360,7 @@ class MainActivity : ComponentActivity() {
                                     onPlayAll = {
                                         // Play first song in playlist
                                         if (currentPlaylistSongs.isNotEmpty()) {
+                                            android.util.Log.e("PLAYLIST_FIX", ">>> onPlayAll calling playlistViewModel instance=${playlistViewModel.hashCode()}")
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
                                             navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
                                         }
