@@ -45,6 +45,17 @@ fun PlayerScreen(
     onNextSong: (() -> Unit)? = null,
     onPreviousSong: (() -> Unit)? = null
 ) {
+    // DEBUG: Log what we receive
+    LaunchedEffect(playlistSongs, currentSongIndex, onNextSong, onPreviousSong) {
+        android.util.Log.d("PlayerScreen_DEBUG", """
+            Received params:
+            - playlistSongs: ${if (playlistSongs != null) "${playlistSongs.size} songs" else "NULL"}
+            - currentSongIndex: $currentSongIndex
+            - onNextSong: ${if (onNextSong != null) "NOT NULL" else "NULL"}
+            - onPreviousSong: ${if (onPreviousSong != null) "NOT NULL" else "NULL"}
+            - Should show buttons: ${playlistSongs != null && currentSongIndex != null && onNextSong != null}
+        """.trimIndent())
+    }
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
         {title: Amazing Grace}
