@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 val currentRoute by navController.currentBackStackEntryAsState()
 
                 // Hide bottom nav when in Player screen
-                val showBottomNav = currentRoute?.destination?.route != Screen.Player.route
+                val showBottomNav = currentRoute?.destination?.route?.startsWith("player/") != true
 
                 Scaffold(
                     bottomBar = {
