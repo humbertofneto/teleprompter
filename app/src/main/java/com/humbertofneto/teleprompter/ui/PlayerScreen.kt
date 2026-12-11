@@ -569,31 +569,30 @@ fun PlayerScreen(
                     }
 
                     // FAR RIGHT: Menu button (Gray - Responsive, smaller than others)
-                    Box(
-                        modifier = Modifier
-                            .width(buttonHeight)  // Square button, much smaller than weight(1f)
-                            .height(buttonHeight)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF424242))
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        showMenu = true
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .width(buttonHeight)  // Square button, much smaller than weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF424242))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            showMenu = true
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
 
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
-                modifier = Modifier.background(Color(0xFF2E2E2E))
-            ) {
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            modifier = Modifier.background(Color(0xFF2E2E2E))
+                        ) {
                 // Transpose controls
                 Column(
                     modifier = Modifier.padding(16.dp)
@@ -638,8 +637,9 @@ fun PlayerScreen(
                     }
                 }
             }
-        }
-        }
+                    }
+                }
+            }
 
         // Speed indicator overlay
         AnimatedVisibility(
