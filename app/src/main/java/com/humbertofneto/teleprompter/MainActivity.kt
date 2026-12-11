@@ -285,11 +285,13 @@ class MainActivity : ComponentActivity() {
 
                                 // Debug: Log playlist playback state
                                 LaunchedEffect(playingPlaylistId, playingSongs.size, currentSongIndex) {
-                                    android.util.Log.d("PlayerScreen", "playingPlaylistId=$playingPlaylistId, songs=${playingSongs.size}, index=$currentSongIndex")
+                                    android.util.Log.d("MainActivity_DEBUG", "collectAsState values: playingPlaylistId=$playingPlaylistId, songs=${playingSongs.size}, index=$currentSongIndex")
                                 }
 
                                 // Check if playlist playback is active (either by ID or by songs list)
                                 val hasActivePlaylist = playingPlaylistId != null || playingSongs.isNotEmpty()
+
+                                android.util.Log.d("MainActivity_DEBUG", "Passing to PlayerScreen: hasActivePlaylist=$hasActivePlaylist, playingSongs=${if (hasActivePlaylist) playingSongs.size else "NULL"}, index=${if (hasActivePlaylist) currentSongIndex else "NULL"}")
 
                                 PlayerScreen(
                                     songId = songId,
