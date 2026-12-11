@@ -141,7 +141,7 @@ fun GigScreen(
                                 start = padding,
                                 end = padding,
                                 top = padding,
-                                bottom = if (isSmallScreen) 68.dp else 72.dp
+                                bottom = if (isSmallScreen) 16.dp else 20.dp
                             )
                     ) {
                         Button(

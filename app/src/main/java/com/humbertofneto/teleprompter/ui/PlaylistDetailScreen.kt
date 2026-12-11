@@ -148,7 +148,7 @@ fun PlaylistDetailScreen(
                             .fillMaxWidth()
                             .background(Color(0xFF1E1E1E))
                     ) {
-                        val bottomPadding = if (isSmallScreen) 68.dp else 72.dp
+                        val bottomPadding = if (isSmallScreen) 16.dp else 20.dp
                         val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
                         val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
 
