@@ -640,6 +640,7 @@ fun PlayerScreen(
                     }
                 }
             }
+        }
 
         // Speed indicator overlay
         AnimatedVisibility(
