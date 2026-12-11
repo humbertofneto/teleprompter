@@ -5,15 +5,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.humbertofneto.teleprompter.database.AppDatabase
 import com.humbertofneto.teleprompter.database.Song
+import com.humbertofneto.teleprompter.repository.PlaylistRepository
 import com.humbertofneto.teleprompter.repository.SongRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class LibraryViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: SongRepository
+    private val playlistRepository: PlaylistRepository
 
     private val _songs = MutableStateFlow<List<Song>>(emptyList())
     val songs: StateFlow<List<Song>> = _songs.asStateFlow()
@@ -24,40 +29,60 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private var searchJob: Job? = null
+
     init {
-        val songDao = AppDatabase.getDatabase(application).songDao()
-        repository = SongRepository(songDao)
+        val database = AppDatabase.getDatabase(application)
+        repository = SongRepository(database.songDao())
+        playlistRepository = PlaylistRepository(database.playlistDao())
         loadSongs()
         loadRecentSongs()
     }
 
     private fun loadSongs() {
         viewModelScope.launch {
-            repository.allSongs.collect { songList ->
-                _songs.value = songList
-            }
+            repository.allSongs
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { songList ->
+                    _songs.value = songList
+                }
         }
     }
 
     private fun loadRecentSongs() {
         viewModelScope.launch {
-            repository.recentSongs.collect { songList ->
-                _recentSongs.value = songList
-            }
+            repository.recentSongs
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.WhileSubscribed(5000),
+                    initialValue = emptyList()
+                )
+                .collect { songList ->
+                    _recentSongs.value = songList
+                }
         }
     }
 
     fun searchSongs(query: String) {
         _searchQuery.value = query
-        viewModelScope.launch {
-            if (query.isEmpty()) {
-                repository.allSongs.collect { songList ->
-                    _songs.value = songList
-                }
+        searchJob?.cancel()  // Cancel previous search
+        searchJob = viewModelScope.launch {
+            val flow = if (query.isEmpty()) {
+                repository.allSongs
             } else {
-                repository.searchSongs(query).collect { songList ->
-                    _songs.value = songList
-                }
+                repository.searchSongs(query)
+            }
+
+            flow.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            ).collect { songList ->
+                _songs.value = songList
             }
         }
     }
@@ -81,6 +106,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     suspend fun getSongById(songId: Int): Song? {
         return repository.getSongById(songId)
+    }
+
+    suspend fun getPlaylistCountForSong(songId: Int): Int {
+        return playlistRepository.getPlaylistCountForSong(songId)
     }
 
     fun addSampleSong() {

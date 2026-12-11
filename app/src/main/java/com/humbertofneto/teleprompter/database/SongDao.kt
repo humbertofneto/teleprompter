@@ -15,7 +15,7 @@ interface SongDao {
     @Query("SELECT * FROM songs WHERE id = :songId")
     suspend fun getSongById(songId: Int): Song?
 
-    @Query("SELECT * FROM songs WHERE title LIKE '%' || :searchQuery || '%' OR artist LIKE '%' || :searchQuery || '%' ORDER BY dateAdded DESC")
+    @Query("SELECT * FROM songs WHERE title LIKE '%' || :searchQuery || '%' OR COALESCE(artist, '') LIKE '%' || :searchQuery || '%' ORDER BY dateAdded DESC")
     fun searchSongs(searchQuery: String): Flow<List<Song>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

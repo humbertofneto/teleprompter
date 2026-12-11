@@ -3,6 +3,8 @@ package com.humbertofneto.teleprompter.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -45,68 +47,86 @@ fun HomeScreen(
             )
         }
 
-        // Content
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        // Content - Responsive
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
         ) {
-            Text(
-                text = "Welcome to GigScroll",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Your music companion for live performances",
-                fontSize = 14.sp,
-                color = Color(0xFF9E9E9E)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = onImportClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF43A047)
-                ),
-                modifier = Modifier.fillMaxWidth()
+            val isSmallScreen = maxWidth < 400.dp
+            val padding = if (isSmallScreen) 16.dp else 24.dp
+            val titleSize = if (isSmallScreen) 20.sp else 24.sp
+            val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
+            val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
+            val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
+            val spacerHeight = if (isSmallScreen) 16.dp else 24.dp
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("+ Import Song", fontSize = 16.sp)
-            }
-
-            // Recents Section
-            if (recentSongs.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(32.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                // Fixed header section
+                Text(
+                    text = "Welcome to GigScroll",
+                    fontSize = titleSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Your music companion for live performances",
+                    fontSize = subtitleSize,
+                    color = Color(0xFF9E9E9E)
+                )
+                Spacer(modifier = Modifier.height(spacerHeight))
+                Button(
+                    onClick = onImportClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF43A047)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(buttonHeight)
                 ) {
-                    Text(
-                        text = "Recents",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "${recentSongs.size} songs",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E)
-                    )
+                    Text("+ Import Song", fontSize = buttonFontSize)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                // Recents Section - Scrollable
+                if (recentSongs.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(if (isSmallScreen) 24.dp else 32.dp))
 
-                // Recent songs list
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    recentSongs.forEach { song ->
-                        RecentSongItem(
-                            song = song,
-                            onClick = { onSongClick(song.id) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Recents",
+                            fontSize = if (isSmallScreen) 18.sp else 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "${recentSongs.size} songs",
+                            fontSize = subtitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(if (isSmallScreen) 12.dp else 16.dp))
+
+                    // Recent songs list - LazyColumn for scrolling
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(recentSongs) { song ->
+                            RecentSongItem(
+                                song = song,
+                                onClick = { onSongClick(song.id) },
+                                isSmallScreen = isSmallScreen
+                            )
+                        }
                     }
                 }
             }
@@ -115,7 +135,11 @@ fun HomeScreen(
 }
 
 @Composable
-fun RecentSongItem(song: Song, onClick: () -> Unit) {
+fun RecentSongItem(song: Song, onClick: () -> Unit, isSmallScreen: Boolean = false) {
+    val cardPadding = if (isSmallScreen) 12.dp else 16.dp
+    val titleSize = if (isSmallScreen) 14.sp else 16.sp
+    val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -128,14 +152,14 @@ fun RecentSongItem(song: Song, onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = song.title,
-                    fontSize = 16.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -143,7 +167,7 @@ fun RecentSongItem(song: Song, onClick: () -> Unit) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = song.artist,
-                        fontSize = 14.sp,
+                        fontSize = subtitleSize,
                         color = Color(0xFF9E9E9E)
                     )
                 }
@@ -151,7 +175,7 @@ fun RecentSongItem(song: Song, onClick: () -> Unit) {
             if (song.key != null) {
                 Text(
                     text = song.key,
-                    fontSize = 14.sp,
+                    fontSize = subtitleSize,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF43A047),
                     modifier = Modifier.padding(start = 8.dp)
