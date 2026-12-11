@@ -130,9 +130,11 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
 
     // Playlist playback functions
     fun startPlaylistPlayback(playlistId: Int, songs: List<Song>, startIndex: Int = 0) {
+        android.util.Log.e("PLAYLIST_FIX", ">>> startPlaylistPlayback CALLED: playlistId=$playlistId, songs=${songs.size}, index=$startIndex")
         _playingPlaylistId.value = playlistId
         _playingSongs.value = songs
         _currentSongIndex.value = startIndex
+        android.util.Log.e("PLAYLIST_FIX", ">>> VALUES SET: _playingPlaylistId=${_playingPlaylistId.value}, _playingSongs.size=${_playingSongs.value.size}, _currentSongIndex=${_currentSongIndex.value}")
 
         // Observe playlist changes during playback to keep order in sync
         playbackSyncJob?.cancel()

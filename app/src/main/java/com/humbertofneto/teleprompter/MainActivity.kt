@@ -281,6 +281,8 @@ class MainActivity : ComponentActivity() {
                                 val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
                                 val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
 
+                                android.util.Log.e("PLAYLIST_FIX", ">>> COMPOSING PlayerScreen: playingPlaylistId=$playingPlaylistId, playingSongs.size=${playingSongs.size}, currentSongIndex=$currentSongIndex, willPassButtons=${playingPlaylistId != null}")
+
                                 PlayerScreen(
                                     songId = songId,
                                     onBackClick = {
