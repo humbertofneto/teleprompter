@@ -201,6 +201,10 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         return songs[currentIndex - 1].id
     }
 
+    fun updateCurrentIndex(index: Int) {
+        _currentSongIndex.value = index
+    }
+
     fun stopPlaylistPlayback() {
         playbackSyncJob?.cancel()
         playbackSyncJob = null
