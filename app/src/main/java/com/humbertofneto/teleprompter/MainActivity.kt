@@ -48,7 +48,6 @@ class MainActivity : ComponentActivity() {
             TeleprompterTheme {
                 libraryViewModel = viewModel()
                 val playlistViewModel: PlaylistViewModel = viewModel()
-                android.util.Log.e("PLAYLIST_FIX", ">>> MainActivity playlistViewModel instance=${playlistViewModel.hashCode()}")
                 val navController = rememberNavController()
                 val songs by libraryViewModel!!.songs.collectAsState()
                 val recentSongs by libraryViewModel!!.recentSongs.collectAsState()
@@ -272,19 +271,20 @@ class MainActivity : ComponentActivity() {
 
                             // Rota do player
                             composable(
-                                route = Screen.Player.route,
+                                route = Screen.Player.route + "?playlistId={playlistId}",
                                 arguments = listOf(
-                                    navArgument("songId") { type = NavType.IntType }
+                                    navArgument("songId") { type = NavType.IntType },
+                                    navArgument("playlistId") {
+                                        type = NavType.IntType
+                                        defaultValue = -1
+                                    }
                                 )
                             ) { backStackEntry ->
                                 val songId = backStackEntry.arguments?.getInt("songId") ?: 0
-                                android.util.Log.e("PLAYLIST_FIX", ">>> OBSERVING playlistViewModel instance=${playlistViewModel.hashCode()}")
-                                android.util.Log.e("PLAYLIST_FIX", ">>> StateFlow.value BEFORE collect: playingPlaylistId=${playlistViewModel.playingPlaylistId.value}, songs=${playlistViewModel.playingSongs.value.size}")
+                                val playlistIdFromNav = backStackEntry.arguments?.getInt("playlistId")?.takeIf { it != -1 }
+
                                 val playingSongs by playlistViewModel.playingSongs.collectAsState()
                                 val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
-                                val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
-
-                                android.util.Log.e("PLAYLIST_FIX", ">>> COMPOSING PlayerScreen: playingPlaylistId=$playingPlaylistId, playingSongs.size=${playingSongs.size}, currentSongIndex=$currentSongIndex, willPassButtons=${playingPlaylistId != null}")
 
                                 PlayerScreen(
                                     songId = songId,
@@ -293,23 +293,23 @@ class MainActivity : ComponentActivity() {
                                         navController.popBackStack()
                                     },
                                     viewModel = libraryViewModel!!,
-                                    playlistSongs = if (playingPlaylistId != null) playingSongs else null,
-                                    currentSongIndex = if (playingPlaylistId != null) currentSongIndex else null,
-                                    onNextSong = if (playingPlaylistId != null) {
+                                    playlistSongs = if (playlistIdFromNav != null) playingSongs else null,
+                                    currentSongIndex = if (playlistIdFromNav != null) currentSongIndex else null,
+                                    onNextSong = if (playlistIdFromNav != null) {
                                         {
                                             val nextSongId = playlistViewModel.nextSong()
                                             if (nextSongId != null) {
-                                                navController.navigate(Screen.Player.createRoute(nextSongId)) {
+                                                navController.navigate("player/${nextSongId}?playlistId=$playlistIdFromNav") {
                                                     popUpTo(Screen.Player.route) { inclusive = true }
                                                 }
                                             }
                                         }
                                     } else null,
-                                    onPreviousSong = if (playingPlaylistId != null) {
+                                    onPreviousSong = if (playlistIdFromNav != null) {
                                         {
                                             val previousSongId = playlistViewModel.previousSong()
                                             if (previousSongId != null) {
-                                                navController.navigate(Screen.Player.createRoute(previousSongId)) {
+                                                navController.navigate("player/${previousSongId}?playlistId=$playlistIdFromNav") {
                                                     popUpTo(Screen.Player.route) { inclusive = true }
                                                 }
                                             }
@@ -355,15 +355,16 @@ class MainActivity : ComponentActivity() {
                                         val songIndex = currentPlaylistSongs.indexOfFirst { it.id == songId }
                                         if (songIndex != -1) {
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, songIndex)
+                                            navController.navigate("player/${songId}?playlistId=$playlistId")
+                                        } else {
+                                            navController.navigate(Screen.Player.createRoute(songId))
                                         }
-                                        navController.navigate(Screen.Player.createRoute(songId))
                                     },
                                     onPlayAll = {
                                         // Play first song in playlist
                                         if (currentPlaylistSongs.isNotEmpty()) {
-                                            android.util.Log.e("PLAYLIST_FIX", ">>> onPlayAll calling playlistViewModel instance=${playlistViewModel.hashCode()}")
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
-                                            navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
+                                            navController.navigate("player/${currentPlaylistSongs.first().id}?playlistId=$playlistId")
                                         }
                                     },
                                     onReorder = { newOrder ->
