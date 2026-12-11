@@ -26,8 +26,6 @@ import com.humbertofneto.teleprompter.ui.*
 import com.humbertofneto.teleprompter.ui.theme.TeleprompterTheme
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import com.humbertofneto.teleprompter.viewmodel.PlaylistViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -283,16 +281,6 @@ class MainActivity : ComponentActivity() {
                                 val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
                                 val playingPlaylistId by playlistViewModel.playingPlaylistId.collectAsState()
 
-                                // Debug: Log playlist playback state
-                                LaunchedEffect(playingPlaylistId, playingSongs.size, currentSongIndex) {
-                                    android.util.Log.d("MainActivity_DEBUG", "collectAsState values: playingPlaylistId=$playingPlaylistId, songs=${playingSongs.size}, index=$currentSongIndex")
-                                }
-
-                                // Check if playlist playback is active (either by ID or by songs list)
-                                val hasActivePlaylist = playingPlaylistId != null || playingSongs.isNotEmpty()
-
-                                android.util.Log.d("MainActivity_DEBUG", "Passing to PlayerScreen: hasActivePlaylist=$hasActivePlaylist, playingSongs=${if (hasActivePlaylist) playingSongs.size else "NULL"}, index=${if (hasActivePlaylist) currentSongIndex else "NULL"}")
-
                                 PlayerScreen(
                                     songId = songId,
                                     onBackClick = {
@@ -300,9 +288,9 @@ class MainActivity : ComponentActivity() {
                                         navController.popBackStack()
                                     },
                                     viewModel = libraryViewModel!!,
-                                    playlistSongs = if (hasActivePlaylist) playingSongs else null,
-                                    currentSongIndex = if (hasActivePlaylist) currentSongIndex else null,
-                                    onNextSong = if (hasActivePlaylist) {
+                                    playlistSongs = if (playingPlaylistId != null) playingSongs else null,
+                                    currentSongIndex = if (playingPlaylistId != null) currentSongIndex else null,
+                                    onNextSong = if (playingPlaylistId != null) {
                                         {
                                             val nextSongId = playlistViewModel.nextSong()
                                             if (nextSongId != null) {
@@ -312,7 +300,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     } else null,
-                                    onPreviousSong = if (hasActivePlaylist) {
+                                    onPreviousSong = if (playingPlaylistId != null) {
                                         {
                                             val previousSongId = playlistViewModel.previousSong()
                                             if (previousSongId != null) {
@@ -335,7 +323,6 @@ class MainActivity : ComponentActivity() {
                                 val playlistId = backStackEntry.arguments?.getInt("playlistId") ?: 0
                                 val currentPlaylistSongs by playlistViewModel.currentPlaylistSongs.collectAsState()
                                 val currentPlaylist = playlists.find { it.id == playlistId }
-                                val scope = rememberCoroutineScope()
 
                                 // Load playlist songs
                                 LaunchedEffect(playlistId) {
@@ -364,24 +351,13 @@ class MainActivity : ComponentActivity() {
                                         if (songIndex != -1) {
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, songIndex)
                                         }
-                                        // Navigate after allowing StateFlow to propagate and emit
-                                        scope.launch {
-                                            kotlinx.coroutines.delay(100)
-                                            navController.navigate(Screen.Player.createRoute(songId))
-                                        }
+                                        navController.navigate(Screen.Player.createRoute(songId))
                                     },
                                     onPlayAll = {
                                         // Play first song in playlist
                                         if (currentPlaylistSongs.isNotEmpty()) {
-                                            android.util.Log.d("PlayAll_DEBUG", "onPlayAll clicked: currentPlaylistSongs.size=${currentPlaylistSongs.size}, playlistId=$playlistId")
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
-                                            android.util.Log.d("PlayAll_DEBUG", "startPlaylistPlayback called, navigating after delay")
-                                            // Navigate after allowing StateFlow to propagate
-                                            scope.launch {
-                                                kotlinx.coroutines.delay(200)
-                                                android.util.Log.d("PlayAll_DEBUG", "Now navigating to player")
-                                                navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
-                                            }
+                                            navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
                                         }
                                     },
                                     onReorder = { newOrder ->
