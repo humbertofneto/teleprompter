@@ -311,7 +311,7 @@ class MainActivity : ComponentActivity() {
                                             if (currentSongIndex < playlistSongsForNav.size - 1) {
                                                 val nextSongId = playlistSongsForNav[currentSongIndex + 1].id
                                                 navController.navigate("player/${nextSongId}?playlistId=$playlistIdFromNav") {
-                                                    popUpTo(Screen.Player.route) { inclusive = true }
+                                                    launchSingleTop = true
                                                 }
                                             }
                                         }
@@ -321,7 +321,7 @@ class MainActivity : ComponentActivity() {
                                             if (currentSongIndex > 0) {
                                                 val prevSongId = playlistSongsForNav[currentSongIndex - 1].id
                                                 navController.navigate("player/${prevSongId}?playlistId=$playlistIdFromNav") {
-                                                    popUpTo(Screen.Player.route) { inclusive = true }
+                                                    launchSingleTop = true
                                                 }
                                             }
                                         }
