@@ -3,9 +3,9 @@ package com.humbertofneto.teleprompter.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -62,10 +62,10 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Fixed header section
                 Text(
                     text = "Welcome to GigScroll",
                     fontSize = titleSize,
@@ -91,7 +91,7 @@ fun HomeScreen(
                     Text("+ Import Song", fontSize = buttonFontSize)
                 }
 
-                // Recents Section
+                // Recents Section - Scrollable
                 if (recentSongs.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(if (isSmallScreen) 24.dp else 32.dp))
 
@@ -115,15 +115,17 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(if (isSmallScreen) 12.dp else 16.dp))
 
-                    // Recent songs list
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        recentSongs.forEach { song ->
+                    // Recent songs list - LazyColumn for scrolling
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(recentSongs) { song ->
                             RecentSongItem(
                                 song = song,
                                 onClick = { onSongClick(song.id) },
                                 isSmallScreen = isSmallScreen
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }
