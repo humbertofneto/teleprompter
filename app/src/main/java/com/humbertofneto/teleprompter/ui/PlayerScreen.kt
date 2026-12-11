@@ -121,6 +121,12 @@ fun PlayerScreen(
 
     val scrollState = rememberScrollState()
 
+    // Reset scroll position and stop playing when song changes
+    LaunchedEffect(songId) {
+        isPlaying = false
+        scrollState.scrollTo(0)
+    }
+
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
         scrollState.scrollTo(0)
