@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.flowOf
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -283,8 +284,18 @@ class MainActivity : ComponentActivity() {
                                 val songId = backStackEntry.arguments?.getInt("songId") ?: 0
                                 val playlistIdFromNav = backStackEntry.arguments?.getInt("playlistId")?.takeIf { it != -1 }
 
-                                val playingSongs by playlistViewModel.playingSongs.collectAsState()
-                                val currentSongIndex by playlistViewModel.currentSongIndex.collectAsState()
+                                // Get playlist songs directly when playlistId is provided
+                                val playlistSongsForNav by remember(playlistIdFromNav) {
+                                    if (playlistIdFromNav != null) {
+                                        playlistViewModel.getPlaylistSongsFlow(playlistIdFromNav)
+                                    } else {
+                                        kotlinx.coroutines.flow.flowOf(emptyList())
+                                    }
+                                }.collectAsState(initial = emptyList())
+
+                                val currentSongIndex = remember(playlistSongsForNav, songId) {
+                                    playlistSongsForNav.indexOfFirst { it.id == songId }.takeIf { it >= 0 } ?: 0
+                                }
 
                                 PlayerScreen(
                                     songId = songId,
@@ -293,26 +304,22 @@ class MainActivity : ComponentActivity() {
                                         navController.popBackStack()
                                     },
                                     viewModel = libraryViewModel!!,
-                                    playlistSongs = if (playlistIdFromNav != null) playingSongs else null,
+                                    playlistSongs = if (playlistIdFromNav != null) playlistSongsForNav else null,
                                     currentSongIndex = if (playlistIdFromNav != null) currentSongIndex else null,
-                                    onNextSong = if (playlistIdFromNav != null && playingSongs.isNotEmpty()) {
+                                    onNextSong = if (playlistIdFromNav != null && playlistSongsForNav.isNotEmpty()) {
                                         {
-                                            if (currentSongIndex < playingSongs.size - 1) {
-                                                val nextIndex = currentSongIndex + 1
-                                                val nextSongId = playingSongs[nextIndex].id
-                                                playlistViewModel.updateCurrentIndex(nextIndex)
+                                            if (currentSongIndex < playlistSongsForNav.size - 1) {
+                                                val nextSongId = playlistSongsForNav[currentSongIndex + 1].id
                                                 navController.navigate("player/${nextSongId}?playlistId=$playlistIdFromNav") {
                                                     popUpTo(Screen.Player.route) { inclusive = true }
                                                 }
                                             }
                                         }
                                     } else null,
-                                    onPreviousSong = if (playlistIdFromNav != null && playingSongs.isNotEmpty()) {
+                                    onPreviousSong = if (playlistIdFromNav != null && playlistSongsForNav.isNotEmpty()) {
                                         {
                                             if (currentSongIndex > 0) {
-                                                val prevIndex = currentSongIndex - 1
-                                                val prevSongId = playingSongs[prevIndex].id
-                                                playlistViewModel.updateCurrentIndex(prevIndex)
+                                                val prevSongId = playlistSongsForNav[currentSongIndex - 1].id
                                                 navController.navigate("player/${prevSongId}?playlistId=$playlistIdFromNav") {
                                                     popUpTo(Screen.Player.route) { inclusive = true }
                                                 }

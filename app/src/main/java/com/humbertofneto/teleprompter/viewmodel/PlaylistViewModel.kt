@@ -128,6 +128,8 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun getPlaylistSongsFlow(playlistId: Int) = repository.getPlaylistSongs(playlistId)
+
     // Playlist playback functions
     fun startPlaylistPlayback(playlistId: Int, songs: List<Song>, startIndex: Int = 0) {
         _playingPlaylistId.value = playlistId
