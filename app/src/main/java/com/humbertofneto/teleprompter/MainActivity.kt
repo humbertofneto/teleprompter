@@ -364,19 +364,22 @@ class MainActivity : ComponentActivity() {
                                         if (songIndex != -1) {
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, songIndex)
                                         }
-                                        // Navigate after a frame to allow StateFlow to propagate
+                                        // Navigate after allowing StateFlow to propagate and emit
                                         scope.launch {
-                                            kotlinx.coroutines.delay(50)
+                                            kotlinx.coroutines.delay(100)
                                             navController.navigate(Screen.Player.createRoute(songId))
                                         }
                                     },
                                     onPlayAll = {
                                         // Play first song in playlist
                                         if (currentPlaylistSongs.isNotEmpty()) {
+                                            android.util.Log.d("PlayAll_DEBUG", "onPlayAll clicked: currentPlaylistSongs.size=${currentPlaylistSongs.size}, playlistId=$playlistId")
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
-                                            // Navigate after a frame to allow StateFlow to propagate
+                                            android.util.Log.d("PlayAll_DEBUG", "startPlaylistPlayback called, navigating after delay")
+                                            // Navigate after allowing StateFlow to propagate
                                             scope.launch {
-                                                kotlinx.coroutines.delay(50)
+                                                kotlinx.coroutines.delay(200)
+                                                android.util.Log.d("PlayAll_DEBUG", "Now navigating to player")
                                                 navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
                                             }
                                         }
