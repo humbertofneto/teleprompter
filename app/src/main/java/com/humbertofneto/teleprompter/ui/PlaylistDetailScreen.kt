@@ -161,18 +161,6 @@ fun PlaylistDetailScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Button(
-                                onClick = onPlayAll,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(buttonHeight),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF43A047)
-                                )
-                            ) {
-                                Text("▶ Play All", fontSize = buttonFontSize)
-                            }
-
                             OutlinedButton(
                                 onClick = { showAddDialog = true },
                                 modifier = Modifier
@@ -183,6 +171,18 @@ fun PlaylistDetailScreen(
                                 )
                             ) {
                                 Text("+ Add Songs", fontSize = buttonFontSize)
+                            }
+
+                            Button(
+                                onClick = onPlayAll,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(buttonHeight),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF43A047)
+                                )
+                            ) {
+                                Text("▶ Play All", fontSize = buttonFontSize)
                             }
                         }
                     }
