@@ -607,38 +607,35 @@ fun PlayerScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        IconButton(onClick = { transposeSemitones-- }) {
-                            Text("♭", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                        Button(
+                            onClick = { transposeSemitones-- },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF424242)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("♭ Flat", fontSize = 14.sp, color = Color.White)
                         }
                         Text(
                             text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = 14.sp,
+                            fontSize = 16.sp,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp)
                         )
-                        IconButton(onClick = { transposeSemitones++ }) {
-                            Text("♯", fontSize = 16.sp, color = Color(0xFFE0E0E0))
+                        Button(
+                            onClick = { transposeSemitones++ },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF424242)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("♯ Sharp", fontSize = 14.sp, color = Color.White)
                         }
                     }
-                }
-
-                HorizontalDivider(color = Color(0xFF424242))
-
-                // Back to top button
-                TextButton(
-                    onClick = {
-                        isPlaying = false
-                        scope.launch {
-                            scrollState.animateScrollTo(0)
-                        }
-                        showMenu = false
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("↑ Back to Top", color = Color(0xFF43A047), fontSize = 16.sp)
                 }
             }
         }
