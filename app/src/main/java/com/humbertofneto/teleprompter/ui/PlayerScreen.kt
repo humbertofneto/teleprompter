@@ -166,7 +166,7 @@ fun PlayerScreen(
                 try {
                     if (scrollState.value == lastScrollValue) {
                         // User didn't scroll manually, apply auto-scroll
-                        // Coerce to maxValue to handle dynamic content changes (transpose, etc)
+                        // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
                         val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
                         scrollState.scrollTo(safeScroll)
                         lastScrollValue = scrollState.value
@@ -174,7 +174,7 @@ fun PlayerScreen(
                         // User scrolled manually, update tracking
                         lastScrollValue = scrollState.value
                     }
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     // Reached end of scroll or other edge case, update tracking
                     lastScrollValue = scrollState.value
                 }
@@ -661,7 +661,7 @@ fun PlayerScreen(
                     .padding(horizontal = 32.dp, vertical = 16.dp)
             ) {
                 Text(
-                    text = String.format("Speed: %.1fx", scrollSpeed),
+                    text = String.format(java.util.Locale.US, "Speed: %.1fx", scrollSpeed),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
