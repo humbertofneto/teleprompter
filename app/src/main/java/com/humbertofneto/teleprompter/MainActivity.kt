@@ -26,6 +26,8 @@ import com.humbertofneto.teleprompter.ui.*
 import com.humbertofneto.teleprompter.ui.theme.TeleprompterTheme
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import com.humbertofneto.teleprompter.viewmodel.PlaylistViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -331,6 +333,7 @@ class MainActivity : ComponentActivity() {
                                 val playlistId = backStackEntry.arguments?.getInt("playlistId") ?: 0
                                 val currentPlaylistSongs by playlistViewModel.currentPlaylistSongs.collectAsState()
                                 val currentPlaylist = playlists.find { it.id == playlistId }
+                                val scope = rememberCoroutineScope()
 
                                 // Load playlist songs
                                 LaunchedEffect(playlistId) {
@@ -359,13 +362,21 @@ class MainActivity : ComponentActivity() {
                                         if (songIndex != -1) {
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, songIndex)
                                         }
-                                        navController.navigate(Screen.Player.createRoute(songId))
+                                        // Navigate after a frame to allow StateFlow to propagate
+                                        scope.launch {
+                                            kotlinx.coroutines.delay(50)
+                                            navController.navigate(Screen.Player.createRoute(songId))
+                                        }
                                     },
                                     onPlayAll = {
                                         // Play first song in playlist
                                         if (currentPlaylistSongs.isNotEmpty()) {
                                             playlistViewModel.startPlaylistPlayback(playlistId, currentPlaylistSongs, 0)
-                                            navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
+                                            // Navigate after a frame to allow StateFlow to propagate
+                                            scope.launch {
+                                                kotlinx.coroutines.delay(50)
+                                                navController.navigate(Screen.Player.createRoute(currentPlaylistSongs.first().id))
+                                            }
                                         }
                                     },
                                     onReorder = { newOrder ->
