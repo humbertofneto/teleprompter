@@ -341,7 +341,12 @@ fun PlayerScreen(
                                                 }
                                                 is LinePart.ChordedText -> {
                                                     // Calculate column width: larger of chord or text
-                                                    val columnWidth = maxOf(part.chord.length, part.text.length)
+                                                    // If no text below chord, add minimum 2 spaces between chords
+                                                    val columnWidth = if (part.text.isEmpty()) {
+                                                        part.chord.length + 2
+                                                    } else {
+                                                        maxOf(part.chord.length, part.text.length)
+                                                    }
 
                                                     // Add chord
                                                     withStyle(
@@ -372,7 +377,12 @@ fun PlayerScreen(
                                                 }
                                                 is LinePart.ChordedText -> {
                                                     // Calculate column width: larger of chord or text
-                                                    val columnWidth = maxOf(part.chord.length, part.text.length)
+                                                    // If no text below chord, add minimum 2 spaces between chords
+                                                    val columnWidth = if (part.text.isEmpty()) {
+                                                        part.chord.length + 2
+                                                    } else {
+                                                        maxOf(part.chord.length, part.text.length)
+                                                    }
 
                                                     // Add text
                                                     append(part.text)
