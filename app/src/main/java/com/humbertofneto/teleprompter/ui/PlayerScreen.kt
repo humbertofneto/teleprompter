@@ -698,9 +698,8 @@ fun PlayerScreen(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier
+                                .width(280.dp)
                                 .background(Color(0xFF2E2E2E))
-                                .width(280.dp),
-                            containerColor = Color(0xFF2E2E2E)
                         ) {
                 // Transpose controls
                 Column(
