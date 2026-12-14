@@ -398,50 +398,7 @@ fun PlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // LEFT: Font controls (Blue - Responsive)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(buttonHeight)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF1976D2))
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        if (fontSize > 10) {
-                                            fontSize--
-                                            showFontChange()
-                                        }
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("A−", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(buttonHeight)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF1976D2))
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        if (fontSize < 32) {
-                                            fontSize++
-                                            showFontChange()
-                                        }
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("A+", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-
-                    // CENTER: Previous (if playlist) - Responsive
+                    // LEFT: Previous (if playlist) - Responsive
                     if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null) {
                         Box(
                             modifier = Modifier
@@ -633,6 +590,60 @@ fun PlayerScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("♯ Sharp", fontSize = 14.sp, color = Color.White)
+                        }
+                    }
+                }
+
+                // Font Size controls
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(
+                        "Font Size",
+                        fontSize = 12.sp,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Button(
+                            onClick = {
+                                if (fontSize > 10) {
+                                    fontSize--
+                                    showFontChange()
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF1976D2)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("A−", fontSize = 14.sp, color = Color.White)
+                        }
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = 16.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                        Button(
+                            onClick = {
+                                if (fontSize < 32) {
+                                    fontSize++
+                                    showFontChange()
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF1976D2)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("A+", fontSize = 14.sp, color = Color.White)
                         }
                     }
                 }
