@@ -597,9 +597,28 @@ fun PlayerScreen(
                             Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
-                        // Not in playlist: center play button alone
-                        Spacer(modifier = Modifier.weight(1f))
+                        // Not in playlist: Speed controls flanking centered play button
+                        // LEFT: Speed decrease (Green - fills space)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            showSpeedChange()
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
 
+                        // CENTER: Play/Pause Button (Red - Round, adaptive size)
                         val infiniteTransition = rememberInfiniteTransition(label = "pulse")
                         val scale by infiniteTransition.animateFloat(
                             initialValue = 1f,
@@ -634,28 +653,7 @@ fun PlayerScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        // Speed controls still available but positioned to the right
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(buttonHeight)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF388E3C))
-                                .pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
-                                            showSpeedChange()
-                                        }
-                                    )
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-
+                        // RIGHT: Speed increase (Green - fills space)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
