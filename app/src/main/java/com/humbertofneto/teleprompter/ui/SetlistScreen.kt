@@ -256,7 +256,10 @@ fun CreatePlaylistDialog(
         },
         confirmButton = {
             Button(
-                onClick = { if (playlistName.isNotBlank()) onCreate(playlistName) },
+                onClick = {
+                    val trimmedName = playlistName.trim()
+                    if (trimmedName.isNotBlank()) onCreate(trimmedName)
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF43A047)
                 )

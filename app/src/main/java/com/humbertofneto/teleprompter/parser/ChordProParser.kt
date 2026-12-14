@@ -58,13 +58,17 @@ class ChordProParser {
                         key = directive.substringAfter("key:").trim()
                     }
                     directive.startsWith("capo:") -> {
-                        capo = directive.substringAfter("capo:").trim().toIntOrNull()
+                        val capoValue = directive.substringAfter("capo:").trim().toIntOrNull()
+                        // Validate capo range (1-12 is typical, 0 means no capo)
+                        capo = if (capoValue != null && capoValue in 0..12) capoValue else null
                     }
                     directive.startsWith("time:") -> {
                         time = directive.substringAfter("time:").trim()
                     }
                     directive.startsWith("tempo:") -> {
-                        tempo = directive.substringAfter("tempo:").trim().toIntOrNull()
+                        val tempoValue = directive.substringAfter("tempo:").trim().toIntOrNull()
+                        // Validate tempo range (typical is 40-240 BPM)
+                        tempo = if (tempoValue != null && tempoValue in 40..240) tempoValue else null
                     }
                     directive.startsWith("comment:") || directive.startsWith("c:") -> {
                         // Store comment text for potential use as section label

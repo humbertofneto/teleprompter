@@ -128,6 +128,7 @@ fun PlayerScreen(
         } else {
             // Parse sample song
             baseSong = parser.parse(chordProContent)
+            isLoading = false
         }
     }
 

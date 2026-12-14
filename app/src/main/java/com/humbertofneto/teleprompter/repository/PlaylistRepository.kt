@@ -91,13 +91,13 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
         val positionMap = newOrder.withIndex().associate { (index, songId) -> songId to index }
 
         // Update each entry with its new position
-        val updatedEntries = entries.mapNotNull { entry ->
+        val updatedEntries = entries.map { entry ->
             val newPosition = positionMap[entry.songId]
             if (newPosition != null) {
                 entry.copy(position = newPosition)
             } else {
-                // Song not in newOrder - should not happen, but keep original position
-                null
+                // Song not in newOrder - should not happen, but keep original position for safety
+                entry
             }
         }
 
