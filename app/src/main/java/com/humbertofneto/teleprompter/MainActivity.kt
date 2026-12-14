@@ -51,11 +51,11 @@ class MainActivity : ComponentActivity() {
             successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
             else -> "Import failed for all files"
         }
-        // Store message for display in Compose
-        pendingMessage = message
+        // Trigger message callback
+        onImportMessage?.invoke(message)
     }
 
-    private var pendingMessage: String? = null
+    private var onImportMessage: ((String) -> Unit)? = null
 
     private var libraryViewModel: LibraryViewModel? = null
 
@@ -78,11 +78,15 @@ class MainActivity : ComponentActivity() {
                 val snackbarHostState = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
 
-                // Check for pending message from file import
-                LaunchedEffect(pendingMessage) {
-                    pendingMessage?.let { message ->
-                        snackbarHostState.showSnackbar(message)
-                        pendingMessage = null
+                // Set callback to show import messages
+                DisposableEffect(Unit) {
+                    onImportMessage = { message ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
+                    }
+                    onDispose {
+                        onImportMessage = null
                     }
                 }
 
