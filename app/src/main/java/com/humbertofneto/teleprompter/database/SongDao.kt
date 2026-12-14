@@ -9,7 +9,12 @@ interface SongDao {
     @Query("SELECT * FROM songs ORDER BY dateAdded DESC")
     fun getAllSongs(): Flow<List<Song>>
 
-    @Query("SELECT * FROM songs WHERE lastPlayed IS NOT NULL ORDER BY lastPlayed DESC LIMIT 5")
+    @Query("""
+        SELECT * FROM songs
+        ORDER BY
+            CASE WHEN lastPlayed IS NOT NULL THEN lastPlayed ELSE dateAdded END DESC
+        LIMIT 5
+    """)
     fun getRecentSongs(): Flow<List<Song>>
 
     @Query("SELECT * FROM songs WHERE id = :songId")
