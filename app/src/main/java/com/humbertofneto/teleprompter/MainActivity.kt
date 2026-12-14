@@ -33,12 +33,24 @@ class MainActivity : ComponentActivity() {
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents()
     ) { uris ->
+        var successCount = 0
+        var failCount = 0
+
         uris.forEach { uri ->
             contentResolver.openInputStream(uri)?.use { inputStream ->
                 val content = inputStream.bufferedReader().use { it.readText() }
-                handleFileImport(content)
+                val success = handleFileImport(content)
+                if (success) successCount++ else failCount++
             }
         }
+
+        // Show single consolidated toast after all imports
+        val message = when {
+            successCount > 0 && failCount == 0 -> "$successCount song(s) imported successfully"
+            successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
+            else -> "Import failed for all files"
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private var libraryViewModel: LibraryViewModel? = null
@@ -390,19 +402,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun handleFileImport(content: String) {
-        try {
+    private fun handleFileImport(content: String): Boolean {
+        return try {
             val parser = ChordProParser()
             val song = parser.parse(content)
 
             // Check if ViewModel is ready
             if (libraryViewModel == null) {
-                Toast.makeText(
-                    this,
-                    "Import failed: App not ready, please try again",
-                    Toast.LENGTH_LONG
-                ).show()
-                return
+                return false
             }
 
             libraryViewModel!!.importSong(
@@ -410,17 +417,9 @@ class MainActivity : ComponentActivity() {
                 artist = song.artist,
                 chordProContent = content
             )
-            Toast.makeText(
-                this,
-                "Song imported: ${song.title}",
-                Toast.LENGTH_SHORT
-            ).show()
+            true
         } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Import failed: ${e.message ?: "Unknown error"}",
-                Toast.LENGTH_LONG
-            ).show()
+            false
         }
     }
 }
