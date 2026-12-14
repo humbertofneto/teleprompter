@@ -1,10 +1,14 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -15,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,25 +31,30 @@ fun HomeScreen(
     recentSongs: List<Song> = emptyList(),
     onSongClick: (Int) -> Unit = {}
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF1E1E1E))
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "GigScroll",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF43A047)
-            )
+        // App Header - Hide in landscape
+        if (!isLandscape) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "GigScroll",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF43A047)
+                )
+            }
         }
 
         // Content - Responsive
@@ -52,12 +62,12 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             val isSmallScreen = maxWidth < 400.dp
-            val padding = if (isSmallScreen) 16.dp else 24.dp
-            val titleSize = if (isSmallScreen) 20.sp else 24.sp
-            val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
-            val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
-            val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
-            val spacerHeight = if (isSmallScreen) 16.dp else 24.dp
+            val padding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
+            val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 20.sp else 24.sp
+            val subtitleSize = if (isLandscape) 10.sp else if (isSmallScreen) 12.sp else 14.sp
+            val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
+            val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
+            val spacerHeight = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
 
             Column(
                 modifier = Modifier
@@ -65,19 +75,21 @@ fun HomeScreen(
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Fixed header section
-                Text(
-                    text = "Welcome to GigScroll",
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Your music companion for live performances",
-                    fontSize = subtitleSize,
-                    color = Color(0xFF9E9E9E)
-                )
+                // Welcome text - Hide in landscape
+                if (!isLandscape) {
+                    Text(
+                        text = "Welcome to GigScroll",
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Your music companion for live performances",
+                        fontSize = subtitleSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
                 Spacer(modifier = Modifier.height(spacerHeight))
                 Button(
                     onClick = onImportClick,
@@ -93,7 +105,7 @@ fun HomeScreen(
 
                 // Recents Section - Scrollable
                 if (recentSongs.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(if (isSmallScreen) 24.dp else 32.dp))
+                    Spacer(modifier = Modifier.height(spacerHeight))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -102,7 +114,7 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = "Recents",
-                            fontSize = if (isSmallScreen) 18.sp else 20.sp,
+                            fontSize = if (isLandscape) 14.sp else if (isSmallScreen) 18.sp else 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -113,19 +125,36 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(if (isSmallScreen) 12.dp else 16.dp))
+                    Spacer(modifier = Modifier.height(if (isLandscape) 6.dp else if (isSmallScreen) 12.dp else 16.dp))
 
-                    // Recent songs list - LazyColumn for scrolling
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(recentSongs) { song ->
-                            RecentSongItem(
-                                song = song,
-                                onClick = { onSongClick(song.id) },
-                                isSmallScreen = isSmallScreen
-                            )
+                    // Recent songs - Grid in landscape, List in portrait
+                    if (isLandscape) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(recentSongs) { song ->
+                                RecentSongItem(
+                                    song = song,
+                                    onClick = { onSongClick(song.id) },
+                                    isCompact = isLandscape
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(recentSongs) { song ->
+                                RecentSongItem(
+                                    song = song,
+                                    onClick = { onSongClick(song.id) },
+                                    isCompact = isSmallScreen
+                                )
+                            }
                         }
                     }
                 }
@@ -135,10 +164,10 @@ fun HomeScreen(
 }
 
 @Composable
-fun RecentSongItem(song: Song, onClick: () -> Unit, isSmallScreen: Boolean = false) {
-    val cardPadding = if (isSmallScreen) 12.dp else 16.dp
-    val titleSize = if (isSmallScreen) 14.sp else 16.sp
-    val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
+fun RecentSongItem(song: Song, onClick: () -> Unit, isCompact: Boolean = false) {
+    val cardPadding = if (isCompact) 8.dp else 16.dp
+    val titleSize = if (isCompact) 12.sp else 16.sp
+    val subtitleSize = if (isCompact) 10.sp else 14.sp
 
     Card(
         modifier = Modifier

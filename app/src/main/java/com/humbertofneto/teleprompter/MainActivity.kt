@@ -9,8 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.content.res.Configuration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
@@ -76,6 +78,10 @@ class MainActivity : ComponentActivity() {
                 var selectedTab by remember { mutableStateOf(0) }
                 val currentRoute by navController.currentBackStackEntryAsState()
 
+                // Detect landscape orientation
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
                 // Snackbar state for centered messages
                 val snackbarHostState = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
@@ -104,11 +110,11 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .background(Color(0xFF1E1E1E))
                             ) {
-                                // Adapt to screen size
+                                // Adapt to screen size and orientation
                                 val isSmallScreen = maxWidth < 400.dp
-                                val iconSize = if (isSmallScreen) 20.dp else 24.dp
-                                val labelFontSize = if (isSmallScreen) 10.sp else 12.sp
-                                val itemHeight = if (isSmallScreen) 64.dp else 80.dp
+                                val iconSize = if (isLandscape) 20.dp else if (isSmallScreen) 20.dp else 24.dp
+                                val labelFontSize = if (isLandscape) 10.sp else if (isSmallScreen) 10.sp else 12.sp
+                                val itemHeight = if (isLandscape) 56.dp else if (isSmallScreen) 64.dp else 80.dp
 
                                 Row(
                                     modifier = Modifier
