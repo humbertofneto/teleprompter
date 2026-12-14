@@ -242,6 +242,17 @@ fun PlayerScreen(
                 )
             }
 
+            // Phase 1: Display capo if present
+            currentSong.capo?.let {
+                Text(
+                    text = "Capo: $it",
+                    fontSize = (fontSize - 2).sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = Color(0xFFFFA726), // Orange to stand out
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
 
             // Sections with cards
@@ -253,19 +264,26 @@ fun PlayerScreen(
                 }
 
                 // Determine section label and colors (sober QME style)
-                val (sectionLabel, borderColor) = when (section.type) {
-                    com.humbertofneto.teleprompter.model.SectionType.VERSE ->
-                        Pair("VERSE $verseCount", Color(0xFF43A047)) // Green
-                    com.humbertofneto.teleprompter.model.SectionType.CHORUS ->
-                        Pair("CHORUS", Color(0xFFFFA726)) // Orange
-                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE ->
-                        Pair("BRIDGE", Color(0xFFAB47BC)) // Purple
-                    com.humbertofneto.teleprompter.model.SectionType.INTRO ->
-                        Pair("INTRO", Color(0xFF42A5F5)) // Blue
-                    com.humbertofneto.teleprompter.model.SectionType.OUTRO ->
-                        Pair("OUTRO", Color(0xFFEF5350)) // Red
-                    else ->
-                        Pair(section.type.name, Color(0xFF9E9E9E)) // Gray
+                // Phase 1: Use custom label if provided, otherwise use default
+                val defaultLabel = when (section.type) {
+                    com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
+                    com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
+                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
+                    com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
+                    com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
+                    com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
+                    else -> section.type.name
+                }
+                val sectionLabel = section.label ?: defaultLabel
+
+                val borderColor = when (section.type) {
+                    com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
+                    com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                    com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                    com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                    com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                    else -> Color(0xFF9E9E9E) // Gray
                 }
 
                 Card(
