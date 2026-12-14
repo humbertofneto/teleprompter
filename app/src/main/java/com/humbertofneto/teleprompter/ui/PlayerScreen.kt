@@ -12,6 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -398,8 +401,9 @@ fun PlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // LEFT: Previous (if playlist) - Responsive
-                    if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null) {
+                    // LEFT: Previous/Next (if playlist) - Together
+                    if (playlistSongs != null && currentSongIndex != null && onPreviousSong != null && onNextSong != null) {
+                        // Previous
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -421,6 +425,31 @@ fun PlayerScreen(
                                 text = "⏮",
                                 fontSize = 16.sp,
                                 color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
+                            )
+                        }
+
+                        // Next
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (currentSongIndex < playlistSongs.size - 1) Color(0xFFF57C00) else Color(0xFF424242))
+                                .pointerInput(currentSongIndex, playlistSongs.size) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            if (currentSongIndex < playlistSongs.size - 1) {
+                                                onNextSong()
+                                            }
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "⏭",
+                                fontSize = 16.sp,
+                                color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
                             )
                         }
                     }
@@ -452,38 +481,13 @@ fun PlayerScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = if (isPlaying) "⏸" else "▶",
-                            fontSize = if (isSmallScreen) 18.sp else 22.sp,
-                            color = Color.White
+                        // Use Material Icon to avoid emoji rendering issues
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = Color.White,
+                            modifier = Modifier.size(if (isSmallScreen) 28.dp else 32.dp)
                         )
-                    }
-
-                    // CENTER: Next button (if playlist) - Responsive
-                    if (playlistSongs != null && currentSongIndex != null && onNextSong != null) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(buttonHeight)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (currentSongIndex < playlistSongs.size - 1) Color(0xFFF57C00) else Color(0xFF424242))
-                                .pointerInput(currentSongIndex, playlistSongs.size) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            if (currentSongIndex < playlistSongs.size - 1) {
-                                                onNextSong()
-                                            }
-                                        }
-                                    )
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "⏭",
-                                fontSize = 16.sp,
-                                color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
-                            )
-                        }
                     }
 
                     // RIGHT: Speed controls (Green - Responsive)
@@ -569,11 +573,11 @@ fun PlayerScreen(
                         Button(
                             onClick = { transposeSemitones-- },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF424242)
+                                containerColor = Color(0xFF1976D2)
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("♭ Flat", fontSize = 14.sp, color = Color.White)
+                            Text("♭", fontSize = 14.sp, color = Color.White)
                         }
                         Text(
                             text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
@@ -585,11 +589,11 @@ fun PlayerScreen(
                         Button(
                             onClick = { transposeSemitones++ },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF424242)
+                                containerColor = Color(0xFF1976D2)
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("♯ Sharp", fontSize = 14.sp, color = Color.White)
+                            Text("♯", fontSize = 14.sp, color = Color.White)
                         }
                     }
                 }
