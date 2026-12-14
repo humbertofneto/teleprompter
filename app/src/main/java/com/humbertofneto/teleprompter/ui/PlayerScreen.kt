@@ -340,22 +340,23 @@ fun PlayerScreen(
                                                     append(" ".repeat(part.text.length))
                                                 }
                                                 is LinePart.ChordedText -> {
-                                                    // Add chord at the start
+                                                    // Calculate column width: larger of chord or text
+                                                    val columnWidth = maxOf(part.chord.length, part.text.length)
+
+                                                    // Add chord
                                                     withStyle(
                                                         SpanStyle(
                                                             color = Color(0xFF64B5F6),
                                                             fontWeight = FontWeight.Bold
-                                                            // fontSize removed - inherit from Text for proper alignment
                                                         )
                                                     ) {
                                                         append(part.chord)
                                                     }
-                                                    // Add spacing after chord to match the text length below
-                                                    // If text is longer than chord, fill with spaces
-                                                    // If chord is longer, we'll add padding in lyrics line too
-                                                    val spacesNeeded = part.text.length - part.chord.length
-                                                    if (spacesNeeded > 0) {
-                                                        append(" ".repeat(spacesNeeded))
+
+                                                    // Pad chord line to column width
+                                                    val chordPadding = columnWidth - part.chord.length
+                                                    if (chordPadding > 0) {
+                                                        append(" ".repeat(chordPadding))
                                                     }
                                                 }
                                             }
@@ -370,11 +371,16 @@ fun PlayerScreen(
                                                     append(part.text)
                                                 }
                                                 is LinePart.ChordedText -> {
+                                                    // Calculate column width: larger of chord or text
+                                                    val columnWidth = maxOf(part.chord.length, part.text.length)
+
+                                                    // Add text
                                                     append(part.text)
-                                                    // If chord is longer than text, add padding to lyrics line to maintain alignment
-                                                    val paddingNeeded = part.chord.length - part.text.length
-                                                    if (paddingNeeded > 0) {
-                                                        append(" ".repeat(paddingNeeded))
+
+                                                    // Pad text line to column width
+                                                    val textPadding = columnWidth - part.text.length
+                                                    if (textPadding > 0) {
+                                                        append(" ".repeat(textPadding))
                                                     }
                                                 }
                                             }
