@@ -341,8 +341,8 @@ fun PlayerScreen(
                                                 }
                                                 is LinePart.ChordedText -> {
                                                     // Calculate column width: larger of chord or text
-                                                    // If no text below chord, add minimum 2 spaces between chords
-                                                    val columnWidth = if (part.text.isEmpty()) {
+                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
+                                                    val columnWidth = if (part.text.isBlank()) {
                                                         part.chord.length + 2
                                                     } else {
                                                         maxOf(part.chord.length, part.text.length)
@@ -377,8 +377,8 @@ fun PlayerScreen(
                                                 }
                                                 is LinePart.ChordedText -> {
                                                     // Calculate column width: larger of chord or text
-                                                    // If no text below chord, add minimum 2 spaces between chords
-                                                    val columnWidth = if (part.text.isEmpty()) {
+                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
+                                                    val columnWidth = if (part.text.isBlank()) {
                                                         part.chord.length + 2
                                                     } else {
                                                         maxOf(part.chord.length, part.text.length)
