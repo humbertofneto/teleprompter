@@ -334,9 +334,12 @@ fun AddSongsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1E1E1E),
+        titleContentColor = Color.White,
+        textContentColor = Color.White,
         title = {
             Column {
-                Text("Add Songs")
+                Text("Add Songs", color = Color.White)
                 if (selectedSongs.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -351,7 +354,7 @@ fun AddSongsDialog(
         text = {
             Column {
                 if (availableSongs.isEmpty()) {
-                    Text("All songs are already in this playlist")
+                    Text("All songs are already in this playlist", color = Color(0xFF9E9E9E))
                 } else {
                     LazyColumn(modifier = Modifier.height(400.dp)) {
                         items(availableSongs.size) { index ->
@@ -434,7 +437,7 @@ fun AddSongsDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = Color(0xFF9E9E9E))
             }
         }
     )

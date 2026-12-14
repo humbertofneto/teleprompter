@@ -37,7 +37,7 @@ interface PlaylistDao {
     suspend fun removeSongFromPlaylist(playlistId: Int, songId: Int)
 
     @Update
-    suspend fun updatePlaylistSong(playlistSong: PlaylistSong)
+    suspend fun updatePlaylistSongs(playlistSongs: List<PlaylistSong>)
 
     @Query("SELECT * FROM playlist_songs WHERE playlistId = :playlistId ORDER BY position ASC")
     suspend fun getPlaylistSongEntries(playlistId: Int): List<PlaylistSong>
@@ -50,7 +50,8 @@ interface PlaylistDao {
 
     @Transaction
     suspend fun updatePlaylistSongsTransactional(entries: List<PlaylistSong>) {
-        entries.forEach { updatePlaylistSong(it) }
+        // Batch update - more efficient than forEach
+        updatePlaylistSongs(entries)
     }
 
     @Transaction

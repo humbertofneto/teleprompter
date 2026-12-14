@@ -91,22 +91,10 @@ fun PlayerScreen(
     var chordProContent by remember { mutableStateOf(sampleChordPro) }
     var songTitle by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(songId != null) }
-
-    LaunchedEffect(songId) {
-        if (songId != null && viewModel != null) {
-            val song = viewModel.getSongById(songId)
-            if (song != null) {
-                chordProContent = song.chordProContent
-                songTitle = song.title
-            }
-            isLoading = false
-        }
-    }
+    var baseSong by remember { mutableStateOf<com.humbertofneto.teleprompter.model.ChordProSong?>(null) }
 
     val parser = remember { ChordProParser() }
     val transposeEngine = remember { TransposeEngine() }
-
-    val baseSong = remember(chordProContent) { parser.parse(chordProContent) }
 
     var transposeSemitones by remember { mutableIntStateOf(0) }
     var fontSize by remember { mutableIntStateOf(16) }
@@ -114,20 +102,41 @@ fun PlayerScreen(
     var isPlaying by remember { mutableStateOf(false) }
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
+    var showTransposeIndicator by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
-    val currentSong = remember(baseSong, transposeSemitones) {
-        if (transposeSemitones == 0) baseSong
-        else transposeEngine.transposeSong(baseSong, transposeSemitones)
-    }
-
     val scrollState = rememberScrollState()
 
-    // Reset scroll position and stop playing when song changes
+    // Load song and update lastPlayed when songId changes
     LaunchedEffect(songId) {
         isPlaying = false
         scrollState.scrollTo(0)
+
+        if (songId != null && viewModel != null) {
+            val song = viewModel.getSongById(songId)
+            if (song != null) {
+                chordProContent = song.chordProContent
+                songTitle = song.title
+
+                // Parse ChordPro asynchronously
+                baseSong = parser.parse(chordProContent)
+
+                // Update lastPlayed timestamp
+                viewModel.updateLastPlayed(songId)
+            }
+            isLoading = false
+        } else {
+            // Parse sample song
+            baseSong = parser.parse(chordProContent)
+            isLoading = false
+        }
+    }
+
+    val currentSong = remember(baseSong, transposeSemitones) {
+        if (baseSong == null) null
+        else if (transposeSemitones == 0) baseSong
+        else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
     }
 
     // Reset scroll position when transpose changes (content layout changes)
@@ -150,6 +159,15 @@ fun PlayerScreen(
             showFontIndicator = true
             delay(1000.milliseconds)
             showFontIndicator = false
+        }
+    }
+
+    // Helper function to show transpose indicator
+    fun showTransposeChange() {
+        scope.launch {
+            showTransposeIndicator = true
+            delay(1000.milliseconds)
+            showTransposeIndicator = false
         }
     }
 
@@ -208,186 +226,218 @@ fun PlayerScreen(
         }
 
         // Song content area
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(16.dp)
-        ) {
-            // Title
-            Text(
-                text = currentSong.title,
-                fontSize = (fontSize + 4).sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                color = Color.White
-            )
-
-            currentSong.artist?.let {
+        if (currentSong != null) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(16.dp)
+            ) {
+                // Title
                 Text(
-                    text = it,
-                    fontSize = (fontSize - 2).sp,
+                    text = currentSong.title,
+                    fontSize = (fontSize + 4).sp,
+                    fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFAAAAAA)
+                    color = Color.White
                 )
-            }
 
-            currentSong.key?.let {
-                Text(
-                    text = "Key: $it",
-                    fontSize = (fontSize - 2).sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFAAAAAA)
-                )
-            }
-
-            // Phase 1: Display capo if present
-            currentSong.capo?.let {
-                Text(
-                    text = "Capo: $it",
-                    fontSize = (fontSize - 2).sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFFFA726), // Orange to stand out
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Sections with cards
-            var verseCount = 0
-            currentSong.sections.forEach { section ->
-                // Count verses for numbering
-                if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
-                    verseCount++
-                }
-
-                // Determine section label and colors (sober QME style)
-                // Phase 1: Use custom label if provided, otherwise use default
-                val defaultLabel = when (section.type) {
-                    com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
-                    com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
-                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
-                    com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
-                    com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
-                    com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
-                    else -> section.type.name
-                }
-                val sectionLabel = section.label ?: defaultLabel
-
-                val borderColor = when (section.type) {
-                    com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
-                    com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
-                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
-                    com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
-                    com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
-                    com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
-                    else -> Color(0xFF9E9E9E) // Gray
-                }
-
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    border = BorderStroke(2.dp, borderColor),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1A1A1A) // Dark background like example
+                currentSong.artist?.let {
+                    Text(
+                        text = it,
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFAAAAAA)
                     )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        // Section header
-                        Text(
-                            text = sectionLabel,
-                            fontSize = (fontSize - 1).sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = borderColor
+                }
+
+                currentSong.key?.let {
+                    Text(
+                        text = "Key: $it",
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFAAAAAA)
+                    )
+                }
+
+                // Phase 1: Display capo if present
+                currentSong.capo?.let {
+                    Text(
+                        text = "Capo: $it",
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFFFA726), // Orange to stand out
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Sections with cards
+                var verseCount = 0
+                currentSong.sections.forEach { section ->
+                    // Count verses for numbering
+                    if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                        verseCount++
+                    }
+
+                    // Determine section label and colors (sober QME style)
+                    // Phase 1: Use custom label if provided, otherwise use default
+                    val defaultLabel = when (section.type) {
+                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
+                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
+                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
+                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
+                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
+                        else -> section.type.name
+                    }
+                    val sectionLabel = section.label ?: defaultLabel
+
+                    val borderColor = when (section.type) {
+                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
+                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                        else -> Color(0xFF9E9E9E) // Gray
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        border = BorderStroke(2.dp, borderColor),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF1A1A1A) // Dark background like example
                         )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            // Section header
+                            Text(
+                                text = sectionLabel,
+                                fontSize = (fontSize - 1).sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = borderColor
+                            )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                        // Section lines
-                        section.lines.forEach { line ->
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                // Build chords line and lyrics line simultaneously to maintain alignment
-                                val chordsText = buildAnnotatedString {
-                                    line.parts.forEach { part ->
-                                        when (part) {
-                                            is LinePart.Text -> {
-                                                // Add spaces in chord line for plain text (no chord above)
-                                                append(" ".repeat(part.text.length))
-                                            }
-                                            is LinePart.ChordedText -> {
-                                                // Add chord at the start
-                                                withStyle(
-                                                    SpanStyle(
-                                                        color = Color(0xFF64B5F6),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = (fontSize - 2).sp
-                                                    )
-                                                ) {
-                                                    append(part.chord)
+                            // Section lines
+                            section.lines.forEach { line ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    // Build chords line and lyrics line simultaneously to maintain alignment
+                                    val chordsText = buildAnnotatedString {
+                                        line.parts.forEach { part ->
+                                            when (part) {
+                                                is LinePart.Text -> {
+                                                    // Add spaces in chord line for plain text (no chord above)
+                                                    append(" ".repeat(part.text.length))
                                                 }
-                                                // Add spacing after chord to match the text length below
-                                                // If text is longer than chord, fill with spaces
-                                                // If chord is longer, we'll add padding in lyrics line too
-                                                val spacesNeeded = part.text.length - part.chord.length
-                                                if (spacesNeeded > 0) {
-                                                    append(" ".repeat(spacesNeeded))
+                                                is LinePart.ChordedText -> {
+                                                    // Calculate column width: larger of chord or text
+                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
+                                                    val columnWidth = if (part.text.isBlank()) {
+                                                        part.chord.length + 2
+                                                    } else {
+                                                        maxOf(part.chord.length, part.text.length)
+                                                    }
+
+                                                    // Add chord
+                                                    withStyle(
+                                                        SpanStyle(
+                                                            color = Color(0xFF64B5F6),
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    ) {
+                                                        append(part.chord)
+                                                    }
+
+                                                    // Pad chord line to column width
+                                                    val chordPadding = columnWidth - part.chord.length
+                                                    if (chordPadding > 0) {
+                                                        append(" ".repeat(chordPadding))
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
 
-                                // Build lyrics line
-                                val lyricsText = buildAnnotatedString {
-                                    line.parts.forEach { part ->
-                                        when (part) {
-                                            is LinePart.Text -> {
-                                                append(part.text)
-                                            }
-                                            is LinePart.ChordedText -> {
-                                                append(part.text)
-                                                // If chord is longer than text, add padding to lyrics line to maintain alignment
-                                                val paddingNeeded = part.chord.length - part.text.length
-                                                if (paddingNeeded > 0) {
-                                                    append(" ".repeat(paddingNeeded))
+                                    // Build lyrics line
+                                    val lyricsText = buildAnnotatedString {
+                                        line.parts.forEach { part ->
+                                            when (part) {
+                                                is LinePart.Text -> {
+                                                    append(part.text)
+                                                }
+                                                is LinePart.ChordedText -> {
+                                                    // Calculate column width: larger of chord or text
+                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
+                                                    val columnWidth = if (part.text.isBlank()) {
+                                                        part.chord.length + 2
+                                                    } else {
+                                                        maxOf(part.chord.length, part.text.length)
+                                                    }
+
+                                                    // Add text
+                                                    append(part.text)
+
+                                                    // Pad text line to column width
+                                                    val textPadding = columnWidth - part.text.length
+                                                    if (textPadding > 0) {
+                                                        append(" ".repeat(textPadding))
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
 
-                                // Render chords line (if it has chords)
-                                if (line.parts.any { it is LinePart.ChordedText }) {
+                                    // Render chords line (if it has chords)
+                                    if (line.parts.any { it is LinePart.ChordedText }) {
+                                        Text(
+                                            text = chordsText,
+                                            fontSize = fontSize.sp,  // Same size as lyrics for proper monospace alignment
+                                            fontFamily = FontFamily.Monospace,
+                                            color = Color(0xFF64B5F6),
+                                            softWrap = true,
+                                            lineHeight = fontSize.sp * 1.2f
+                                        )
+                                    }
+
+                                    // Render lyrics line
                                     Text(
-                                        text = chordsText,
-                                        fontSize = (fontSize - 2).sp,
+                                        text = lyricsText,
+                                        fontSize = fontSize.sp,
                                         fontFamily = FontFamily.Monospace,
-                                        color = Color(0xFF64B5F6),
+                                        color = Color.White,
                                         softWrap = true,
-                                        lineHeight = (fontSize - 2).sp * 1.2f
+                                        lineHeight = fontSize.sp * 1.2f
                                     )
                                 }
-
-                                // Render lyrics line
-                                Text(
-                                    text = lyricsText,
-                                    fontSize = fontSize.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = Color.White,
-                                    softWrap = true,
-                                    lineHeight = fontSize.sp * 1.2f
-                                )
+                                Spacer(modifier = Modifier.height(8.dp))
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }
+            }
+        } else {
+            // Loading state
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isLoading) "Loading..." else "No song loaded",
+                    fontSize = 16.sp,
+                    color = Color.White
+                )
             }
         }
 
@@ -471,81 +521,157 @@ fun PlayerScreen(
                                 color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
                             )
                         }
-                    }
 
-                    // CENTER: Play/Pause Button (Red - Round, adaptive size)
-                    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-                    val scale by infiniteTransition.animateFloat(
-                        initialValue = 1f,
-                        targetValue = 1.1f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(500, easing = FastOutSlowInEasing),
-                            repeatMode = RepeatMode.Reverse
-                        ),
-                        label = "scale"
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(playButtonSize)
-                            .scale(if (isPlaying) scale else 1f)
-                            .clip(CircleShape)
-                            .background(Color(0xFFF44336))
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        isPlaying = !isPlaying
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // Use Material Icon to avoid emoji rendering issues
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(if (isSmallScreen) 28.dp else 32.dp)
+                        // CENTER: Play/Pause Button (Red - Round, adaptive size)
+                        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+                        val scale by infiniteTransition.animateFloat(
+                            initialValue = 1f,
+                            targetValue = 1.1f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(500, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "scale"
                         )
-                    }
 
-                    // RIGHT: Speed controls (Green - Responsive)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(buttonHeight)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF388E3C))
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
-                                        showSpeedChange()
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(playButtonSize)
+                                .scale(if (isPlaying) scale else 1f)
+                                .clip(CircleShape)
+                                .background(Color(0xFFF44336))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            isPlaying = !isPlaying
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Use Material Icon to avoid emoji rendering issues
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(if (isSmallScreen) 28.dp else 32.dp)
+                            )
+                        }
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(buttonHeight)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF388E3C))
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = {
-                                        scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
-                                        showSpeedChange()
-                                    }
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        // RIGHT: Speed controls (Green - Responsive)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            showSpeedChange()
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                            showSpeedChange()
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        // Not in playlist: Speed controls flanking centered play button
+                        // LEFT: Speed decrease (Green - fills space)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            showSpeedChange()
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+
+                        // CENTER: Play/Pause Button (Red - Round, adaptive size)
+                        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+                        val scale by infiniteTransition.animateFloat(
+                            initialValue = 1f,
+                            targetValue = 1.1f,
+                            animationSpec = infiniteRepeatable(
+                                animation = tween(500, easing = FastOutSlowInEasing),
+                                repeatMode = RepeatMode.Reverse
+                            ),
+                            label = "scale"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(playButtonSize)
+                                .scale(if (isPlaying) scale else 1f)
+                                .clip(CircleShape)
+                                .background(Color(0xFFF44336))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            isPlaying = !isPlaying
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = Color.White,
+                                modifier = Modifier.size(if (isSmallScreen) 28.dp else 32.dp)
+                            )
+                        }
+
+                        // RIGHT: Speed increase (Green - fills space)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(buttonHeight)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF388E3C))
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                            showSpeedChange()
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
                     }
 
                     // FAR RIGHT: Menu button (Gray - Responsive, smaller than others)
@@ -571,7 +697,9 @@ fun PlayerScreen(
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false },
-                            modifier = Modifier.background(Color(0xFF2E2E2E))
+                            modifier = Modifier
+                                .width(280.dp)
+                                .background(Color(0xFF2E2E2E))
                         ) {
                 // Transpose controls
                 Column(
@@ -590,7 +718,10 @@ fun PlayerScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Button(
-                            onClick = { transposeSemitones-- },
+                            onClick = {
+                                transposeSemitones--
+                                showTransposeChange()
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF1976D2)
                             ),
@@ -606,7 +737,10 @@ fun PlayerScreen(
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         Button(
-                            onClick = { transposeSemitones++ },
+                            onClick = {
+                                transposeSemitones++
+                                showTransposeChange()
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF1976D2)
                             ),
@@ -689,7 +823,7 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .background(
-                        color = Color(0x88388E3C),  // More transparent green (53% opacity)
+                        color = Color(0x66388E3C),  // Transparent green (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 32.dp, vertical = 16.dp)
@@ -715,13 +849,39 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .background(
-                        color = Color(0x881976D2),  // More transparent blue (53% opacity)
+                        color = Color(0x661976D2),  // Transparent blue (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 32.dp, vertical = 16.dp)
             ) {
                 Text(
                     text = "Font: ${fontSize}sp",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+
+        // Transpose indicator overlay
+        AnimatedVisibility(
+            visible = showTransposeIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x661976D2),  // Transparent blue (40% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = 32.dp, vertical = 16.dp)
+            ) {
+                Text(
+                    text = "Transpose: ${if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones"}",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White

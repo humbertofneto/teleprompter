@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude database files from backup (users should export/import manually) -->
+    <exclude domain="database" path="." />
+
+    <!-- Exclude cache directory -->
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

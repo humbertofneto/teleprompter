@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Song::class, Playlist::class, PlaylistSong::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -20,6 +20,26 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: AppDatabase? = null
+
+        // Migration 1 -> 2: Add PlaylistSong table and foreign keys
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Create playlist_songs table with foreign keys
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS playlist_songs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        playlistId INTEGER NOT NULL,
+                        songId INTEGER NOT NULL,
+                        position INTEGER NOT NULL,
+                        FOREIGN KEY(playlistId) REFERENCES playlists(id) ON DELETE CASCADE,
+                        FOREIGN KEY(songId) REFERENCES songs(id) ON DELETE CASCADE
+                    )
+                """)
+                // Create indices for foreign keys
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_songs_playlistId ON playlist_songs(playlistId)")
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_songs_songId ON playlist_songs(songId)")
+            }
+        }
 
         // Migration 2 -> 3: Add Phase 1 ChordPro metadata fields to songs table
         private val MIGRATION_2_3 = object : Migration(2, 3) {
@@ -34,6 +54,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Migration 3 -> 4: Add performance indices to playlist_songs
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add index on position column for ORDER BY queries
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_songs_position ON playlist_songs(position)")
+                // Add composite index for optimal JOIN + ORDER BY performance
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_songs_playlistId_position ON playlist_songs(playlistId, position)")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -41,7 +71,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "teleprompter_database"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance

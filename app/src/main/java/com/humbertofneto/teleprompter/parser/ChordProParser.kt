@@ -23,6 +23,8 @@ class ChordProParser {
         var currentSectionType: SectionType? = null
         var currentSectionLabel: String? = null
         var currentSectionLines = mutableListOf<Line>()
+        var pendingComment: String? = null // Store comment for implicit sections
+        var lastChorus: Section? = null // Store last chorus for {chorus} directive
 
         for (line in lines) {
             val trimmed = line.trim()
@@ -56,13 +58,27 @@ class ChordProParser {
                         key = directive.substringAfter("key:").trim()
                     }
                     directive.startsWith("capo:") -> {
-                        capo = directive.substringAfter("capo:").trim().toIntOrNull()
+                        val capoValue = directive.substringAfter("capo:").trim().toIntOrNull()
+                        // Validate capo range (1-12 is typical, 0 means no capo)
+                        capo = if (capoValue != null && capoValue in 0..12) capoValue else null
                     }
                     directive.startsWith("time:") -> {
                         time = directive.substringAfter("time:").trim()
                     }
                     directive.startsWith("tempo:") -> {
-                        tempo = directive.substringAfter("tempo:").trim().toIntOrNull()
+                        val tempoValue = directive.substringAfter("tempo:").trim().toIntOrNull()
+                        // Validate tempo range (1-500 BPM covers all practical music)
+                        tempo = if (tempoValue != null && tempoValue in 1..500) tempoValue else null
+                    }
+                    directive.startsWith("comment:") || directive.startsWith("c:") -> {
+                        // Store comment text for potential use as section label
+                        pendingComment = directive.substringAfter(":").trim()
+                    }
+                    directive == "chorus" || directive == "c" -> {
+                        // Repeat last chorus
+                        if (lastChorus != null) {
+                            sections.add(lastChorus)
+                        }
                     }
                     directive.startsWith("start_of_") || directive.startsWith("sov") ||
                     directive.startsWith("soc") || directive.startsWith("sob") ||
@@ -99,13 +115,23 @@ class ChordProParser {
                                 it.trim().removeSurrounding("\"")
                             }
                         }
+
+                        // Clear pending comment since we have an explicit section
+                        pendingComment = null
                     }
                     directive.startsWith("end_of_") || directive.startsWith("eov") ||
                     directive.startsWith("eoc") || directive.startsWith("eob") ||
                     directive.startsWith("eot") -> {
                         // Section ended, save it
                         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-                            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
+                            val section = Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel)
+                            sections.add(section)
+
+                            // Save chorus for potential {chorus} directive later
+                            if (currentSectionType == SectionType.CHORUS) {
+                                lastChorus = section
+                            }
+
                             currentSectionLines.clear()
                         }
                         currentSectionType = null
@@ -118,6 +144,17 @@ class ChordProParser {
             // Parse line with chords
             val parsedLine = parseLine(trimmed)
             if (parsedLine.parts.isNotEmpty()) {
+                // If we have lines but no section type yet, create an implicit section
+                if (currentSectionType == null) {
+                    // Use pending comment to determine section type, or default to UNKNOWN
+                    currentSectionType = when {
+                        pendingComment?.contains("intro", ignoreCase = true) == true -> SectionType.INTRO
+                        pendingComment?.contains("outro", ignoreCase = true) == true -> SectionType.OUTRO
+                        else -> SectionType.UNKNOWN
+                    }
+                    currentSectionLabel = pendingComment
+                    pendingComment = null
+                }
                 currentSectionLines.add(parsedLine)
             }
         }

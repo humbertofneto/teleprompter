@@ -15,15 +15,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Playlist
+import kotlinx.coroutines.launch
 
 @Composable
 fun GigScreen(
     playlists: List<Playlist>,
     onPlaylistClick: (Int) -> Unit,
     onCreatePlaylist: (String) -> Unit,
-    onDeletePlaylist: (Playlist) -> Unit
+    onDeletePlaylist: (Playlist) -> Unit,
+    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) }
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var playlistToDelete by remember { mutableStateOf<Pair<Playlist, Int>?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun handleDeletePlaylist(playlist: Playlist) {
+        scope.launch {
+            onGetPlaylistSongCount(playlist.id).collect { count ->
+                if (count > 0) {
+                    // Has songs - show confirmation dialog
+                    playlistToDelete = Pair(playlist, count)
+                    showDeleteConfirmDialog = true
+                } else {
+                    // Empty playlist - delete immediately
+                    onDeletePlaylist(playlist)
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -125,7 +145,7 @@ fun GigScreen(
                             PlaylistItem(
                                 playlist = playlist,
                                 onClick = { onPlaylistClick(playlist.id) },
-                                onDelete = { onDeletePlaylist(playlist) },
+                                onDelete = { handleDeletePlaylist(playlist) },
                                 isSmallScreen = isSmallScreen
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -168,6 +188,51 @@ fun GigScreen(
             onCreate = { name ->
                 onCreatePlaylist(name)
                 showCreateDialog = false
+            }
+        )
+    }
+
+    // Delete Confirmation Dialog
+    if (showDeleteConfirmDialog && playlistToDelete != null) {
+        val (playlist, songCount) = playlistToDelete!!
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteConfirmDialog = false
+                playlistToDelete = null
+            },
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = { Text("Delete Playlist?", color = Color.White) },
+            text = {
+                Text(
+                    "\"${playlist.name}\" has $songCount song${if (songCount > 1) "s" else ""}. Are you sure you want to delete it?",
+                    color = Color.White
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeletePlaylist(playlist)
+                        showDeleteConfirmDialog = false
+                        playlistToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFE57373)
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmDialog = false
+                        playlistToDelete = null
+                    }
+                ) {
+                    Text("Cancel", color = Color(0xFF9E9E9E))
+                }
             }
         )
     }
@@ -241,22 +306,37 @@ fun CreatePlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Create Playlist") },
+        containerColor = Color(0xFF1E1E1E),
+        titleContentColor = Color.White,
+        textContentColor = Color.White,
+        title = { Text("Create Playlist", color = Color.White) },
         text = {
             Column {
-                Text("Enter playlist name:")
+                Text("Enter playlist name:", color = Color.White)
                 Spacer(modifier = Modifier.height(8.dp))
                 TextField(
                     value = playlistName,
                     onValueChange = { playlistName = it },
-                    placeholder = { Text("e.g., Friday Night Show") },
-                    singleLine = true
+                    placeholder = { Text("e.g., Friday Night Show", color = Color(0xFF757575)) },
+                    singleLine = true,
+                    colors = TextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedContainerColor = Color(0xFF2E2E2E),
+                        unfocusedContainerColor = Color(0xFF2E2E2E),
+                        cursorColor = Color(0xFF43A047),
+                        focusedIndicatorColor = Color(0xFF43A047),
+                        unfocusedIndicatorColor = Color(0xFF616161)
+                    )
                 )
             }
         },
         confirmButton = {
             Button(
-                onClick = { if (playlistName.isNotBlank()) onCreate(playlistName) },
+                onClick = {
+                    val trimmedName = playlistName.trim()
+                    if (trimmedName.isNotBlank()) onCreate(trimmedName)
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF43A047)
                 )
@@ -266,7 +346,7 @@ fun CreatePlaylistDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = Color(0xFF9E9E9E))
             }
         }
     )

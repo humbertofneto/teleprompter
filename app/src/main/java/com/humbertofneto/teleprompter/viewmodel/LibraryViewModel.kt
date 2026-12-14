@@ -31,6 +31,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private var searchJob: Job? = null
 
+    // Reusable parser instance
+    private val parser = com.humbertofneto.teleprompter.parser.ChordProParser()
+
     init {
         val database = AppDatabase.getDatabase(application)
         repository = SongRepository(database.songDao())
@@ -41,29 +44,17 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun loadSongs() {
         viewModelScope.launch {
-            repository.allSongs
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = emptyList()
-                )
-                .collect { songList ->
-                    _songs.value = songList
-                }
+            repository.allSongs.collect { songList ->
+                _songs.value = songList
+            }
         }
     }
 
     private fun loadRecentSongs() {
         viewModelScope.launch {
-            repository.recentSongs
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = emptyList()
-                )
-                .collect { songList ->
-                    _recentSongs.value = songList
-                }
+            repository.recentSongs.collect { songList ->
+                _recentSongs.value = songList
+            }
         }
     }
 
@@ -77,11 +68,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 repository.searchSongs(query)
             }
 
-            flow.stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList()
-            ).collect { songList ->
+            flow.collect { songList ->
                 _songs.value = songList
             }
         }
@@ -89,31 +76,39 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun importSong(title: String, artist: String?, chordProContent: String) {
         viewModelScope.launch {
-            // Parse ChordPro content to extract all metadata
-            val parser = com.humbertofneto.teleprompter.parser.ChordProParser()
-            val parsed = parser.parse(chordProContent)
+            try {
+                // Parse ChordPro content to extract all metadata
+                val parsed = parser.parse(chordProContent)
 
-            val song = Song(
-                title = parsed.title.ifEmpty { title },
-                artist = parsed.artist ?: artist,
-                chordProContent = chordProContent,
-                key = parsed.key,
-                tempo = parsed.tempo,
-                // Phase 1: Extended metadata
-                subtitle = parsed.subtitle,
-                album = parsed.album,
-                composer = parsed.composer,
-                copyright = parsed.copyright,
-                capo = parsed.capo,
-                time = parsed.time
-            )
-            repository.insertSong(song)
+                val song = Song(
+                    title = parsed.title.ifEmpty { title },
+                    artist = parsed.artist ?: artist,
+                    chordProContent = chordProContent,
+                    key = parsed.key,
+                    tempo = parsed.tempo,
+                    // Phase 1: Extended metadata
+                    subtitle = parsed.subtitle,
+                    album = parsed.album,
+                    composer = parsed.composer,
+                    copyright = parsed.copyright,
+                    capo = parsed.capo,
+                    time = parsed.time
+                )
+                repository.insertSong(song)
+            } catch (e: Exception) {
+                // Log error but don't crash - MainActivity will handle the return value
+                e.printStackTrace()
+            }
         }
     }
 
     fun deleteSong(song: Song) {
         viewModelScope.launch {
-            repository.deleteSong(song)
+            try {
+                repository.deleteSong(song)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
@@ -123,6 +118,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     suspend fun getPlaylistCountForSong(songId: Int): Int {
         return playlistRepository.getPlaylistCountForSong(songId)
+    }
+
+    fun updateLastPlayed(songId: Int) {
+        viewModelScope.launch {
+            try {
+                repository.updateLastPlayed(songId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     fun addSampleSong() {

@@ -23,7 +23,9 @@ import androidx.room.PrimaryKey
     ],
     indices = [
         Index("playlistId"),
-        Index("songId")
+        Index("songId"),
+        Index("position"),
+        Index(value = ["playlistId", "position"])  // Composite index for ORDER BY queries
     ]
 )
 data class PlaylistSong(

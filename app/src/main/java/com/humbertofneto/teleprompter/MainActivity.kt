@@ -1,7 +1,6 @@
 package com.humbertofneto.teleprompter
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,12 +11,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -33,13 +36,28 @@ class MainActivity : ComponentActivity() {
     private val filePickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents()
     ) { uris ->
+        var successCount = 0
+        var failCount = 0
+
         uris.forEach { uri ->
             contentResolver.openInputStream(uri)?.use { inputStream ->
                 val content = inputStream.bufferedReader().use { it.readText() }
-                handleFileImport(content)
+                val success = handleFileImport(content)
+                if (success) successCount++ else failCount++
             }
         }
+
+        // Show single consolidated message after all imports
+        val message = when {
+            successCount > 0 && failCount == 0 -> "$successCount song(s) imported successfully"
+            successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
+            else -> "Import failed for all files"
+        }
+        // Trigger message callback
+        onImportMessage?.invoke(message)
     }
+
+    private var onImportMessage: ((String) -> Unit)? = null
 
     private var libraryViewModel: LibraryViewModel? = null
 
@@ -57,6 +75,22 @@ class MainActivity : ComponentActivity() {
 
                 var selectedTab by remember { mutableStateOf(0) }
                 val currentRoute by navController.currentBackStackEntryAsState()
+
+                // Snackbar state for centered messages
+                val snackbarHostState = remember { SnackbarHostState() }
+                val scope = rememberCoroutineScope()
+
+                // Set callback to show import messages
+                DisposableEffect(Unit) {
+                    onImportMessage = { message ->
+                        scope.launch {
+                            snackbarHostState.showSnackbar(message)
+                        }
+                    }
+                    onDispose {
+                        onImportMessage = null
+                    }
+                }
 
                 // Hide bottom nav when in Player screen
                 val showBottomNav = currentRoute?.destination?.route?.startsWith("player/") != true
@@ -210,6 +244,32 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     },
+                    snackbarHost = {
+                        // Center the custom-styled Snackbar on screen
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SnackbarHost(hostState = snackbarHostState) { data ->
+                                // Custom Snackbar with same style as PlayerScreen indicators
+                                Box(
+                                    modifier = Modifier
+                                        .background(
+                                            color = Color(0x6643A047),  // Transparent green (40% opacity)
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .padding(horizontal = 32.dp, vertical = 16.dp)
+                                ) {
+                                    Text(
+                                        text = data.visuals.message,
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    },
                     containerColor = Color(0xFF121212)
                 ) { paddingValues ->
                     Box(modifier = Modifier.padding(paddingValues)) {
@@ -264,6 +324,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onDeletePlaylist = { playlist ->
                                             playlistViewModel.deletePlaylist(playlist)
+                                        },
+                                        onGetPlaylistSongCount = { playlistId ->
+                                            playlistViewModel.getPlaylistSongsFlow(playlistId).map { it.size }
                                         }
                                     )
                                     3 -> ConfigScreen()
@@ -390,19 +453,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun handleFileImport(content: String) {
-        try {
+    private fun handleFileImport(content: String): Boolean {
+        return try {
             val parser = ChordProParser()
             val song = parser.parse(content)
 
             // Check if ViewModel is ready
             if (libraryViewModel == null) {
-                Toast.makeText(
-                    this,
-                    "Import failed: App not ready, please try again",
-                    Toast.LENGTH_LONG
-                ).show()
-                return
+                return false
             }
 
             libraryViewModel!!.importSong(
@@ -410,17 +468,9 @@ class MainActivity : ComponentActivity() {
                 artist = song.artist,
                 chordProContent = content
             )
-            Toast.makeText(
-                this,
-                "Song imported: ${song.title}",
-                Toast.LENGTH_SHORT
-            ).show()
+            true
         } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Import failed: ${e.message ?: "Unknown error"}",
-                Toast.LENGTH_LONG
-            ).show()
+            false
         }
     }
 }

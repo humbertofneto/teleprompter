@@ -191,13 +191,17 @@ fun LibraryScreen(
                     showDeleteConfirmDialog = false
                     deleteCandidate = null
                 },
-                title = { Text("Delete Song?") },
+                title = { Text("Delete Song?", color = Color.White) },
                 text = {
                     Text(
                         "This song is in $playlistCount playlist${if (playlistCount > 1) "s" else ""}. " +
-                        "Deleting it will remove it from all playlists. Continue?"
+                        "Deleting it will remove it from all playlists. Continue?",
+                        color = Color.White
                     )
                 },
+                containerColor = Color(0xFF1E1E1E),
+                titleContentColor = Color.White,
+                textContentColor = Color.White,
                 confirmButton = {
                     Button(
                         onClick = {
@@ -217,7 +221,7 @@ fun LibraryScreen(
                         showDeleteConfirmDialog = false
                         deleteCandidate = null
                     }) {
-                        Text("Cancel")
+                        Text("Cancel", color = Color(0xFF9E9E9E))
                     }
                 }
             )
@@ -309,8 +313,11 @@ fun AddToPlaylistDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Add \"${song.title}\"")
+            Text("Add \"${song.title}\"", color = Color.White)
         },
+        containerColor = Color(0xFF1E1E1E),  // Dark background
+        titleContentColor = Color.White,
+        textContentColor = Color.White,
         text = {
             Column(modifier = Modifier.height(400.dp)) {
                 if (playlists.isEmpty()) {
@@ -324,9 +331,18 @@ fun AddToPlaylistDialog(
                     TextField(
                         value = newPlaylistName,
                         onValueChange = { newPlaylistName = it },
-                        placeholder = { Text("New playlist name...") },
+                        placeholder = { Text("New playlist name...", color = Color(0xFF757575)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = TextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedContainerColor = Color(0xFF2E2E2E),
+                            unfocusedContainerColor = Color(0xFF2E2E2E),
+                            cursorColor = Color(0xFF43A047),
+                            focusedIndicatorColor = Color(0xFF43A047),
+                            unfocusedIndicatorColor = Color(0xFF616161)
+                        )
                     )
                 } else {
                     // Has playlists - show list
@@ -383,9 +399,18 @@ fun AddToPlaylistDialog(
                         TextField(
                             value = newPlaylistName,
                             onValueChange = { newPlaylistName = it },
-                            placeholder = { Text("New playlist name...") },
+                            placeholder = { Text("New playlist name...", color = Color(0xFF757575)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = TextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedContainerColor = Color(0xFF2E2E2E),
+                                unfocusedContainerColor = Color(0xFF2E2E2E),
+                                cursorColor = Color(0xFF43A047),
+                                focusedIndicatorColor = Color(0xFF43A047),
+                                unfocusedIndicatorColor = Color(0xFF616161)
+                            )
                         )
                     } else {
                         TextButton(
@@ -425,7 +450,7 @@ fun AddToPlaylistDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = Color(0xFF9E9E9E))
             }
         }
     )
