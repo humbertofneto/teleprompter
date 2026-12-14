@@ -12,6 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -478,12 +481,12 @@ fun PlayerScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        // Use Icon-style text to avoid emoji rendering issues
-                        Text(
-                            text = if (isPlaying) "⏸" else "▶",
-                            fontSize = if (isSmallScreen) 20.sp else 24.sp,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
+                        // Use Material Icon to avoid emoji rendering issues
+                        Icon(
+                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = Color.White,
+                            modifier = Modifier.size(if (isSmallScreen) 28.dp else 32.dp)
                         )
                     }
 
