@@ -91,22 +91,10 @@ fun PlayerScreen(
     var chordProContent by remember { mutableStateOf(sampleChordPro) }
     var songTitle by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(songId != null) }
-
-    LaunchedEffect(songId) {
-        if (songId != null && viewModel != null) {
-            val song = viewModel.getSongById(songId)
-            if (song != null) {
-                chordProContent = song.chordProContent
-                songTitle = song.title
-            }
-            isLoading = false
-        }
-    }
+    var baseSong by remember { mutableStateOf<com.humbertofneto.teleprompter.model.ChordProSong?>(null) }
 
     val parser = remember { ChordProParser() }
     val transposeEngine = remember { TransposeEngine() }
-
-    val baseSong = remember(chordProContent) { parser.parse(chordProContent) }
 
     var transposeSemitones by remember { mutableIntStateOf(0) }
     var fontSize by remember { mutableIntStateOf(16) }
@@ -117,17 +105,36 @@ fun PlayerScreen(
 
     val scope = rememberCoroutineScope()
 
-    val currentSong = remember(baseSong, transposeSemitones) {
-        if (transposeSemitones == 0) baseSong
-        else transposeEngine.transposeSong(baseSong, transposeSemitones)
-    }
-
     val scrollState = rememberScrollState()
 
-    // Reset scroll position and stop playing when song changes
+    // Load song and update lastPlayed when songId changes
     LaunchedEffect(songId) {
         isPlaying = false
         scrollState.scrollTo(0)
+
+        if (songId != null && viewModel != null) {
+            val song = viewModel.getSongById(songId)
+            if (song != null) {
+                chordProContent = song.chordProContent
+                songTitle = song.title
+
+                // Parse ChordPro asynchronously
+                baseSong = parser.parse(chordProContent)
+
+                // Update lastPlayed timestamp
+                viewModel.updateLastPlayed(songId)
+            }
+            isLoading = false
+        } else {
+            // Parse sample song
+            baseSong = parser.parse(chordProContent)
+        }
+    }
+
+    val currentSong = remember(baseSong, transposeSemitones) {
+        if (baseSong == null) null
+        else if (transposeSemitones == 0) baseSong
+        else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
     }
 
     // Reset scroll position when transpose changes (content layout changes)
@@ -208,16 +215,17 @@ fun PlayerScreen(
         }
 
         // Song content area
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(16.dp)
-        ) {
-            // Title
-            Text(
-                text = currentSong.title,
+        if (currentSong != null) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .padding(16.dp)
+            ) {
+                // Title
+                Text(
+                    text = currentSong.title,
                 fontSize = (fontSize + 4).sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
@@ -388,6 +396,20 @@ fun PlayerScreen(
                         }
                     }
                 }
+            }
+        } else {
+            // Loading state
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isLoading) "Loading..." else "No song loaded",
+                    fontSize = 16.sp,
+                    color = Color.White
+                )
             }
         }
 

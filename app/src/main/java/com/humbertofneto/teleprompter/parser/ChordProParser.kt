@@ -24,6 +24,7 @@ class ChordProParser {
         var currentSectionLabel: String? = null
         var currentSectionLines = mutableListOf<Line>()
         var pendingComment: String? = null // Store comment for implicit sections
+        var lastChorus: Section? = null // Store last chorus for {chorus} directive
 
         for (line in lines) {
             val trimmed = line.trim()
@@ -69,6 +70,12 @@ class ChordProParser {
                         // Store comment text for potential use as section label
                         pendingComment = directive.substringAfter(":").trim()
                     }
+                    directive == "chorus" || directive == "c" -> {
+                        // Repeat last chorus
+                        if (lastChorus != null) {
+                            sections.add(lastChorus)
+                        }
+                    }
                     directive.startsWith("start_of_") || directive.startsWith("sov") ||
                     directive.startsWith("soc") || directive.startsWith("sob") ||
                     directive.startsWith("sot") -> {
@@ -113,7 +120,14 @@ class ChordProParser {
                     directive.startsWith("eot") -> {
                         // Section ended, save it
                         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-                            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
+                            val section = Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel)
+                            sections.add(section)
+
+                            // Save chorus for potential {chorus} directive later
+                            if (currentSectionType == SectionType.CHORUS) {
+                                lastChorus = section
+                            }
+
                             currentSectionLines.clear()
                         }
                         currentSectionType = null

@@ -79,7 +79,8 @@ class TransposeEngine {
                 }
                 com.humbertofneto.teleprompter.model.Line(transposedParts)
             }
-            com.humbertofneto.teleprompter.model.Section(section.type, transposedLines)
+            // Preserve section label when transposing
+            com.humbertofneto.teleprompter.model.Section(section.type, transposedLines, section.label)
         }
 
         val transposedKey = song.key?.let { transpose(it, semitones) }

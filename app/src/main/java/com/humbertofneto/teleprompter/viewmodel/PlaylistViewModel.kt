@@ -49,15 +49,9 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
 
     private fun loadPlaylists() {
         viewModelScope.launch {
-            repository.allPlaylists
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = emptyList()
-                )
-                .collect { playlistList ->
-                    _playlists.value = playlistList
-                }
+            repository.allPlaylists.collect { playlistList ->
+                _playlists.value = playlistList
+            }
         }
     }
 
@@ -65,34 +59,44 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         _currentPlaylistId.value = playlistId
         loadSongsJob?.cancel()
         loadSongsJob = viewModelScope.launch {
-            repository.getPlaylistSongs(playlistId)
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = emptyList()
-                )
-                .collect { songs ->
+            try {
+                repository.getPlaylistSongs(playlistId).collect { songs ->
                     _currentPlaylistSongs.value = songs
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
     fun createPlaylist(name: String) {
         viewModelScope.launch {
-            val playlist = Playlist(name = name)
-            repository.insertPlaylist(playlist)
+            try {
+                val playlist = Playlist(name = name)
+                repository.insertPlaylist(playlist)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
     fun updatePlaylist(playlist: Playlist) {
         viewModelScope.launch {
-            repository.updatePlaylist(playlist)
+            try {
+                repository.updatePlaylist(playlist)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
     fun deletePlaylist(playlist: Playlist) {
         viewModelScope.launch {
-            repository.deletePlaylist(playlist)
+            try {
+                repository.deletePlaylist(playlist)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
@@ -139,13 +143,8 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         // Observe playlist changes during playback to keep order in sync
         playbackSyncJob?.cancel()
         playbackSyncJob = viewModelScope.launch {
-            repository.getPlaylistSongs(playlistId)
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = emptyList()
-                )
-                .collect { updatedSongs ->
+            try {
+                repository.getPlaylistSongs(playlistId).collect { updatedSongs ->
                     // Only update if we're still playing this playlist
                     if (_playingPlaylistId.value == playlistId) {
                         if (updatedSongs.isEmpty()) {
@@ -171,6 +170,9 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                         }
                     }
                 }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
