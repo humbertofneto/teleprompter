@@ -11,9 +11,17 @@ class ChordProParser {
         var artist: String? = null
         var key: String? = null
         var tempo: Int? = null
+        // Phase 1: Extended metadata
+        var subtitle: String? = null
+        var album: String? = null
+        var composer: String? = null
+        var copyright: String? = null
+        var capo: Int? = null
+        var time: String? = null
 
         val sections = mutableListOf<Section>()
         var currentSectionType: SectionType? = null
+        var currentSectionLabel: String? = null
         var currentSectionLines = mutableListOf<Line>()
 
         for (line in lines) {
@@ -26,41 +34,82 @@ class ChordProParser {
                 val directive = trimmed.substring(1, trimmed.length - 1)
 
                 when {
-                    directive.startsWith("title:") -> {
-                        title = directive.substringAfter("title:").trim()
+                    directive.startsWith("title:") || directive.startsWith("t:") -> {
+                        title = directive.substringAfter(":").trim()
+                    }
+                    directive.startsWith("subtitle:") || directive.startsWith("st:") -> {
+                        subtitle = directive.substringAfter(":").trim()
                     }
                     directive.startsWith("artist:") -> {
                         artist = directive.substringAfter("artist:").trim()
                     }
+                    directive.startsWith("album:") -> {
+                        album = directive.substringAfter("album:").trim()
+                    }
+                    directive.startsWith("composer:") -> {
+                        composer = directive.substringAfter("composer:").trim()
+                    }
+                    directive.startsWith("copyright:") -> {
+                        copyright = directive.substringAfter("copyright:").trim()
+                    }
                     directive.startsWith("key:") -> {
                         key = directive.substringAfter("key:").trim()
+                    }
+                    directive.startsWith("capo:") -> {
+                        capo = directive.substringAfter("capo:").trim().toIntOrNull()
+                    }
+                    directive.startsWith("time:") -> {
+                        time = directive.substringAfter("time:").trim()
                     }
                     directive.startsWith("tempo:") -> {
                         tempo = directive.substringAfter("tempo:").trim().toIntOrNull()
                     }
-                    directive.startsWith("start_of_") -> {
+                    directive.startsWith("start_of_") || directive.startsWith("sov") ||
+                    directive.startsWith("soc") || directive.startsWith("sob") ||
+                    directive.startsWith("sot") -> {
                         // Save previous section if exists
                         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-                            sections.add(Section(currentSectionType, currentSectionLines.toList()))
+                            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
                             currentSectionLines.clear()
+                            currentSectionLabel = null
                         }
 
+                        // Parse section type and optional label
+                        // Format: {start_of_verse: Verse 1} or {start_of_verse: label="Verse 1"}
+                        val parts = directive.split(":", limit = 2)
+                        val sectionName = parts[0].trim()
+                        val labelPart = if (parts.size > 1) parts[1].trim() else null
+
                         currentSectionType = when {
-                            directive.contains("verse") -> SectionType.VERSE
-                            directive.contains("chorus") -> SectionType.CHORUS
-                            directive.contains("bridge") -> SectionType.BRIDGE
-                            directive.contains("intro") -> SectionType.INTRO
-                            directive.contains("outro") -> SectionType.OUTRO
+                            sectionName.contains("verse") || sectionName == "sov" -> SectionType.VERSE
+                            sectionName.contains("chorus") || sectionName == "soc" -> SectionType.CHORUS
+                            sectionName.contains("bridge") || sectionName == "sob" -> SectionType.BRIDGE
+                            sectionName.contains("intro") -> SectionType.INTRO
+                            sectionName.contains("outro") -> SectionType.OUTRO
+                            sectionName.contains("tab") || sectionName == "sot" -> SectionType.TAB
                             else -> SectionType.UNKNOWN
                         }
+
+                        // Extract label if present
+                        currentSectionLabel = labelPart?.let {
+                            // Handle both: label="text" and plain text
+                            if (it.startsWith("label=")) {
+                                it.substringAfter("label=").trim().removeSurrounding("\"")
+                            } else {
+                                it.trim().removeSurrounding("\"")
+                            }
+                        }
                     }
-                    directive.startsWith("end_of_") -> {
+                    directive.startsWith("end_of_") || directive.startsWith("eov") ||
+                    directive.startsWith("eoc") || directive.startsWith("eob") ||
+                    directive.startsWith("eot") -> {
                         // Section ended, save it
                         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-                            sections.add(Section(currentSectionType, currentSectionLines.toList()))
+                            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
                             currentSectionLines.clear()
                         }
                         currentSectionType = null
+                        currentSectionLabel = null
                     }
                 }
                 continue
@@ -75,7 +124,7 @@ class ChordProParser {
 
         // Save last section if exists
         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-            sections.add(Section(currentSectionType, currentSectionLines.toList()))
+            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
         }
 
         return ChordProSong(
@@ -83,7 +132,13 @@ class ChordProParser {
             artist = artist,
             key = key,
             tempo = tempo,
-            sections = sections
+            sections = sections,
+            subtitle = subtitle,
+            album = album,
+            composer = composer,
+            copyright = copyright,
+            capo = capo,
+            time = time
         )
     }
 

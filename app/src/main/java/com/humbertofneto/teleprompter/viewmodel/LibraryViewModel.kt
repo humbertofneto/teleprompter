@@ -89,10 +89,23 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     fun importSong(title: String, artist: String?, chordProContent: String) {
         viewModelScope.launch {
+            // Parse ChordPro content to extract all metadata
+            val parser = com.humbertofneto.teleprompter.parser.ChordProParser()
+            val parsed = parser.parse(chordProContent)
+
             val song = Song(
-                title = title,
-                artist = artist,
-                chordProContent = chordProContent
+                title = parsed.title.ifEmpty { title },
+                artist = parsed.artist ?: artist,
+                chordProContent = chordProContent,
+                key = parsed.key,
+                tempo = parsed.tempo,
+                // Phase 1: Extended metadata
+                subtitle = parsed.subtitle,
+                album = parsed.album,
+                composer = parsed.composer,
+                copyright = parsed.copyright,
+                capo = parsed.capo,
+                time = parsed.time
             )
             repository.insertSong(song)
         }
