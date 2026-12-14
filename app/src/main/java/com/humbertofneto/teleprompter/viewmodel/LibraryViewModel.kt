@@ -44,17 +44,21 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun loadSongs() {
         viewModelScope.launch {
-            repository.allSongs.collect { songList ->
-                _songs.value = songList
-            }
+            repository.allSongs
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+                .collect { songList ->
+                    _songs.value = songList
+                }
         }
     }
 
     private fun loadRecentSongs() {
         viewModelScope.launch {
-            repository.recentSongs.collect { songList ->
-                _recentSongs.value = songList
-            }
+            repository.recentSongs
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+                .collect { songList ->
+                    _recentSongs.value = songList
+                }
         }
     }
 
