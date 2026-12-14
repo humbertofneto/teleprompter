@@ -67,8 +67,8 @@ class ChordProParser {
                     }
                     directive.startsWith("tempo:") -> {
                         val tempoValue = directive.substringAfter("tempo:").trim().toIntOrNull()
-                        // Validate tempo range (typical is 40-240 BPM)
-                        tempo = if (tempoValue != null && tempoValue in 40..240) tempoValue else null
+                        // Validate tempo range (1-500 BPM covers all practical music)
+                        tempo = if (tempoValue != null && tempoValue in 1..500) tempoValue else null
                     }
                     directive.startsWith("comment:") || directive.startsWith("c:") -> {
                         // Store comment text for potential use as section label
