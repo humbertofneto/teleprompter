@@ -397,6 +397,7 @@ fun PlayerScreen(
                         }
                     }
                 }
+            }
         } else {
             // Loading state
             Box(
