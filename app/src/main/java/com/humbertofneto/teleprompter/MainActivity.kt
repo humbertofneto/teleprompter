@@ -1,7 +1,6 @@
 package com.humbertofneto.teleprompter
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -45,16 +45,17 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // Show single consolidated toast after all imports
+        // Show single consolidated message after all imports
         val message = when {
             successCount > 0 && failCount == 0 -> "$successCount song(s) imported successfully"
             successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
             else -> "Import failed for all files"
         }
-        val toast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
-        toast.setGravity(android.view.Gravity.CENTER, 0, 0)
-        toast.show()
+        // Store message for display in Compose
+        pendingMessage = message
     }
+
+    private var pendingMessage: String? = null
 
     private var libraryViewModel: LibraryViewModel? = null
 
@@ -72,6 +73,18 @@ class MainActivity : ComponentActivity() {
 
                 var selectedTab by remember { mutableStateOf(0) }
                 val currentRoute by navController.currentBackStackEntryAsState()
+
+                // Snackbar state for centered messages
+                val snackbarHostState = remember { SnackbarHostState() }
+                val scope = rememberCoroutineScope()
+
+                // Check for pending message from file import
+                LaunchedEffect(pendingMessage) {
+                    pendingMessage?.let { message ->
+                        snackbarHostState.showSnackbar(message)
+                        pendingMessage = null
+                    }
+                }
 
                 // Hide bottom nav when in Player screen
                 val showBottomNav = currentRoute?.destination?.route?.startsWith("player/") != true
@@ -223,6 +236,15 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                        }
+                    },
+                    snackbarHost = {
+                        // Center the Snackbar on screen
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            SnackbarHost(hostState = snackbarHostState)
                         }
                     },
                     containerColor = Color(0xFF121212)
