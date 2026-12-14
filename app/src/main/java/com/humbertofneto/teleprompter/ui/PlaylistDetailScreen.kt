@@ -338,25 +338,34 @@ fun AddSongsDialog(
         titleContentColor = Color.White,
         textContentColor = Color.White,
         title = {
-            Column {
-                Text("Add Songs", color = Color.White)
-                if (selectedSongs.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${selectedSongs.size} selected",
-                        fontSize = 12.sp,
-                        color = Color(0xFF43A047),
-                        fontWeight = FontWeight.Normal
-                    )
+            BoxWithConstraints {
+                val titleSize = if (maxWidth < 360.dp) 16.sp else 18.sp
+                val subtitleSize = if (maxWidth < 360.dp) 10.sp else 12.sp
+                Column {
+                    Text("Add Songs", color = Color.White, fontSize = titleSize)
+                    if (selectedSongs.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${selectedSongs.size} selected",
+                            fontSize = subtitleSize,
+                            color = Color(0xFF43A047),
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
                 }
             }
         },
         text = {
-            Column {
-                if (availableSongs.isEmpty()) {
-                    Text("All songs are already in this playlist", color = Color(0xFF9E9E9E))
-                } else {
-                    LazyColumn(modifier = Modifier.height(400.dp)) {
+            BoxWithConstraints {
+                val isSmallScreen = maxWidth < 360.dp
+                val textSize = if (isSmallScreen) 12.sp else 14.sp
+                val dialogHeight = if (isSmallScreen) 350.dp else 400.dp
+
+                Column {
+                    if (availableSongs.isEmpty()) {
+                        Text("All songs are already in this playlist", color = Color(0xFF9E9E9E), fontSize = textSize)
+                    } else {
+                        LazyColumn(modifier = Modifier.height(dialogHeight)) {
                         items(availableSongs.size) { index ->
                             val song = availableSongs[index]
                             val isSelected = selectedSongs.contains(song.id)
@@ -387,12 +396,13 @@ fun AddSongsDialog(
                                         Text(
                                             text = song.title,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = Color.White,
+                                            fontSize = textSize
                                         )
                                         if (!song.artist.isNullOrBlank()) {
                                             Text(
                                                 text = song.artist,
-                                                fontSize = 12.sp,
+                                                fontSize = if (isSmallScreen) 10.sp else 12.sp,
                                                 color = Color(0xFF9E9E9E)
                                             )
                                         }
@@ -411,6 +421,7 @@ fun AddSongsDialog(
                         }
                     }
                 }
+            }
             }
         },
         confirmButton = {

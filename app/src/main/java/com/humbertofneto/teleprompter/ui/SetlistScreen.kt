@@ -309,10 +309,19 @@ fun CreatePlaylistDialog(
         containerColor = Color(0xFF1E1E1E),
         titleContentColor = Color.White,
         textContentColor = Color.White,
-        title = { Text("Create Playlist", color = Color.White) },
+        title = {
+            BoxWithConstraints {
+                val titleSize = if (maxWidth < 360.dp) 16.sp else 18.sp
+                Text("Create Playlist", color = Color.White, fontSize = titleSize)
+            }
+        },
         text = {
-            Column {
-                Text("Enter playlist name:", color = Color.White)
+            BoxWithConstraints {
+                val isSmallScreen = maxWidth < 360.dp
+                val textSize = if (isSmallScreen) 12.sp else 14.sp
+
+                Column {
+                    Text("Enter playlist name:", color = Color.White, fontSize = textSize)
                 Spacer(modifier = Modifier.height(8.dp))
                 TextField(
                     value = playlistName,
@@ -329,6 +338,7 @@ fun CreatePlaylistDialog(
                         unfocusedIndicatorColor = Color(0xFF616161)
                     )
                 )
+                }
             }
         },
         confirmButton = {

@@ -313,20 +313,34 @@ fun AddToPlaylistDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Add \"${song.title}\"", color = Color.White)
+            BoxWithConstraints {
+                val titleSize = if (maxWidth < 360.dp) 16.sp else 18.sp
+                Text(
+                    text = "Add \"${song.title}\"",
+                    color = Color.White,
+                    fontSize = titleSize,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
         },
         containerColor = Color(0xFF1E1E1E),  // Dark background
         titleContentColor = Color.White,
         textContentColor = Color.White,
         text = {
-            Column(modifier = Modifier.height(400.dp)) {
-                if (playlists.isEmpty()) {
-                    // No playlists - show only create field
-                    Text(
-                        text = "No playlists yet",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E)
-                    )
+            BoxWithConstraints {
+                val isSmallScreen = maxWidth < 360.dp
+                val textSize = if (isSmallScreen) 12.sp else 14.sp
+                val dialogHeight = if (isSmallScreen) 350.dp else 400.dp
+
+                Column(modifier = Modifier.height(dialogHeight)) {
+                    if (playlists.isEmpty()) {
+                        // No playlists - show only create field
+                        Text(
+                            text = "No playlists yet",
+                            fontSize = textSize,
+                            color = Color(0xFF9E9E9E)
+                        )
                     Spacer(modifier = Modifier.height(8.dp))
                     TextField(
                         value = newPlaylistName,
@@ -377,6 +391,7 @@ fun AddToPlaylistDialog(
                                         text = playlist.name,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
+                                        fontSize = textSize,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Checkbox(
@@ -417,10 +432,11 @@ fun AddToPlaylistDialog(
                             onClick = { showCreateField = true },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("+ Create new playlist", color = Color(0xFF43A047))
+                            Text("+ Create new playlist", color = Color(0xFF43A047), fontSize = textSize)
                         }
                     }
                 }
+            }
             }
         },
         confirmButton = {
