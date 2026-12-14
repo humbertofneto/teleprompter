@@ -13,5 +13,12 @@ data class Song(
     val key: String? = null,
     val tempo: Int? = null,
     val dateAdded: Long = System.currentTimeMillis(),
-    val lastPlayed: Long? = null
+    val lastPlayed: Long? = null,
+    // Phase 1: Extended metadata (ChordPro spec)
+    val subtitle: String? = null,
+    val album: String? = null,
+    val composer: String? = null,
+    val copyright: String? = null,
+    val capo: Int? = null,
+    val time: String? = null  // Time signature (e.g., "4/4")
 )
