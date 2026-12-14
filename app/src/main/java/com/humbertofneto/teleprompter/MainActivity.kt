@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -243,12 +245,29 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     snackbarHost = {
-                        // Center the Snackbar on screen
+                        // Center the custom-styled Snackbar on screen
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            SnackbarHost(hostState = snackbarHostState)
+                            SnackbarHost(hostState = snackbarHostState) { data ->
+                                // Custom Snackbar with same style as PlayerScreen indicators
+                                Box(
+                                    modifier = Modifier
+                                        .background(
+                                            color = Color(0x6643A047),  // Transparent green (40% opacity)
+                                            shape = RoundedCornerShape(16.dp)
+                                        )
+                                        .padding(horizontal = 32.dp, vertical = 16.dp)
+                                ) {
+                                    Text(
+                                        text = data.visuals.message,
+                                        fontSize = 24.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
                         }
                     },
                     containerColor = Color(0xFF121212)
