@@ -50,7 +50,9 @@ class MainActivity : ComponentActivity() {
             successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
             else -> "Import failed for all files"
         }
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).apply {
+            setGravity(android.view.Gravity.CENTER, 0, 0)
+        }.show()
     }
 
     private var libraryViewModel: LibraryViewModel? = null
