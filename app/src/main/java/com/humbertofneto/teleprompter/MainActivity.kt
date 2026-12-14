@@ -9,8 +9,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.content.res.Configuration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
@@ -59,7 +61,7 @@ class MainActivity : ComponentActivity() {
 
     private var onImportMessage: ((String) -> Unit)? = null
 
-    private var libraryViewModel: LibraryViewModel? = null
+    private lateinit var libraryViewModel: LibraryViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,13 +70,17 @@ class MainActivity : ComponentActivity() {
                 libraryViewModel = viewModel()
                 val playlistViewModel: PlaylistViewModel = viewModel()
                 val navController = rememberNavController()
-                val songs by libraryViewModel!!.songs.collectAsState()
-                val recentSongs by libraryViewModel!!.recentSongs.collectAsState()
-                val searchQuery by libraryViewModel!!.searchQuery.collectAsState()
+                val songs by libraryViewModel.songs.collectAsState()
+                val recentSongs by libraryViewModel.recentSongs.collectAsState()
+                val searchQuery by libraryViewModel.searchQuery.collectAsState()
                 val playlists by playlistViewModel.playlists.collectAsState()
 
                 var selectedTab by remember { mutableStateOf(0) }
                 val currentRoute by navController.currentBackStackEntryAsState()
+
+                // Detect landscape orientation
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
                 // Snackbar state for centered messages
                 val snackbarHostState = remember { SnackbarHostState() }
@@ -104,11 +110,11 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .background(Color(0xFF1E1E1E))
                             ) {
-                                // Adapt to screen size
+                                // Adapt to screen size and orientation
                                 val isSmallScreen = maxWidth < 400.dp
-                                val iconSize = if (isSmallScreen) 20.dp else 24.dp
-                                val labelFontSize = if (isSmallScreen) 10.sp else 12.sp
-                                val itemHeight = if (isSmallScreen) 64.dp else 80.dp
+                                val iconSize = if (isLandscape) 20.dp else if (isSmallScreen) 20.dp else 24.dp
+                                val labelFontSize = if (isLandscape) 10.sp else if (isSmallScreen) 10.sp else 12.sp
+                                val itemHeight = if (isLandscape) 56.dp else if (isSmallScreen) 64.dp else 80.dp
 
                                 Row(
                                     modifier = Modifier
@@ -295,16 +301,16 @@ class MainActivity : ComponentActivity() {
                                         songs = songs,
                                         searchQuery = searchQuery,
                                         onSearchQueryChange = { query ->
-                                            libraryViewModel!!.searchSongs(query)
+                                            libraryViewModel.searchSongs(query)
                                         },
                                         onSongClick = { songId ->
                                             navController.navigate(Screen.Player.createRoute(songId))
                                         },
                                         onDeleteSong = { song ->
-                                            libraryViewModel!!.deleteSong(song)
+                                            libraryViewModel.deleteSong(song)
                                         },
                                         onGetPlaylistCountForSong = { songId ->
-                                            libraryViewModel!!.getPlaylistCountForSong(songId)
+                                            libraryViewModel.getPlaylistCountForSong(songId)
                                         },
                                         playlists = playlists,
                                         onAddToPlaylist = { playlistId, songId ->
@@ -366,7 +372,7 @@ class MainActivity : ComponentActivity() {
                                         playlistViewModel.stopPlaylistPlayback()
                                         navController.popBackStack()
                                     },
-                                    viewModel = libraryViewModel!!,
+                                    viewModel = libraryViewModel,
                                     playlistSongs = if (playlistIdFromNav != null) playlistSongsForNav else null,
                                     currentSongIndex = if (playlistIdFromNav != null) currentSongIndex else null,
                                     onNextSong = if (playlistIdFromNav != null && playlistSongsForNav.isNotEmpty()) {
@@ -463,7 +469,7 @@ class MainActivity : ComponentActivity() {
                 return false
             }
 
-            libraryViewModel!!.importSong(
+            libraryViewModel.importSong(
                 title = song.title,
                 artist = song.artist,
                 chordProContent = content
