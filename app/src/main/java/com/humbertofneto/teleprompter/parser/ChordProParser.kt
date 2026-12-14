@@ -23,6 +23,7 @@ class ChordProParser {
         var currentSectionType: SectionType? = null
         var currentSectionLabel: String? = null
         var currentSectionLines = mutableListOf<Line>()
+        var pendingComment: String? = null // Store comment for implicit sections
 
         for (line in lines) {
             val trimmed = line.trim()
@@ -64,6 +65,10 @@ class ChordProParser {
                     directive.startsWith("tempo:") -> {
                         tempo = directive.substringAfter("tempo:").trim().toIntOrNull()
                     }
+                    directive.startsWith("comment:") || directive.startsWith("c:") -> {
+                        // Store comment text for potential use as section label
+                        pendingComment = directive.substringAfter(":").trim()
+                    }
                     directive.startsWith("start_of_") || directive.startsWith("sov") ||
                     directive.startsWith("soc") || directive.startsWith("sob") ||
                     directive.startsWith("sot") -> {
@@ -99,6 +104,9 @@ class ChordProParser {
                                 it.trim().removeSurrounding("\"")
                             }
                         }
+
+                        // Clear pending comment since we have an explicit section
+                        pendingComment = null
                     }
                     directive.startsWith("end_of_") || directive.startsWith("eov") ||
                     directive.startsWith("eoc") || directive.startsWith("eob") ||
@@ -118,6 +126,17 @@ class ChordProParser {
             // Parse line with chords
             val parsedLine = parseLine(trimmed)
             if (parsedLine.parts.isNotEmpty()) {
+                // If we have lines but no section type yet, create an implicit section
+                if (currentSectionType == null) {
+                    // Use pending comment to determine section type, or default to UNKNOWN
+                    currentSectionType = when {
+                        pendingComment?.contains("intro", ignoreCase = true) == true -> SectionType.INTRO
+                        pendingComment?.contains("outro", ignoreCase = true) == true -> SectionType.OUTRO
+                        else -> SectionType.UNKNOWN
+                    }
+                    currentSectionLabel = pendingComment
+                    pendingComment = null
+                }
                 currentSectionLines.add(parsedLine)
             }
         }
