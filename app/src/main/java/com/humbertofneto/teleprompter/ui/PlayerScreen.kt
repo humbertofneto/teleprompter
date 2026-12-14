@@ -483,7 +483,7 @@ fun PlayerScreen(
                     ) {
                         // Use Material Icon to avoid emoji rendering issues
                         Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (isPlaying) "Pause" else "Play",
                             tint = Color.White,
                             modifier = Modifier.size(if (isSmallScreen) 28.dp else 32.dp)
