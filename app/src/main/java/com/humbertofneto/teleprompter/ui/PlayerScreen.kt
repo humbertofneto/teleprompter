@@ -294,18 +294,16 @@ fun PlayerScreen(
                         // Section lines
                         section.lines.forEach { line ->
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                // Build chords line
+                                // Build chords line and lyrics line simultaneously to maintain alignment
                                 val chordsText = buildAnnotatedString {
-                                    var position = 0
                                     line.parts.forEach { part ->
                                         when (part) {
                                             is LinePart.Text -> {
-                                                // Add spaces for text without chords
+                                                // Add spaces in chord line for plain text (no chord above)
                                                 append(" ".repeat(part.text.length))
-                                                position += part.text.length
                                             }
                                             is LinePart.ChordedText -> {
-                                                // Add chord
+                                                // Add chord at the start
                                                 withStyle(
                                                     SpanStyle(
                                                         color = Color(0xFF64B5F6),
@@ -315,12 +313,13 @@ fun PlayerScreen(
                                                 ) {
                                                     append(part.chord)
                                                 }
-                                                // Add padding if chord is longer than text
-                                                val padding = maxOf(0, part.chord.length - part.text.length)
-                                                if (padding > 0) {
-                                                    append(" ".repeat(padding))
+                                                // Add spacing after chord to match the text length below
+                                                // If text is longer than chord, fill with spaces
+                                                // If chord is longer, we'll add padding in lyrics line too
+                                                val spacesNeeded = part.text.length - part.chord.length
+                                                if (spacesNeeded > 0) {
+                                                    append(" ".repeat(spacesNeeded))
                                                 }
-                                                position += maxOf(part.chord.length, part.text.length)
                                             }
                                         }
                                     }
@@ -330,13 +329,15 @@ fun PlayerScreen(
                                 val lyricsText = buildAnnotatedString {
                                     line.parts.forEach { part ->
                                         when (part) {
-                                            is LinePart.Text -> append(part.text)
+                                            is LinePart.Text -> {
+                                                append(part.text)
+                                            }
                                             is LinePart.ChordedText -> {
                                                 append(part.text)
-                                                // Add padding if chord is longer than text
-                                                val padding = maxOf(0, part.chord.length - part.text.length)
-                                                if (padding > 0) {
-                                                    append(" ".repeat(padding))
+                                                // If chord is longer than text, add padding to lyrics line to maintain alignment
+                                                val paddingNeeded = part.chord.length - part.text.length
+                                                if (paddingNeeded > 0) {
+                                                    append(" ".repeat(paddingNeeded))
                                                 }
                                             }
                                         }
