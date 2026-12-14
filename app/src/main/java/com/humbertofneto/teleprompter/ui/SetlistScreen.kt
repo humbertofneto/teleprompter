@@ -200,9 +200,15 @@ fun GigScreen(
                 showDeleteConfirmDialog = false
                 playlistToDelete = null
             },
-            title = { Text("Delete Playlist?") },
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = { Text("Delete Playlist?", color = Color.White) },
             text = {
-                Text("\"${playlist.name}\" has $songCount song${if (songCount > 1) "s" else ""}. Are you sure you want to delete it?")
+                Text(
+                    "\"${playlist.name}\" has $songCount song${if (songCount > 1) "s" else ""}. Are you sure you want to delete it?",
+                    color = Color.White
+                )
             },
             confirmButton = {
                 Button(
@@ -225,7 +231,7 @@ fun GigScreen(
                         playlistToDelete = null
                     }
                 ) {
-                    Text("Cancel")
+                    Text("Cancel", color = Color(0xFF9E9E9E))
                 }
             }
         )
@@ -300,16 +306,28 @@ fun CreatePlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Create Playlist") },
+        containerColor = Color(0xFF1E1E1E),
+        titleContentColor = Color.White,
+        textContentColor = Color.White,
+        title = { Text("Create Playlist", color = Color.White) },
         text = {
             Column {
-                Text("Enter playlist name:")
+                Text("Enter playlist name:", color = Color.White)
                 Spacer(modifier = Modifier.height(8.dp))
                 TextField(
                     value = playlistName,
                     onValueChange = { playlistName = it },
-                    placeholder = { Text("e.g., Friday Night Show") },
-                    singleLine = true
+                    placeholder = { Text("e.g., Friday Night Show", color = Color(0xFF757575)) },
+                    singleLine = true,
+                    colors = TextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedContainerColor = Color(0xFF2E2E2E),
+                        unfocusedContainerColor = Color(0xFF2E2E2E),
+                        cursorColor = Color(0xFF43A047),
+                        focusedIndicatorColor = Color(0xFF43A047),
+                        unfocusedIndicatorColor = Color(0xFF616161)
+                    )
                 )
             }
         },
@@ -328,7 +346,7 @@ fun CreatePlaylistDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = Color(0xFF9E9E9E))
             }
         }
     )
