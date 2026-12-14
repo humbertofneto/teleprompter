@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -278,6 +279,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onDeletePlaylist = { playlist ->
                                             playlistViewModel.deletePlaylist(playlist)
+                                        },
+                                        onGetPlaylistSongCount = { playlistId ->
+                                            playlistViewModel.getPlaylistSongsFlow(playlistId).map { it.size }
                                         }
                                     )
                                     3 -> ConfigScreen()
