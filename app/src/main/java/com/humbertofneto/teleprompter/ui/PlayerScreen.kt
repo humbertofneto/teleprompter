@@ -344,8 +344,8 @@ fun PlayerScreen(
                                                     withStyle(
                                                         SpanStyle(
                                                             color = Color(0xFF64B5F6),
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontSize = (fontSize - 2).sp
+                                                            fontWeight = FontWeight.Bold
+                                                            // fontSize removed - inherit from Text for proper alignment
                                                         )
                                                     ) {
                                                         append(part.chord)
@@ -385,11 +385,11 @@ fun PlayerScreen(
                                     if (line.parts.any { it is LinePart.ChordedText }) {
                                         Text(
                                             text = chordsText,
-                                            fontSize = (fontSize - 2).sp,
+                                            fontSize = fontSize.sp,  // Same size as lyrics for proper monospace alignment
                                             fontFamily = FontFamily.Monospace,
                                             color = Color(0xFF64B5F6),
                                             softWrap = true,
-                                            lineHeight = (fontSize - 2).sp * 1.2f
+                                            lineHeight = fontSize.sp * 1.2f
                                         )
                                     }
 
