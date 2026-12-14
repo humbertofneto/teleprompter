@@ -226,177 +226,177 @@ fun PlayerScreen(
                 // Title
                 Text(
                     text = currentSong.title,
-                fontSize = (fontSize + 4).sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                color = Color.White
-            )
-
-            currentSong.artist?.let {
-                Text(
-                    text = it,
-                    fontSize = (fontSize - 2).sp,
+                    fontSize = (fontSize + 4).sp,
+                    fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFAAAAAA)
+                    color = Color.White
                 )
-            }
 
-            currentSong.key?.let {
-                Text(
-                    text = "Key: $it",
-                    fontSize = (fontSize - 2).sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFAAAAAA)
-                )
-            }
-
-            // Phase 1: Display capo if present
-            currentSong.capo?.let {
-                Text(
-                    text = "Capo: $it",
-                    fontSize = (fontSize - 2).sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color(0xFFFFA726), // Orange to stand out
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Sections with cards
-            var verseCount = 0
-            currentSong.sections.forEach { section ->
-                // Count verses for numbering
-                if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
-                    verseCount++
-                }
-
-                // Determine section label and colors (sober QME style)
-                // Phase 1: Use custom label if provided, otherwise use default
-                val defaultLabel = when (section.type) {
-                    com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
-                    com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
-                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
-                    com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
-                    com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
-                    com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
-                    else -> section.type.name
-                }
-                val sectionLabel = section.label ?: defaultLabel
-
-                val borderColor = when (section.type) {
-                    com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
-                    com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
-                    com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
-                    com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
-                    com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
-                    com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
-                    else -> Color(0xFF9E9E9E) // Gray
-                }
-
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    border = BorderStroke(2.dp, borderColor),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1A1A1A) // Dark background like example
+                currentSong.artist?.let {
+                    Text(
+                        text = it,
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFAAAAAA)
                     )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        // Section header
-                        Text(
-                            text = sectionLabel,
-                            fontSize = (fontSize - 1).sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = borderColor
+                }
+
+                currentSong.key?.let {
+                    Text(
+                        text = "Key: $it",
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFAAAAAA)
+                    )
+                }
+
+                // Phase 1: Display capo if present
+                currentSong.capo?.let {
+                    Text(
+                        text = "Capo: $it",
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFFFA726), // Orange to stand out
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Sections with cards
+                var verseCount = 0
+                currentSong.sections.forEach { section ->
+                    // Count verses for numbering
+                    if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                        verseCount++
+                    }
+
+                    // Determine section label and colors (sober QME style)
+                    // Phase 1: Use custom label if provided, otherwise use default
+                    val defaultLabel = when (section.type) {
+                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
+                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
+                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
+                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
+                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
+                        else -> section.type.name
+                    }
+                    val sectionLabel = section.label ?: defaultLabel
+
+                    val borderColor = when (section.type) {
+                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
+                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                        else -> Color(0xFF9E9E9E) // Gray
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        border = BorderStroke(2.dp, borderColor),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFF1A1A1A) // Dark background like example
                         )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            // Section header
+                            Text(
+                                text = sectionLabel,
+                                fontSize = (fontSize - 1).sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                color = borderColor
+                            )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
-                        // Section lines
-                        section.lines.forEach { line ->
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                // Build chords line and lyrics line simultaneously to maintain alignment
-                                val chordsText = buildAnnotatedString {
-                                    line.parts.forEach { part ->
-                                        when (part) {
-                                            is LinePart.Text -> {
-                                                // Add spaces in chord line for plain text (no chord above)
-                                                append(" ".repeat(part.text.length))
-                                            }
-                                            is LinePart.ChordedText -> {
-                                                // Add chord at the start
-                                                withStyle(
-                                                    SpanStyle(
-                                                        color = Color(0xFF64B5F6),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = (fontSize - 2).sp
-                                                    )
-                                                ) {
-                                                    append(part.chord)
+                            // Section lines
+                            section.lines.forEach { line ->
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    // Build chords line and lyrics line simultaneously to maintain alignment
+                                    val chordsText = buildAnnotatedString {
+                                        line.parts.forEach { part ->
+                                            when (part) {
+                                                is LinePart.Text -> {
+                                                    // Add spaces in chord line for plain text (no chord above)
+                                                    append(" ".repeat(part.text.length))
                                                 }
-                                                // Add spacing after chord to match the text length below
-                                                // If text is longer than chord, fill with spaces
-                                                // If chord is longer, we'll add padding in lyrics line too
-                                                val spacesNeeded = part.text.length - part.chord.length
-                                                if (spacesNeeded > 0) {
-                                                    append(" ".repeat(spacesNeeded))
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Build lyrics line
-                                val lyricsText = buildAnnotatedString {
-                                    line.parts.forEach { part ->
-                                        when (part) {
-                                            is LinePart.Text -> {
-                                                append(part.text)
-                                            }
-                                            is LinePart.ChordedText -> {
-                                                append(part.text)
-                                                // If chord is longer than text, add padding to lyrics line to maintain alignment
-                                                val paddingNeeded = part.chord.length - part.text.length
-                                                if (paddingNeeded > 0) {
-                                                    append(" ".repeat(paddingNeeded))
+                                                is LinePart.ChordedText -> {
+                                                    // Add chord at the start
+                                                    withStyle(
+                                                        SpanStyle(
+                                                            color = Color(0xFF64B5F6),
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = (fontSize - 2).sp
+                                                        )
+                                                    ) {
+                                                        append(part.chord)
+                                                    }
+                                                    // Add spacing after chord to match the text length below
+                                                    // If text is longer than chord, fill with spaces
+                                                    // If chord is longer, we'll add padding in lyrics line too
+                                                    val spacesNeeded = part.text.length - part.chord.length
+                                                    if (spacesNeeded > 0) {
+                                                        append(" ".repeat(spacesNeeded))
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
 
-                                // Render chords line (if it has chords)
-                                if (line.parts.any { it is LinePart.ChordedText }) {
+                                    // Build lyrics line
+                                    val lyricsText = buildAnnotatedString {
+                                        line.parts.forEach { part ->
+                                            when (part) {
+                                                is LinePart.Text -> {
+                                                    append(part.text)
+                                                }
+                                                is LinePart.ChordedText -> {
+                                                    append(part.text)
+                                                    // If chord is longer than text, add padding to lyrics line to maintain alignment
+                                                    val paddingNeeded = part.chord.length - part.text.length
+                                                    if (paddingNeeded > 0) {
+                                                        append(" ".repeat(paddingNeeded))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Render chords line (if it has chords)
+                                    if (line.parts.any { it is LinePart.ChordedText }) {
+                                        Text(
+                                            text = chordsText,
+                                            fontSize = (fontSize - 2).sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = Color(0xFF64B5F6),
+                                            softWrap = true,
+                                            lineHeight = (fontSize - 2).sp * 1.2f
+                                        )
+                                    }
+
+                                    // Render lyrics line
                                     Text(
-                                        text = chordsText,
-                                        fontSize = (fontSize - 2).sp,
+                                        text = lyricsText,
+                                        fontSize = fontSize.sp,
                                         fontFamily = FontFamily.Monospace,
-                                        color = Color(0xFF64B5F6),
+                                        color = Color.White,
                                         softWrap = true,
-                                        lineHeight = (fontSize - 2).sp * 1.2f
+                                        lineHeight = fontSize.sp * 1.2f
                                     )
                                 }
-
-                                // Render lyrics line
-                                Text(
-                                    text = lyricsText,
-                                    fontSize = fontSize.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = Color.White,
-                                    softWrap = true,
-                                    lineHeight = fontSize.sp * 1.2f
-                                )
+                                Spacer(modifier = Modifier.height(8.dp))
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }
-            }
         } else {
             // Loading state
             Box(
