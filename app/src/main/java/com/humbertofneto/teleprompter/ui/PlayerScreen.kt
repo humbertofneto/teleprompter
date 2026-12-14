@@ -102,6 +102,7 @@ fun PlayerScreen(
     var isPlaying by remember { mutableStateOf(false) }
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
+    var showTransposeIndicator by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
 
@@ -158,6 +159,15 @@ fun PlayerScreen(
             showFontIndicator = true
             delay(1000.milliseconds)
             showFontIndicator = false
+        }
+    }
+
+    // Helper function to show transpose indicator
+    fun showTransposeChange() {
+        scope.launch {
+            showTransposeIndicator = true
+            delay(1000.milliseconds)
+            showTransposeIndicator = false
         }
     }
 
@@ -614,7 +624,10 @@ fun PlayerScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Button(
-                            onClick = { transposeSemitones-- },
+                            onClick = {
+                                transposeSemitones--
+                                showTransposeChange()
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF1976D2)
                             ),
@@ -630,7 +643,10 @@ fun PlayerScreen(
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         Button(
-                            onClick = { transposeSemitones++ },
+                            onClick = {
+                                transposeSemitones++
+                                showTransposeChange()
+                            },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF1976D2)
                             ),
@@ -713,7 +729,7 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .background(
-                        color = Color(0x88388E3C),  // More transparent green (53% opacity)
+                        color = Color(0x66388E3C),  // Transparent green (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 32.dp, vertical = 16.dp)
@@ -739,13 +755,39 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .background(
-                        color = Color(0x881976D2),  // More transparent blue (53% opacity)
+                        color = Color(0x661976D2),  // Transparent blue (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 32.dp, vertical = 16.dp)
             ) {
                 Text(
                     text = "Font: ${fontSize}sp",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+
+        // Transpose indicator overlay
+        AnimatedVisibility(
+            visible = showTransposeIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(32.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x661976D2),  // Transparent blue (40% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = 32.dp, vertical = 16.dp)
+            ) {
+                Text(
+                    text = "Transpose: ${if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones"}",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
