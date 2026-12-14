@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,38 +33,44 @@ fun PlaylistDetailScreen(
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // Header
+        // Header - Compact in landscape
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
-                .padding(16.dp)
+                .padding(if (isLandscape) 8.dp else 16.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)
             ) {
                 // Back button
                 TextButton(onClick = onBackClick) {
-                    Text("← Back", color = Color(0xFF43A047), fontSize = 16.sp)
+                    Text("← Back", color = Color(0xFF43A047), fontSize = if (isLandscape) 12.sp else 16.sp)
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = playlistName,
-                        fontSize = 24.sp,
+                        fontSize = if (isLandscape) 16.sp else 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    if (!isLandscape) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
                     Text(
                         text = "${songs.size} songs",
-                        fontSize = 14.sp,
+                        fontSize = if (isLandscape) 10.sp else 14.sp,
                         color = Color(0xFF9E9E9E)
                     )
                 }
@@ -104,13 +112,14 @@ fun PlaylistDetailScreen(
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isSmallScreen = maxWidth < 400.dp
-                val padding = if (isSmallScreen) 12.dp else 16.dp
+                val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Song list with move up/down buttons
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(padding)
+                        contentPadding = PaddingValues(padding),
+                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 8.dp)
                     ) {
                         itemsIndexed(songs) { index, song ->
                             PlaylistSongItem(
@@ -136,21 +145,20 @@ fun PlaylistDetailScreen(
                                         onReorder(newOrder)
                                     }
                                 } else null,
-                                isSmallScreen = isSmallScreen
+                                isCompact = isLandscape || isSmallScreen
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
 
-                    // Bottom buttons - Responsive
+                    // Bottom buttons - Compact in landscape
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Color(0xFF1E1E1E))
                     ) {
-                        val bottomPadding = if (isSmallScreen) 16.dp else 20.dp
-                        val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
-                        val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
+                        val bottomPadding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 20.dp
+                        val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
+                        val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
 
                         Column(
                             modifier = Modifier.padding(
@@ -211,14 +219,14 @@ fun PlaylistSongItem(
     onRemove: () -> Unit,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
-    isSmallScreen: Boolean = false
+    isCompact: Boolean = false
 ) {
-    val cardPadding = if (isSmallScreen) 10.dp else 16.dp
-    val titleSize = if (isSmallScreen) 14.sp else 16.sp
-    val subtitleSize = if (isSmallScreen) 11.sp else 12.sp
-    val positionWidth = if (isSmallScreen) 28.dp else 32.dp
-    val iconSize = if (isSmallScreen) 28.dp else 32.dp
-    val iconFontSize = if (isSmallScreen) 16.sp else 18.sp
+    val cardPadding = if (isCompact) 6.dp else 16.dp
+    val titleSize = if (isCompact) 12.sp else 16.sp
+    val subtitleSize = if (isCompact) 10.sp else 12.sp
+    val positionWidth = if (isCompact) 24.dp else 32.dp
+    val iconSize = if (isCompact) 24.dp else 32.dp
+    val iconFontSize = if (isCompact) 14.sp else 18.sp
 
     Card(
         modifier = Modifier
