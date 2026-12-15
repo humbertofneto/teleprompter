@@ -30,15 +30,148 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.LinePart
+import com.humbertofneto.teleprompter.model.Line
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.ui.text.AnnotatedString
+
+// Data class to hold a visual chunk (portion of a line that fits on screen)
+private data class VisualChunk(
+    val chordsText: AnnotatedString,
+    val lyricsText: String,
+    val hasChords: Boolean
+)
+
+// Break a line into visual chunks that fit within maxCharsPerLine
+private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualChunk> {
+    if (maxCharsPerLine <= 0) return emptyList()
+
+    val chunks = mutableListOf<VisualChunk>()
+    var currentChordBuilder = AnnotatedString.Builder()
+    var currentLyricsBuilder = StringBuilder()
+    var currentLength = 0
+    var hasAnyChords = false
+
+    for (part in line.parts) {
+        when (part) {
+            is LinePart.Text -> {
+                val text = part.text
+                // Split text by spaces to avoid breaking words
+                val words = text.split(" ")
+
+                for ((index, word) in words.withIndex()) {
+                    val wordWithSpace = if (index < words.size - 1) "$word " else word
+                    val wordLength = wordWithSpace.length
+
+                    // Check if adding this word would exceed limit
+                    if (currentLength + wordLength > maxCharsPerLine && currentLength > 0) {
+                        // Save current chunk
+                        chunks.add(
+                            VisualChunk(
+                                chordsText = currentChordBuilder.toAnnotatedString(),
+                                lyricsText = currentLyricsBuilder.toString(),
+                                hasChords = hasAnyChords
+                            )
+                        )
+
+                        // Start new chunk
+                        currentChordBuilder = AnnotatedString.Builder()
+                        currentLyricsBuilder = StringBuilder()
+                        currentLength = 0
+                        hasAnyChords = false
+                    }
+
+                    // Add word to current chunk
+                    currentChordBuilder.append(" ".repeat(wordLength))
+                    currentLyricsBuilder.append(wordWithSpace)
+                    currentLength += wordLength
+                }
+            }
+            is LinePart.ChordedText -> {
+                val chord = part.chord
+                val text = part.text
+
+                // Calculate column width for this chord+text pair
+                val columnWidth = if (text.isBlank()) {
+                    chord.length + 2
+                } else {
+                    maxOf(chord.length, text.length)
+                }
+
+                // Check if adding this chord+text would exceed limit
+                if (currentLength + columnWidth > maxCharsPerLine && currentLength > 0) {
+                    // Save current chunk
+                    chunks.add(
+                        VisualChunk(
+                            chordsText = currentChordBuilder.toAnnotatedString(),
+                            lyricsText = currentLyricsBuilder.toString(),
+                            hasChords = hasAnyChords
+                        )
+                    )
+
+                    // Start new chunk
+                    currentChordBuilder = AnnotatedString.Builder()
+                    currentLyricsBuilder = StringBuilder()
+                    currentLength = 0
+                    hasAnyChords = false
+                }
+
+                // Add chord
+                currentChordBuilder.pushStyle(
+                    SpanStyle(
+                        color = Color(0xFF64B5F6),
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                currentChordBuilder.append(chord)
+                currentChordBuilder.pop()
+
+                // Pad chord line
+                val chordPadding = columnWidth - chord.length
+                if (chordPadding > 0) {
+                    currentChordBuilder.append(" ".repeat(chordPadding))
+                }
+
+                // Add text
+                currentLyricsBuilder.append(text)
+
+                // Pad lyrics line
+                val textPadding = columnWidth - text.length
+                if (textPadding > 0) {
+                    currentLyricsBuilder.append(" ".repeat(textPadding))
+                }
+
+                currentLength += columnWidth
+                hasAnyChords = true
+            }
+        }
+    }
+
+    // Add final chunk if not empty
+    if (currentLength > 0) {
+        chunks.add(
+            VisualChunk(
+                chordsText = currentChordBuilder.toAnnotatedString(),
+                lyricsText = currentLyricsBuilder.toString(),
+                hasChords = hasAnyChords
+            )
+        )
+    }
+
+    return chunks.ifEmpty {
+        // Return empty chunk if line had no content
+        listOf(VisualChunk(AnnotatedString(""), "", false))
+    }
+}
 
 @Composable
 fun PlayerScreen(
@@ -238,10 +371,19 @@ fun PlayerScreen(
 
         // Song content area
         if (currentSong != null) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+            ) {
+                val density = LocalDensity.current
+                val availableWidthPx = with(density) { maxWidth.toPx() - (contentPadding * 2).toPx() }
+                val charWidthPx = with(density) { (fontSize * 0.6f).sp.toPx() } // Monospace approx
+                val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
                     .verticalScroll(scrollState)
                     .padding(contentPadding)
             ) {
@@ -339,97 +481,36 @@ fun PlayerScreen(
 
                             Spacer(modifier = Modifier.height(sectionTitleSpacing))
 
-                            // Section lines
+                            // Section lines - with intelligent wrapping
                             section.lines.forEach { line ->
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    // Build chords line and lyrics line simultaneously to maintain alignment
-                                    val chordsText = buildAnnotatedString {
-                                        line.parts.forEach { part ->
-                                            when (part) {
-                                                is LinePart.Text -> {
-                                                    // Add spaces in chord line for plain text (no chord above)
-                                                    append(" ".repeat(part.text.length))
-                                                }
-                                                is LinePart.ChordedText -> {
-                                                    // Calculate column width: larger of chord or text
-                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
-                                                    val columnWidth = if (part.text.isBlank()) {
-                                                        part.chord.length + 2
-                                                    } else {
-                                                        maxOf(part.chord.length, part.text.length)
-                                                    }
+                                // Break line into visual chunks that fit screen width
+                                val wrappedLines = breakLineIntoChunks(line, maxCharsPerLine)
 
-                                                    // Add chord
-                                                    withStyle(
-                                                        SpanStyle(
-                                                            color = Color(0xFF64B5F6),
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                    ) {
-                                                        append(part.chord)
-                                                    }
-
-                                                    // Pad chord line to column width
-                                                    val chordPadding = columnWidth - part.chord.length
-                                                    if (chordPadding > 0) {
-                                                        append(" ".repeat(chordPadding))
-                                                    }
-                                                }
-                                            }
+                                wrappedLines.forEach { chunk ->
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        // Render chord line for this chunk
+                                        if (chunk.hasChords) {
+                                            Text(
+                                                text = chunk.chordsText,
+                                                fontSize = fontSize.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = Color(0xFF64B5F6),
+                                                softWrap = false,
+                                                lineHeight = fontSize.sp * 1.2f
+                                            )
                                         }
-                                    }
 
-                                    // Build lyrics line
-                                    val lyricsText = buildAnnotatedString {
-                                        line.parts.forEach { part ->
-                                            when (part) {
-                                                is LinePart.Text -> {
-                                                    append(part.text)
-                                                }
-                                                is LinePart.ChordedText -> {
-                                                    // Calculate column width: larger of chord or text
-                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
-                                                    val columnWidth = if (part.text.isBlank()) {
-                                                        part.chord.length + 2
-                                                    } else {
-                                                        maxOf(part.chord.length, part.text.length)
-                                                    }
-
-                                                    // Add text
-                                                    append(part.text)
-
-                                                    // Pad text line to column width
-                                                    val textPadding = columnWidth - part.text.length
-                                                    if (textPadding > 0) {
-                                                        append(" ".repeat(textPadding))
-                                                    }
-                                                }
-                                            }
+                                        // Render lyrics line for this chunk (if not blank)
+                                        if (chunk.lyricsText.isNotBlank()) {
+                                            Text(
+                                                text = chunk.lyricsText,
+                                                fontSize = fontSize.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = Color.White,
+                                                softWrap = false,
+                                                lineHeight = fontSize.sp * 1.2f
+                                            )
                                         }
-                                    }
-
-                                    // Render chords line (if it has chords)
-                                    if (line.parts.any { it is LinePart.ChordedText }) {
-                                        Text(
-                                            text = chordsText,
-                                            fontSize = fontSize.sp,  // Same size as lyrics for proper monospace alignment
-                                            fontFamily = FontFamily.Monospace,
-                                            color = Color(0xFF64B5F6),
-                                            softWrap = true,
-                                            lineHeight = fontSize.sp * 1.2f
-                                        )
-                                    }
-
-                                    // Render lyrics line ONLY if it's not blank (has actual text)
-                                    if (lyricsText.text.isNotBlank()) {
-                                        Text(
-                                            text = lyricsText,
-                                            fontSize = fontSize.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            color = Color.White,
-                                            softWrap = true,
-                                            lineHeight = fontSize.sp * 1.2f
-                                        )
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
