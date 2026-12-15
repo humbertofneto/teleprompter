@@ -923,12 +923,12 @@ fun PlayerScreen(
         val overlayPaddingVertical = if (isLandscape) 12.dp else 16.dp
 
         // Speed indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = showSpeedIndicator,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.Center)
                 .padding(overlayPadding)
         ) {
             Box(
@@ -947,14 +947,15 @@ fun PlayerScreen(
                 )
             }
         }
+        }  // End Box for speed indicator
 
         // Font size indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = showFontIndicator,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.Center)
                 .padding(overlayPadding)
         ) {
             Box(
@@ -973,14 +974,15 @@ fun PlayerScreen(
                 )
             }
         }
+        }  // End Box for font indicator
 
         // Transpose indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = showTransposeIndicator,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.Center)
                 .padding(overlayPadding)
         ) {
             Box(
@@ -999,5 +1001,6 @@ fun PlayerScreen(
                 )
             }
         }
+        }  // End Box for transpose indicator
     }
 }
