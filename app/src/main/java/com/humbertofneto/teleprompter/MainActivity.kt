@@ -296,7 +296,7 @@ class MainActivity : ComponentActivity() {
                     containerColor = Color(0xFF121212)
                 ) { paddingValues ->
                     Box(modifier = Modifier.padding(paddingValues)) {
-                        // NavHost sempre presente para gerenciar navegação
+                        // NavHost for managing navigation
                         NavHost(
                             navController = navController,
                             startDestination = "tabs"
@@ -421,7 +421,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
-                            // Rota de detalhes da playlist
+                            // Playlist detail route
                             composable(
                                 route = "playlist/{playlistId}",
                                 arguments = listOf(
@@ -487,8 +487,8 @@ class MainActivity : ComponentActivity() {
             val parser = ChordProParser()
             val song = parser.parse(content)
 
-            // Check if ViewModel is ready
-            if (libraryViewModel == null) {
+            // Check if ViewModel is initialized (defensive check)
+            if (!::libraryViewModel.isInitialized) {
                 return false
             }
 
