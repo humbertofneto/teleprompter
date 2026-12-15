@@ -157,7 +157,7 @@ fun GigScreen(
                                 playlist = playlist,
                                 onClick = { onPlaylistClick(playlist.id) },
                                 onDelete = { handleDeletePlaylist(playlist) },
-                                isSmallScreen = isSmallScreen
+                                isSmallScreen = isSmallScreen || isLandscape
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }

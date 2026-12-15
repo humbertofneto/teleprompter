@@ -127,8 +127,10 @@ fun PlaylistDetailScreen(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isSmallScreen = maxWidth < 400.dp
-                val padding = if (isSmallScreen) 12.dp else 16.dp
+                val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
 
                 Column(modifier = Modifier.fillMaxSize()) {
                     // Song list with move up/down buttons
@@ -160,7 +162,7 @@ fun PlaylistDetailScreen(
                                         onReorder(newOrder)
                                     }
                                 } else null,
-                                isSmallScreen = isSmallScreen
+                                isSmallScreen = isSmallScreen || isLandscape
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }

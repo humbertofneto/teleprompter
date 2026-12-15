@@ -135,7 +135,7 @@ fun HomeScreen(
                             RecentSongItem(
                                 song = song,
                                 onClick = { onSongClick(song.id) },
-                                isSmallScreen = isSmallScreen
+                                isSmallScreen = isSmallScreen || isLandscape
                             )
                         }
                     }
