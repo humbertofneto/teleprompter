@@ -129,7 +129,7 @@ fun LibraryScreen(
                         placeholder = { Text("Search...", fontSize = 11.sp, color = Color(0xFF9E9E9E)) },
                         modifier = Modifier
                             .weight(0.6f)
-                            .height(40.dp),
+                            .height(38.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFF2E2E2E),
                             unfocusedContainerColor = Color(0xFF2E2E2E),
@@ -142,8 +142,7 @@ fun LibraryScreen(
                         ),
                         shape = RoundedCornerShape(8.dp),
                         singleLine = true,
-                        textStyle = TextStyle(fontSize = 12.sp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        textStyle = TextStyle(fontSize = 12.sp)
                     )
                 }
             }
