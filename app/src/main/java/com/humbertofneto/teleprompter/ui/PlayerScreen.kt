@@ -420,15 +420,17 @@ fun PlayerScreen(
                                         )
                                     }
 
-                                    // Render lyrics line
-                                    Text(
-                                        text = lyricsText,
-                                        fontSize = fontSize.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = Color.White,
-                                        softWrap = true,
-                                        lineHeight = fontSize.sp * 1.2f
-                                    )
+                                    // Render lyrics line ONLY if it's not blank (has actual text)
+                                    if (lyricsText.text.isNotBlank()) {
+                                        Text(
+                                            text = lyricsText,
+                                            fontSize = fontSize.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = Color.White,
+                                            softWrap = true,
+                                            lineHeight = fontSize.sp * 1.2f
+                                        )
+                                    }
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
