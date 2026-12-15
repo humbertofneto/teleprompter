@@ -31,7 +31,9 @@ fun LibraryScreen(
     onGetPlaylistCountForSong: suspend (Int) -> Int = { 0 },
     playlists: List<Playlist> = emptyList(),
     onAddToPlaylist: (Int, Int) -> Unit = { _, _ -> },
-    onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> }
+    onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> },
+    selectedTab: Int = 1,
+    onTabChange: (Int) -> Unit = {}
 ) {
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
@@ -66,6 +68,11 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
+        // Landscape Tab Row
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
+        }
+
         // App Header - smaller in landscape
         Box(
             modifier = Modifier

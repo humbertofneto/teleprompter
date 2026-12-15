@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Playlist
+import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -25,7 +26,9 @@ fun GigScreen(
     onPlaylistClick: (Int) -> Unit,
     onCreatePlaylist: (String) -> Unit,
     onDeletePlaylist: (Playlist) -> Unit,
-    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) }
+    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) },
+    selectedTab: Int = 2,
+    onTabChange: (Int) -> Unit = {}
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
@@ -58,6 +61,11 @@ fun GigScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
+        // Landscape Tab Row
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
+        }
+
         // App Header - smaller in landscape
         Box(
             modifier = Modifier

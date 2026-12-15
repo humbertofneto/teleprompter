@@ -311,7 +311,9 @@ class MainActivity : ComponentActivity() {
                                         recentSongs = recentSongs,
                                         onSongClick = { songId ->
                                             navController.navigate(Screen.Player.createRoute(songId))
-                                        }
+                                        },
+                                        selectedTab = selectedTab,
+                                        onTabChange = { newTab -> selectedTab = newTab }
                                     )
                                     1 -> LibraryScreen(
                                         songs = songs,
@@ -334,7 +336,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onCreatePlaylistAndAddSong = { name, songId ->
                                             playlistViewModel.createPlaylistAndAddSong(name, songId)
-                                        }
+                                        },
+                                        selectedTab = selectedTab,
+                                        onTabChange = { newTab -> selectedTab = newTab }
                                     )
                                     2 -> GigScreen(
                                         playlists = playlists,

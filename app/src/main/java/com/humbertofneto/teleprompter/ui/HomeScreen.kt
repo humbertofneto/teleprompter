@@ -21,21 +21,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Song
+import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 
 @Composable
 fun HomeScreen(
     onImportClick: () -> Unit,
     recentSongs: List<Song> = emptyList(),
-    onSongClick: (Int) -> Unit = {}
+    onSongClick: (Int) -> Unit = {},
+    selectedTab: Int = 0,
+    onTabChange: (Int) -> Unit = {}
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
+        // Landscape Tab Row
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
+        }
+
         // App Header - Responsive
-        val configuration = LocalConfiguration.current
-        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val headerPadding = if (isLandscape) 8.dp else 16.dp
         val headerFontSize = if (isLandscape) 20.sp else 28.sp
 
