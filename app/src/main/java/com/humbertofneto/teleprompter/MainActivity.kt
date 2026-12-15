@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import android.content.res.Configuration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -104,9 +103,6 @@ class MainActivity : ComponentActivity() {
 
                 // Hide bottom nav when in Player screen or in landscape orientation
                 val showBottomNav = currentRoute?.destination?.route?.startsWith("player/") != true
-
-                val configuration = LocalConfiguration.current
-                val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
                 Scaffold(
                     bottomBar = {

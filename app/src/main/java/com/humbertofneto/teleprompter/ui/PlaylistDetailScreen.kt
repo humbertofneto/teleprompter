@@ -150,8 +150,6 @@ fun PlaylistDetailScreen(
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val configuration = LocalConfiguration.current
-                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isSmallScreen = maxWidth < 400.dp
                 val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
 

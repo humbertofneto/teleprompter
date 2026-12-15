@@ -34,14 +34,14 @@ fun HomeScreen(
     selectedTab: Int = 0,
     onTabChange: (Int) -> Unit = {}
 ) {
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
+        val configuration = LocalConfiguration.current
+        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
         // App Header - Responsive
         val headerPadding = if (isLandscape) 8.dp else 16.dp
         val headerFontSize = if (isLandscape) 20.sp else 28.sp
