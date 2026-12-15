@@ -121,7 +121,7 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
                     currentChordBuilder = AnnotatedString.Builder()
                     currentLyricsBuilder = StringBuilder()
                     currentLength = 0
-                    hasAnyChords = false
+                    // hasAnyChords will be set to true when we add the chord below
                 }
 
                 // Add chord
@@ -376,7 +376,7 @@ fun PlayerScreen(
                     .fillMaxWidth()
             ) {
                 val density = LocalDensity.current
-                val availableWidthPx = with(density) { maxWidth.toPx() - (contentPadding * 2).toPx() }
+                val availableWidthPx = with(density) { this@BoxWithConstraints.maxWidth.toPx() - (contentPadding * 2).toPx() }
                 val charWidthPx = with(density) { (fontSize * 0.6f).sp.toPx() } // Monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
