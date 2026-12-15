@@ -408,4 +408,20 @@ fun CreatePlaylistDialog(
 
 // Keep old name for backward compatibility
 @Composable
-fun SetlistScreen() = GigScreen(emptyList(), {}, {}, {})
+fun SetlistScreen(
+    playlists: List<Playlist> = emptyList(),
+    onPlaylistClick: (Int) -> Unit = {},
+    onCreatePlaylist: (String) -> Unit = {},
+    onDeletePlaylist: (Playlist) -> Unit = {},
+    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) },
+    selectedTab: Int = 2,
+    onTabChange: (Int) -> Unit = {}
+) = GigScreen(
+    playlists = playlists,
+    onPlaylistClick = onPlaylistClick,
+    onCreatePlaylist = onCreatePlaylist,
+    onDeletePlaylist = onDeletePlaylist,
+    onGetPlaylistSongCount = onGetPlaylistSongCount,
+    selectedTab = selectedTab,
+    onTabChange = onTabChange
+)
