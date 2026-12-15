@@ -197,6 +197,7 @@ fun GigScreen(
                     }
                 }
             }
+        }  // End else
         }  // End weight(1f) Box
 
         // Landscape Tab Row - Bottom
