@@ -45,7 +45,7 @@ fun LandscapeTabRow(
             )
         }
 
-        // Library Tab
+        // Songs Tab
         Button(
             onClick = { onTabChange(1) },
             colors = ButtonDefaults.buttonColors(
@@ -58,7 +58,7 @@ fun LandscapeTabRow(
             contentPadding = PaddingValues(0.dp)
         ) {
             Text(
-                text = "Library",
+                text = "Songs",
                 fontSize = 11.sp,
                 fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal
             )
