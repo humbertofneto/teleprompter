@@ -211,6 +211,8 @@ fun PlayerScreen(
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
     val backButtonSize = if (isLandscape) 14.sp else 16.sp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
+    val cardInnerPadding = if (isLandscape) 12.dp else 16.dp
+    val sectionTitleSpacing = if (isLandscape) 8.dp else 12.dp
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -324,7 +326,7 @@ fun PlayerScreen(
                         )
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(cardInnerPadding)
                         ) {
                             // Section header
                             Text(
@@ -335,7 +337,7 @@ fun PlayerScreen(
                                 color = borderColor
                             )
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(sectionTitleSpacing))
 
                             // Section lines
                             section.lines.forEach { line ->
