@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
                 // Message notification state
+                @Suppress("SpellCheckingInspection")
                 val snackbarHostState = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
 
@@ -269,6 +270,7 @@ class MainActivity : ComponentActivity() {
                             }
                             val horizontalPadding = if (maxWidth < 400.dp) 16.dp else 24.dp
                             val verticalPadding = if (maxWidth < 400.dp) 10.dp else 14.dp
+                            @Suppress("SpellCheckingInspection")
                             val snackbarMaxWidth = maxWidth * 0.92f  // 92% of screen width (responsive)
 
                             SnackbarHost(hostState = snackbarHostState) { data ->
