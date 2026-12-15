@@ -254,6 +254,11 @@ fun LibraryScreen(
                 }
             )
         }
+
+        // Landscape Tab Row - Bottom
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
+        }
     }
 }
 
