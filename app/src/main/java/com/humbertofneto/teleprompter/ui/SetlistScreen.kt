@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,25 +47,30 @@ fun GigScreen(
         }
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF1E1E1E))
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "GigScroll",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF43A047)
-            )
+        // App Header - hidden in landscape
+        if (!isLandscape) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "GigScroll",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF43A047)
+                )
+            }
         }
 
         // Content
@@ -102,12 +109,12 @@ fun GigScreen(
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isSmallScreen = maxWidth < 400.dp
-                val padding = if (isSmallScreen) 12.dp else 16.dp
-                val titleSize = if (isSmallScreen) 18.sp else 20.sp
-                val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
+                val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
+                val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 18.sp else 20.sp
+                val subtitleSize = if (isLandscape) 12.sp else if (isSmallScreen) 12.sp else 14.sp
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Header with count
+                    // Header with count - inline in landscape
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -115,24 +122,20 @@ fun GigScreen(
                             .padding(padding)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = "My Gigs",
-                                    fontSize = titleSize,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "${playlists.size} playlists",
-                                    fontSize = subtitleSize,
-                                    color = Color(0xFF9E9E9E)
-                                )
-                            }
+                            Text(
+                                text = "My Gigs",
+                                fontSize = titleSize,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "- ${playlists.size} playlists",
+                                fontSize = subtitleSize,
+                                color = Color(0xFF9E9E9E)
+                            )
                         }
                     }
 

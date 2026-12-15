@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,13 +53,15 @@ fun HomeScreen(
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
         ) {
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val isSmallScreen = maxWidth < 400.dp
-            val padding = if (isSmallScreen) 16.dp else 24.dp
-            val titleSize = if (isSmallScreen) 20.sp else 24.sp
-            val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
-            val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
-            val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
-            val spacerHeight = if (isSmallScreen) 16.dp else 24.dp
+            val padding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
+            val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 20.sp else 24.sp
+            val subtitleSize = if (isLandscape) 12.sp else if (isSmallScreen) 12.sp else 14.sp
+            val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
+            val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
+            val spacerHeight = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
 
             Column(
                 modifier = Modifier
@@ -65,20 +69,24 @@ fun HomeScreen(
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Fixed header section
-                Text(
-                    text = "Welcome to GigScroll",
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Your music companion for live performances",
-                    fontSize = subtitleSize,
-                    color = Color(0xFF9E9E9E)
-                )
-                Spacer(modifier = Modifier.height(spacerHeight))
+                // Fixed header section - hidden in landscape
+                if (!isLandscape) {
+                    Text(
+                        text = "Welcome to GigScroll",
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Your music companion for live performances",
+                        fontSize = subtitleSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Spacer(modifier = Modifier.height(spacerHeight))
+                } else {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
                 Button(
                     onClick = onImportClick,
                     colors = ButtonDefaults.buttonColors(

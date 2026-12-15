@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,45 +52,61 @@ fun LibraryScreen(
         }
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val headerPadding = if (isLandscape) 8.dp else 16.dp
+    val titleSize = if (isLandscape) 16.sp else 20.sp
+    val countSize = if (isLandscape) 12.sp else 14.sp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF1E1E1E))
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "GigScroll",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF43A047)
-            )
+        // App Header - hidden in landscape
+        if (!isLandscape) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "GigScroll",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF43A047)
+                )
+            }
         }
 
-        // Library info bar
+        // Library info bar - compact in landscape
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .padding(
+                    start = headerPadding,
+                    end = headerPadding,
+                    top = if (isLandscape) 8.dp else 0.dp,
+                    bottom = headerPadding
+                )
         ) {
-            Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     text = "My Library",
-                    fontSize = 20.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${songs.size} songs",
-                    fontSize = 14.sp,
+                    text = "- ${songs.size} songs",
+                    fontSize = countSize,
                     color = Color(0xFF9E9E9E)
                 )
             }

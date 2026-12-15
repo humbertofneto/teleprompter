@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,38 +33,53 @@ fun PlaylistDetailScreen(
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val headerPadding = if (isLandscape) 8.dp else 16.dp
+    val backButtonSize = if (isLandscape) 14.sp else 16.sp
+    val titleSize = if (isLandscape) 18.sp else 24.sp
+    val countSize = if (isLandscape) 12.sp else 14.sp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // Header
+        // Header - compact in landscape
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
-                .padding(16.dp)
+                .padding(headerPadding)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)
             ) {
                 // Back button
-                TextButton(onClick = onBackClick) {
-                    Text("← Back", color = Color(0xFF43A047), fontSize = 16.sp)
+                TextButton(
+                    onClick = onBackClick,
+                    contentPadding = PaddingValues(horizontal = if (isLandscape) 8.dp else 12.dp)
+                ) {
+                    Text("← Back", color = Color(0xFF43A047), fontSize = backButtonSize)
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = playlistName,
-                        fontSize = 24.sp,
+                        fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${songs.size} songs",
-                        fontSize = 14.sp,
+                        text = "- ${songs.size} songs",
+                        fontSize = countSize,
                         color = Color(0xFF9E9E9E)
                     )
                 }
