@@ -126,10 +126,10 @@ fun LibraryScreen(
                     TextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = { Text("Search...", fontSize = 11.sp, color = Color(0xFF9E9E9E)) },
+                        placeholder = { Text("Search...", fontSize = 12.sp, color = Color(0xFF9E9E9E)) },
                         modifier = Modifier
                             .weight(0.6f)
-                            .height(38.dp),
+                            .height(42.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFF2E2E2E),
                             unfocusedContainerColor = Color(0xFF2E2E2E),
