@@ -62,36 +62,62 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
         when (part) {
             is LinePart.Text -> {
                 val text = part.text
-                // Split text by spaces to avoid breaking words, filter empty strings
-                val words = text.split(" ").filter { it.isNotEmpty() }
+                if (text.isEmpty()) continue
 
-                for ((index, word) in words.withIndex()) {
-                    val wordWithSpace = if (index < words.size - 1) "$word " else word
-                    val wordLength = wordWithSpace.length
+                // Simple approach: add entire text if it fits, otherwise break at spaces
+                val textLength = text.length
 
-                    // Check if adding this word would exceed limit
-                    // If word itself is longer than max, allow it (edge case: very long word)
-                    if (currentLength + wordLength > maxCharsPerLine && currentLength > 0 && wordLength <= maxCharsPerLine) {
-                        // Save current chunk
-                        chunks.add(
-                            VisualChunk(
-                                chordsText = currentChordBuilder.toAnnotatedString(),
-                                lyricsText = currentLyricsBuilder.toString(),
-                                hasChords = hasAnyChords
+                // If text fits entirely, add it
+                if (currentLength + textLength <= maxCharsPerLine) {
+                    currentChordBuilder.append(" ".repeat(textLength))
+                    currentLyricsBuilder.append(text)
+                    currentLength += textLength
+                } else {
+                    // Need to break - split at word boundaries
+                    var remainingText = text
+                    while (remainingText.isNotEmpty()) {
+                        // Find the last space before maxCharsPerLine
+                        val availableSpace = maxCharsPerLine - currentLength
+
+                        if (availableSpace <= 0 || remainingText.length <= availableSpace) {
+                            // Add all remaining text
+                            currentChordBuilder.append(" ".repeat(remainingText.length))
+                            currentLyricsBuilder.append(remainingText)
+                            currentLength += remainingText.length
+                            break
+                        }
+
+                        // Find last space within available space
+                        val breakPoint = remainingText.lastIndexOf(' ', availableSpace - 1)
+
+                        if (breakPoint > 0) {
+                            // Break at space (include the space with current chunk)
+                            val chunk = remainingText.substring(0, breakPoint + 1)
+                            currentChordBuilder.append(" ".repeat(chunk.length))
+                            currentLyricsBuilder.append(chunk)
+                            currentLength += chunk.length
+                            remainingText = remainingText.substring(breakPoint + 1)
+
+                            // Start new chunk
+                            chunks.add(
+                                VisualChunk(
+                                    chordsText = currentChordBuilder.toAnnotatedString(),
+                                    lyricsText = currentLyricsBuilder.toString(),
+                                    hasChords = hasAnyChords
+                                )
                             )
-                        )
-
-                        // Start new chunk
-                        currentChordBuilder = AnnotatedString.Builder()
-                        currentLyricsBuilder = StringBuilder()
-                        currentLength = 0
-                        hasAnyChords = false
+                            currentChordBuilder = AnnotatedString.Builder()
+                            currentLyricsBuilder = StringBuilder()
+                            currentLength = 0
+                            hasAnyChords = false
+                        } else {
+                            // No space found, force break (shouldn't happen with normal text)
+                            currentChordBuilder.append(" ".repeat(remainingText.length))
+                            currentLyricsBuilder.append(remainingText)
+                            currentLength += remainingText.length
+                            break
+                        }
                     }
-
-                    // Add word to current chunk
-                    currentChordBuilder.append(" ".repeat(wordLength))
-                    currentLyricsBuilder.append(wordWithSpace)
-                    currentLength += wordLength
                 }
             }
             is LinePart.ChordedText -> {
