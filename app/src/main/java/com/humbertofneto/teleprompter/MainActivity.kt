@@ -353,7 +353,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onGetPlaylistSongCount = { playlistId ->
                                             playlistViewModel.getPlaylistSongsFlow(playlistId).map { it.size }
-                                        }
+                                        },
+                                        selectedTab = selectedTab,
+                                        onTabChange = { newTab -> selectedTab = newTab }
                                     )
                                     3 -> ConfigScreen()
                                 }

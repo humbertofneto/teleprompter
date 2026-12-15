@@ -61,11 +61,6 @@ fun GigScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // Landscape Tab Row
-        if (isLandscape) {
-            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
-        }
-
         // App Header - smaller in landscape
         Box(
             modifier = Modifier
@@ -254,6 +249,11 @@ fun GigScreen(
                 }
             }
         )
+
+        // Landscape Tab Row - Bottom
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
+        }
     }
 }
 

@@ -39,11 +39,6 @@ fun HomeScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // Landscape Tab Row
-        if (isLandscape) {
-            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
-        }
-
         // App Header - Responsive
         val headerPadding = if (isLandscape) 8.dp else 16.dp
         val headerFontSize = if (isLandscape) 20.sp else 28.sp
@@ -65,7 +60,7 @@ fun HomeScreen(
 
         // Content - Responsive
         BoxWithConstraints(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -150,6 +145,11 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // Landscape Tab Row - Bottom
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
         }
     }
 }
