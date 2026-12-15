@@ -49,9 +49,11 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
 
     private fun loadPlaylists() {
         viewModelScope.launch {
-            repository.allPlaylists.collect { playlistList ->
-                _playlists.value = playlistList
-            }
+            repository.allPlaylists
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+                .collect { playlistList ->
+                    _playlists.value = playlistList
+                }
         }
     }
 
@@ -60,9 +62,11 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
         loadSongsJob?.cancel()
         loadSongsJob = viewModelScope.launch {
             try {
-                repository.getPlaylistSongs(playlistId).collect { songs ->
-                    _currentPlaylistSongs.value = songs
-                }
+                repository.getPlaylistSongs(playlistId)
+                    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+                    .collect { songs ->
+                        _currentPlaylistSongs.value = songs
+                    }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
