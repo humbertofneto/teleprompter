@@ -151,7 +151,9 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                             // Playlist was completely emptied during playback - stop playback
                             stopPlaylistPlayback()
                         } else {
-                            val currentSongId = _playingSongs.value.getOrNull(_currentSongIndex.value)?.id
+                            // Cache values to avoid repeated .value calls
+                            val currentIndex = _currentSongIndex.value
+                            val currentSongId = _playingSongs.value.getOrNull(currentIndex)?.id
 
                             // Update the songs list
                             _playingSongs.value = updatedSongs
@@ -164,7 +166,7 @@ class PlaylistViewModel(application: Application) : AndroidViewModel(application
                                 } else {
                                     // Current song was removed from playlist during playback
                                     // Move to previous song or first song if was first
-                                    _currentSongIndex.value = (_currentSongIndex.value - 1).coerceAtLeast(0)
+                                    _currentSongIndex.value = (currentIndex - 1).coerceAtLeast(0)
                                 }
                             }
                         }
