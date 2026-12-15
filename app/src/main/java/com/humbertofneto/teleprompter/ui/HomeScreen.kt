@@ -33,17 +33,22 @@ fun HomeScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header
+        // App Header - Responsive
+        val configuration = LocalConfiguration.current
+        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val headerPadding = if (isLandscape) 8.dp else 16.dp
+        val headerFontSize = if (isLandscape) 20.sp else 28.sp
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
-                .padding(16.dp),
+                .padding(headerPadding),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "GigScroll",
-                fontSize = 28.sp,
+                fontSize = headerFontSize,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF43A047)
             )
