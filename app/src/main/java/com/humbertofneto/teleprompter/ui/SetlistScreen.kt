@@ -16,6 +16,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Playlist
 import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 import kotlinx.coroutines.launch
@@ -77,22 +80,23 @@ fun GigScreen(
             )
         }
 
-        // Content
-        if (playlists.isEmpty()) {
-            // Empty state - responsive
-            val emptyPadding = if (isLandscape) 16.dp else 32.dp
-            val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
-            val emptyTextSize = if (isLandscape) 12.sp else 14.sp
-            val emptySpacerSmall = if (isLandscape) 4.dp else 8.dp
-            val emptySpacerLarge = if (isLandscape) 12.dp else 24.dp
-            val buttonTextSize = if (isLandscape) 12.sp else 14.sp
+        // Content - takes remaining space
+        Box(modifier = Modifier.weight(1f)) {
+            if (playlists.isEmpty()) {
+                // Empty state - responsive
+                val emptyPadding = if (isLandscape) 16.dp else 32.dp
+                val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+                val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+                val emptySpacerSmall = if (isLandscape) 4.dp else 8.dp
+                val emptySpacerLarge = if (isLandscape) 12.dp else 24.dp
+                val buttonTextSize = if (isLandscape) 12.sp else 14.sp
 
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(emptyPadding),
-                contentAlignment = Alignment.Center
-            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(emptyPadding),
+                    contentAlignment = Alignment.Center
+                ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "No Playlists Yet",
@@ -193,7 +197,7 @@ fun GigScreen(
                     }
                 }
             }
-        }
+        }  // End weight(1f) Box
 
         // Landscape Tab Row - Bottom
         if (isLandscape) {
@@ -289,12 +293,19 @@ fun PlaylistItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isLandscape) {
-                // LANDSCAPE: Single line - "Name - Tap to view songs"
+                // LANDSCAPE: Single line - "Name - Tap to view songs" (gray subtitle)
                 Text(
-                    text = "${playlist.name} - Tap to view songs",
+                    text = buildAnnotatedString {
+                        // Playlist name in bold white
+                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = Color.White)) {
+                            append(playlist.name)
+                        }
+                        // Separator and subtitle in gray
+                        withStyle(style = SpanStyle(fontWeight = FontWeight.Normal, color = Color(0xFF9E9E9E))) {
+                            append(" - Tap to view songs")
+                        }
+                    },
                     fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )

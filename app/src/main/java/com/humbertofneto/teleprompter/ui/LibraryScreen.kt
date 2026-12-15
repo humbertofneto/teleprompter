@@ -116,7 +116,7 @@ fun LibraryScreen(
                             color = Color.White
                         )
                         Text(
-                            text = "- ${songs.size}",
+                            text = "- ${songs.size} songs",
                             fontSize = countSize,
                             color = Color(0xFF9E9E9E)
                         )
@@ -126,10 +126,10 @@ fun LibraryScreen(
                     TextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = { Text("Search songs...", fontSize = 12.sp, color = Color(0xFF9E9E9E)) },
+                        placeholder = { Text("Search...", fontSize = 12.sp, color = Color(0xFF9E9E9E)) },
                         modifier = Modifier
                             .weight(0.6f)
-                            .height(42.dp),
+                            .height(44.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFF2E2E2E),
                             unfocusedContainerColor = Color(0xFF2E2E2E),
@@ -142,7 +142,8 @@ fun LibraryScreen(
                         ),
                         shape = RoundedCornerShape(8.dp),
                         singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp)
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
             }
