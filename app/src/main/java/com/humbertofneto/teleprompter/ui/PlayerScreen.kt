@@ -521,6 +521,7 @@ fun PlayerScreen(
                     }
                 }
             }
+            }  // End BoxWithConstraints
         } else {
             // Loading state - responsive
             val loadingTextSize = if (isLandscape) 14.sp else 16.sp
