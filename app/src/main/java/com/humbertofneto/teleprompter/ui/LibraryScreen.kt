@@ -261,6 +261,15 @@ fun SongItem(
     onLongClick: () -> Unit = {},
     onDeleteClick: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val cardPadding = if (isLandscape) 12.dp else 16.dp
+    val titleSize = if (isLandscape) 14.sp else 18.sp
+    val artistSize = if (isLandscape) 12.sp else 14.sp
+    val keySize = if (isLandscape) 10.sp else 12.sp
+    val deleteIconSize = if (isLandscape) 28.dp else 32.dp
+    val deleteTextSize = if (isLandscape) 14.sp else 18.sp
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -275,7 +284,7 @@ fun SongItem(
                     onClick = onClick,
                     onLongClick = onLongClick
                 )
-                .padding(16.dp),
+                .padding(cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -284,7 +293,7 @@ fun SongItem(
             ) {
                 Text(
                     text = song.title,
-                    fontSize = 18.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -292,7 +301,7 @@ fun SongItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = song.artist,
-                        fontSize = 14.sp,
+                        fontSize = artistSize,
                         color = Color(0xFF9E9E9E)
                     )
                 }
@@ -300,7 +309,7 @@ fun SongItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Key: ${song.key}",
-                        fontSize = 12.sp,
+                        fontSize = keySize,
                         color = Color(0xFF43A047)
                     )
                 }
@@ -309,11 +318,11 @@ fun SongItem(
             // Delete button
             IconButton(
                 onClick = onDeleteClick,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(deleteIconSize)
             ) {
                 Text(
                     text = "✕",
-                    fontSize = 18.sp,
+                    fontSize = deleteTextSize,
                     color = Color(0xFFE57373)
                 )
             }

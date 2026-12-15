@@ -503,7 +503,7 @@ fun PlayerScreen(
                         ) {
                             Text(
                                 text = "⏮",
-                                fontSize = 16.sp,
+                                fontSize = if (isLandscape) 13.sp else 16.sp,
                                 color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
                             )
                         }
@@ -528,7 +528,7 @@ fun PlayerScreen(
                         ) {
                             Text(
                                 text = "⏭",
-                                fontSize = 16.sp,
+                                fontSize = if (isLandscape) 13.sp else 16.sp,
                                 color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
                             )
                         }
