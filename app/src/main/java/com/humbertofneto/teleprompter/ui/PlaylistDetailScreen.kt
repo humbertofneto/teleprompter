@@ -87,34 +87,41 @@ fun PlaylistDetailScreen(
         }
 
         if (songs.isEmpty()) {
-            // Empty state
+            // Empty state - responsive
+            val emptyPadding = if (isLandscape) 16.dp else 32.dp
+            val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+            val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+            val emptySpacerSmall = if (isLandscape) 4.dp else 8.dp
+            val emptySpacerLarge = if (isLandscape) 12.dp else 24.dp
+            val buttonTextSize = if (isLandscape) 12.sp else 14.sp
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(32.dp),
+                    .padding(emptyPadding),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "No Songs Yet",
-                        fontSize = 20.sp,
+                        fontSize = emptyTitleSize,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerSmall))
                     Text(
                         text = "Add songs to this playlist",
-                        fontSize = 14.sp,
+                        fontSize = emptyTextSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerLarge))
                     Button(
                         onClick = { showAddDialog = true },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF43A047)
                         )
                     ) {
-                        Text("+ Add Songs")
+                        Text("+ Add Songs", fontSize = buttonTextSize)
                     }
                 }
             }

@@ -435,7 +435,9 @@ fun PlayerScreen(
                 }
             }
         } else {
-            // Loading state
+            // Loading state - responsive
+            val loadingTextSize = if (isLandscape) 14.sp else 16.sp
+
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -444,7 +446,7 @@ fun PlayerScreen(
             ) {
                 Text(
                     text = if (isLoading) "Loading..." else "No song loaded",
-                    fontSize = 16.sp,
+                    fontSize = loadingTextSize,
                     color = Color.White
                 )
             }

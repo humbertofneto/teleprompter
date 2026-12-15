@@ -138,11 +138,16 @@ fun LibraryScreen(
 
         // Songs list
         if (songs.isEmpty()) {
-            // Empty state
+            // Empty state - responsive
+            val emptyPadding = if (isLandscape) 16.dp else 32.dp
+            val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+            val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+            val emptySpacerHeight = if (isLandscape) 4.dp else 8.dp
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(32.dp),
+                    .padding(emptyPadding),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -150,13 +155,13 @@ fun LibraryScreen(
                 ) {
                     Text(
                         text = "No songs yet",
-                        fontSize = 20.sp,
+                        fontSize = emptyTitleSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerHeight))
                     Text(
                         text = "Go to Home to import songs",
-                        fontSize = 14.sp,
+                        fontSize = emptyTextSize,
                         color = Color(0xFF616161)
                     )
                 }
