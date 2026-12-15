@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
@@ -107,11 +109,14 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .background(Color(0xFF1E1E1E))
                             ) {
-                                // Adapt to screen size
+                                val configuration = LocalConfiguration.current
+                                val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+                                // Adapt to screen size and orientation
                                 val isSmallScreen = maxWidth < 400.dp
-                                val iconSize = if (isSmallScreen) 20.dp else 24.dp
-                                val labelFontSize = if (isSmallScreen) 10.sp else 12.sp
-                                val itemHeight = if (isSmallScreen) 64.dp else 80.dp
+                                val iconSize = if (isLandscape) 18.dp else if (isSmallScreen) 20.dp else 24.dp
+                                val labelFontSize = if (isLandscape) 9.sp else if (isSmallScreen) 10.sp else 12.sp
+                                val itemHeight = if (isLandscape) 48.dp else if (isSmallScreen) 64.dp else 80.dp
 
                                 Row(
                                     modifier = Modifier

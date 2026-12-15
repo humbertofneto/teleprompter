@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -203,6 +205,13 @@ fun PlayerScreen(
         }
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val topBarPadding = if (isLandscape) 4.dp else 8.dp
+    val backButtonSize = if (isLandscape) 14.sp else 16.sp
+    val contentPadding = if (isLandscape) 12.dp else 16.dp
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -217,10 +226,10 @@ fun PlayerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E1E1E))
-                    .padding(8.dp)
+                    .padding(topBarPadding)
             ) {
                 TextButton(onClick = onBackClick) {
-                    Text("← Back to Library", color = Color(0xFF43A047), fontSize = 16.sp)
+                    Text("← Back to Library", color = Color(0xFF43A047), fontSize = backButtonSize)
                 }
             }
         }
@@ -232,7 +241,7 @@ fun PlayerScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(16.dp)
+                    .padding(contentPadding)
             ) {
                 // Title
                 Text(
