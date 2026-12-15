@@ -111,11 +111,13 @@ fun LibraryScreen(
             }
         }
 
-        // Search bar
+        // Search bar - responsive
+        val searchPadding = if (isLandscape) 8.dp else 16.dp
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(searchPadding)
         ) {
             TextField(
                 value = searchQuery,

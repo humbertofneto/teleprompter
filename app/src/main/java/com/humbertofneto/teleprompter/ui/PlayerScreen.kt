@@ -705,24 +705,31 @@ fun PlayerScreen(
                             Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
+                        val menuWidth = if (isLandscape) 240.dp else 280.dp
+                        val menuPadding = if (isLandscape) 12.dp else 16.dp
+                        val menuLabelSize = if (isLandscape) 11.sp else 12.sp
+                        val menuButtonTextSize = if (isLandscape) 13.sp else 14.sp
+                        val menuValueSize = if (isLandscape) 14.sp else 16.sp
+                        val menuSpacerHeight = if (isLandscape) 6.dp else 8.dp
+
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier
-                                .width(280.dp)
+                                .width(menuWidth)
                                 .background(Color(0xFF2E2E2E))
                         ) {
                 // Transpose controls
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(menuPadding)
                 ) {
                     Text(
                         "Transpose",
-                        fontSize = 12.sp,
+                        fontSize = menuLabelSize,
                         color = Color(0xFF9E9E9E),
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(menuSpacerHeight))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -738,11 +745,11 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("♭", fontSize = 14.sp, color = Color.White)
+                            Text("♭", fontSize = menuButtonTextSize, color = Color.White)
                         }
                         Text(
                             text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = 16.sp,
+                            fontSize = menuValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp)
@@ -757,22 +764,22 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("♯", fontSize = 14.sp, color = Color.White)
+                            Text("♯", fontSize = menuButtonTextSize, color = Color.White)
                         }
                     }
                 }
 
                 // Font Size controls
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(menuPadding)
                 ) {
                     Text(
                         "Font Size",
-                        fontSize = 12.sp,
+                        fontSize = menuLabelSize,
                         color = Color(0xFF9E9E9E),
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(menuSpacerHeight))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -790,11 +797,11 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("A−", fontSize = 14.sp, color = Color.White)
+                            Text("A−", fontSize = menuButtonTextSize, color = Color.White)
                         }
                         Text(
                             text = "${fontSize}sp",
-                            fontSize = 16.sp,
+                            fontSize = menuValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp)
@@ -811,7 +818,7 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("A+", fontSize = 14.sp, color = Color.White)
+                            Text("A+", fontSize = menuButtonTextSize, color = Color.White)
                         }
                     }
                 }
@@ -822,6 +829,11 @@ fun PlayerScreen(
                 }
             }
 
+        val overlayPadding = if (isLandscape) 16.dp else 32.dp
+        val overlayTextSize = if (isLandscape) 18.sp else 24.sp
+        val overlayPaddingHorizontal = if (isLandscape) 24.dp else 32.dp
+        val overlayPaddingVertical = if (isLandscape) 12.dp else 16.dp
+
         // Speed indicator overlay
         AnimatedVisibility(
             visible = showSpeedIndicator,
@@ -829,7 +841,7 @@ fun PlayerScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(32.dp)
+                .padding(overlayPadding)
         ) {
             Box(
                 modifier = Modifier
@@ -837,11 +849,11 @@ fun PlayerScreen(
                         color = Color(0x66388E3C),  // Transparent green (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
                     text = String.format(java.util.Locale.US, "Speed: %.1fx", scrollSpeed),
-                    fontSize = 24.sp,
+                    fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -855,7 +867,7 @@ fun PlayerScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(32.dp)
+                .padding(overlayPadding)
         ) {
             Box(
                 modifier = Modifier
@@ -863,11 +875,11 @@ fun PlayerScreen(
                         color = Color(0x661976D2),  // Transparent blue (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
                     text = "Font: ${fontSize}sp",
-                    fontSize = 24.sp,
+                    fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -881,7 +893,7 @@ fun PlayerScreen(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(32.dp)
+                .padding(overlayPadding)
         ) {
             Box(
                 modifier = Modifier
@@ -889,11 +901,11 @@ fun PlayerScreen(
                         color = Color(0x661976D2),  // Transparent blue (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
                     text = "Transpose: ${if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones"}",
-                    fontSize = 24.sp,
+                    fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
