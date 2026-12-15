@@ -113,11 +113,11 @@ class MainActivity : ComponentActivity() {
                                     .background(Color(0xFF1E1E1E))
                             ) {
 
-                                // Adapt to screen size and orientation
+                                // Adapt to screen size (landscape is always false here due to line 108)
                                 val isSmallScreen = maxWidth < 400.dp
-                                val iconSize = if (isLandscape) 18.dp else if (isSmallScreen) 20.dp else 24.dp
-                                val labelFontSize = if (isLandscape) 9.sp else if (isSmallScreen) 10.sp else 12.sp
-                                val itemHeight = if (isLandscape) 48.dp else if (isSmallScreen) 64.dp else 80.dp
+                                val iconSize = if (isSmallScreen) 20.dp else 24.dp
+                                val labelFontSize = if (isSmallScreen) 10.sp else 12.sp
+                                val itemHeight = if (isSmallScreen) 64.dp else 80.dp
 
                                 Row(
                                     modifier = Modifier

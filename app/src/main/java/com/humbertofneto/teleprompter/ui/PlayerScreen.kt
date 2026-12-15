@@ -79,8 +79,24 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
                         // Find the last space before maxCharsPerLine
                         val availableSpace = maxCharsPerLine - currentLength
 
-                        if (availableSpace <= 0 || remainingText.length <= availableSpace) {
-                            // Add all remaining text
+                        // If no space available, start new chunk first
+                        if (availableSpace <= 0) {
+                            chunks.add(
+                                VisualChunk(
+                                    chordsText = currentChordBuilder.toAnnotatedString(),
+                                    lyricsText = currentLyricsBuilder.toString(),
+                                    hasChords = hasAnyChords
+                                )
+                            )
+                            currentChordBuilder = AnnotatedString.Builder()
+                            currentLyricsBuilder = StringBuilder()
+                            currentLength = 0
+                            hasAnyChords = false
+                            continue  // Recalculate with new empty chunk
+                        }
+
+                        // If remaining text fits in available space, add it all
+                        if (remainingText.length <= availableSpace) {
                             currentChordBuilder.append(" ".repeat(remainingText.length))
                             currentLyricsBuilder.append(remainingText)
                             currentLength += remainingText.length
