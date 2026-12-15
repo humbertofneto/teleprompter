@@ -127,11 +127,48 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
                             currentLength = 0
                             hasAnyChords = false
                         } else {
-                            // No space found, force break (shouldn't happen with normal text)
-                            currentChordBuilder.append(" ".repeat(remainingText.length))
-                            currentLyricsBuilder.append(remainingText)
-                            currentLength += remainingText.length
-                            break
+                            // No space found within available space
+                            // If current chunk is not empty, close it and start fresh
+                            if (currentLength > 0) {
+                                chunks.add(
+                                    VisualChunk(
+                                        chordsText = currentChordBuilder.toAnnotatedString(),
+                                        lyricsText = currentLyricsBuilder.toString(),
+                                        hasChords = hasAnyChords
+                                    )
+                                )
+                                currentChordBuilder = AnnotatedString.Builder()
+                                currentLyricsBuilder = StringBuilder()
+                                currentLength = 0
+                                hasAnyChords = false
+                                // Don't break - continue loop to process remainingText with new chunk
+                            } else {
+                                // Current chunk is empty, force add what we can
+                                // This handles very long words that exceed maxCharsPerLine
+                                val maxFit = minOf(remainingText.length, maxCharsPerLine)
+                                val chunk = remainingText.substring(0, maxFit)
+                                currentChordBuilder.append(" ".repeat(chunk.length))
+                                currentLyricsBuilder.append(chunk)
+                                currentLength += chunk.length
+
+                                if (remainingText.length > maxFit) {
+                                    remainingText = remainingText.substring(maxFit)
+                                    // Close chunk and continue
+                                    chunks.add(
+                                        VisualChunk(
+                                            chordsText = currentChordBuilder.toAnnotatedString(),
+                                            lyricsText = currentLyricsBuilder.toString(),
+                                            hasChords = hasAnyChords
+                                        )
+                                    )
+                                    currentChordBuilder = AnnotatedString.Builder()
+                                    currentLyricsBuilder = StringBuilder()
+                                    currentLength = 0
+                                    hasAnyChords = false
+                                } else {
+                                    break
+                                }
+                            }
                         }
                     }
                 }
