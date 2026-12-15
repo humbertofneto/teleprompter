@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.buildAnnotatedString
@@ -141,8 +142,7 @@ fun LibraryScreen(
                         ),
                         shape = RoundedCornerShape(8.dp),
                         singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        textStyle = TextStyle(fontSize = 13.sp)
                     )
                 }
             }
@@ -444,6 +444,7 @@ fun AddToPlaylistDialog(
     var showCreateField by remember { mutableStateOf(playlists.isEmpty()) }
     var selectedPlaylistIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
+    @Suppress("UnusedBoxWithConstraintsScope")
     BoxWithConstraints {
         val isSmallScreen = maxWidth < 360.dp
         val titleSize = if (isSmallScreen) 16.sp else 18.sp
@@ -485,7 +486,7 @@ fun AddToPlaylistDialog(
                                 focusedIndicatorColor = Color(0xFF43A047),
                                 unfocusedIndicatorColor = Color(0xFF616161)
                             ),
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                            textStyle = TextStyle(fontSize = textSize)
                         )
                     } else {
                         // Has playlists - show list
@@ -556,7 +557,7 @@ fun AddToPlaylistDialog(
                                     focusedIndicatorColor = Color(0xFF43A047),
                                     unfocusedIndicatorColor = Color(0xFF616161)
                                 ),
-                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                                textStyle = TextStyle(fontSize = textSize)
                             )
                         } else {
                             TextButton(
