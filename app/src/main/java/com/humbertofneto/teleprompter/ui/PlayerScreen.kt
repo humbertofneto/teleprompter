@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -441,8 +442,26 @@ fun PlayerScreen(
                     .background(Color(0xFF1E1E1E))
                     .padding(topBarPadding)
             ) {
-                TextButton(onClick = onBackClick) {
-                    Text("← Back to Library", color = Color(0xFF43A047), fontSize = backButtonSize)
+                // Green circle with arrow icon
+                val backCircleSize = if (isLandscape) 32.dp else 40.dp
+                val backIconSize = if (isLandscape) 18.dp else 22.dp
+
+                Box(
+                    modifier = Modifier
+                        .size(backCircleSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFF43A047))
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { onBackClick() })
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back to Library",
+                        tint = Color.White,
+                        modifier = Modifier.size(backIconSize)
+                    )
                 }
             }
         }

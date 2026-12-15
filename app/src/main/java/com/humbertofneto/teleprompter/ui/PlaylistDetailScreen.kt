@@ -3,15 +3,21 @@ package com.humbertofneto.teleprompter.ui
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,12 +66,26 @@ fun PlaylistDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)
             ) {
-                // Back button
-                TextButton(
-                    onClick = onBackClick,
-                    contentPadding = PaddingValues(horizontal = if (isLandscape) 8.dp else 12.dp)
+                // Back button - Green circle with arrow icon
+                val backButtonSize = if (isLandscape) 32.dp else 40.dp
+                val iconSize = if (isLandscape) 18.dp else 22.dp
+
+                Box(
+                    modifier = Modifier
+                        .size(backButtonSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFF43A047))
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { onBackClick() })
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("← Back", color = Color(0xFF43A047), fontSize = backButtonSize)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.size(iconSize)
+                    )
                 }
 
                 Row(
@@ -182,37 +202,74 @@ fun PlaylistDetailScreen(
                         val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
                         val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
 
-                        Column(
-                            modifier = Modifier.padding(
-                                start = padding,
-                                end = padding,
-                                top = padding,
-                                bottom = bottomPadding
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { showAddDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(buttonHeight),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color(0xFF43A047)
-                                )
+                        // In landscape: buttons side by side; in portrait: stacked
+                        if (isLandscape) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    start = padding,
+                                    end = padding,
+                                    top = padding,
+                                    bottom = bottomPadding
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("+ Add Songs", fontSize = buttonFontSize)
-                            }
+                                OutlinedButton(
+                                    onClick = { showAddDialog = true },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("+ Add Songs", fontSize = buttonFontSize)
+                                }
 
-                            Button(
-                                onClick = onPlayAll,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(buttonHeight),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF43A047)
-                                )
+                                Button(
+                                    onClick = onPlayAll,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("▶ Play All", fontSize = buttonFontSize)
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.padding(
+                                    start = padding,
+                                    end = padding,
+                                    top = padding,
+                                    bottom = bottomPadding
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("▶ Play All", fontSize = buttonFontSize)
+                                OutlinedButton(
+                                    onClick = { showAddDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("+ Add Songs", fontSize = buttonFontSize)
+                                }
+
+                                Button(
+                                    onClick = onPlayAll,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("▶ Play All", fontSize = buttonFontSize)
+                                }
                             }
                         }
                     }
