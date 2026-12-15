@@ -49,9 +49,12 @@ class MainActivity : ComponentActivity() {
 
         // Show single consolidated message after all imports
         val message = when {
-            successCount > 0 && failCount == 0 -> "$successCount song(s) imported successfully"
-            successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
-            else -> "Import failed for all files"
+            successCount > 0 && failCount == 0 -> {
+                val songWord = if (successCount == 1) "song" else "songs"
+                "$successCount $songWord imported"
+            }
+            successCount > 0 && failCount > 0 -> "$successCount ok, $failCount failed"
+            else -> "Import failed"
         }
         // Trigger message callback
         onImportMessage?.invoke(message)
@@ -250,18 +253,22 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
+                            // Responsive font sizes - smaller screens get smaller text
                             val messageSize = when {
-                                maxWidth < 360.dp -> 16.sp
-                                maxWidth < 600.dp -> 20.sp
-                                else -> 24.sp
+                                maxWidth < 360.dp -> 14.sp  // Very small screens
+                                maxWidth < 400.dp -> 16.sp  // Small screens
+                                maxWidth < 600.dp -> 18.sp  // Medium screens
+                                else -> 20.sp               // Large screens
                             }
-                            val horizontalPadding = if (maxWidth < 360.dp) 24.dp else 32.dp
-                            val verticalPadding = if (maxWidth < 360.dp) 12.dp else 16.dp
+                            val horizontalPadding = if (maxWidth < 400.dp) 16.dp else 24.dp
+                            val verticalPadding = if (maxWidth < 400.dp) 10.dp else 14.dp
+                            val snackbarMaxWidth = maxWidth * 0.92f  // 92% of screen width (responsive)
 
                             SnackbarHost(hostState = snackbarHostState) { data ->
-                                // Custom Snackbar with same style as PlayerScreen indicators
+                                // Custom Snackbar with responsive width
                                 Box(
                                     modifier = Modifier
+                                        .widthIn(max = snackbarMaxWidth)
                                         .background(
                                             color = Color(0x6643A047),  // Transparent green (40% opacity)
                                             shape = RoundedCornerShape(16.dp)
@@ -272,7 +279,8 @@ class MainActivity : ComponentActivity() {
                                         text = data.visuals.message,
                                         fontSize = messageSize,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = Color.White,
+                                        maxLines = 1  // Force single line
                                     )
                                 }
                             }
