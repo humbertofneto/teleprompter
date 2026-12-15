@@ -6,9 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,7 +16,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Playlist
+import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -28,7 +29,9 @@ fun GigScreen(
     onPlaylistClick: (Int) -> Unit,
     onCreatePlaylist: (String) -> Unit,
     onDeletePlaylist: (Playlist) -> Unit,
-    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) }
+    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) },
+    selectedTab: Int = 2,
+    onTabChange: (Int) -> Unit = {}
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
@@ -53,59 +56,68 @@ fun GigScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
+    val appHeaderSize = if (isLandscape) 20.sp else 28.sp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header - Hide in landscape
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "GigScroll",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047)
-                )
-            }
+        // App Header - smaller in landscape
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF1E1E1E))
+                .padding(appHeaderPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "GigScroll",
+                fontSize = appHeaderSize,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF43A047)
+            )
         }
 
-        // Content
-        if (playlists.isEmpty()) {
-            // Empty state
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
-            ) {
+        // Content - takes remaining space
+        Box(modifier = Modifier.weight(1f)) {
+            if (playlists.isEmpty()) {
+                // Empty state - responsive
+                val emptyPadding = if (isLandscape) 16.dp else 32.dp
+                val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+                val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+                val emptySpacerSmall = if (isLandscape) 4.dp else 8.dp
+                val emptySpacerLarge = if (isLandscape) 12.dp else 24.dp
+                val buttonTextSize = if (isLandscape) 12.sp else 14.sp
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(emptyPadding),
+                    contentAlignment = Alignment.Center
+                ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "No Playlists Yet",
-                        fontSize = 20.sp,
+                        fontSize = emptyTitleSize,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerSmall))
                     Text(
                         text = "Create your first gig playlist",
-                        fontSize = 14.sp,
+                        fontSize = emptyTextSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerLarge))
                     Button(
                         onClick = { showCreateDialog = true },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF43A047)
                         )
                     ) {
-                        Text("+ Create Playlist")
+                        Text("+ Create Playlist", fontSize = buttonTextSize)
                     }
                 }
             }
@@ -113,11 +125,11 @@ fun GigScreen(
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isSmallScreen = maxWidth < 400.dp
                 val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
-                val titleSize = if (isLandscape) 14.sp else if (isSmallScreen) 18.sp else 20.sp
-                val subtitleSize = if (isLandscape) 10.sp else if (isSmallScreen) 12.sp else 14.sp
+                val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 18.sp else 20.sp
+                val subtitleSize = if (isLandscape) 12.sp else if (isSmallScreen) 12.sp else 14.sp
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Header with count - Compact in landscape
+                    // Header with count - inline in landscape
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -125,61 +137,37 @@ fun GigScreen(
                             .padding(padding)
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column {
-                                if (!isLandscape) {
-                                    Text(
-                                        text = "My Gigs",
-                                        fontSize = titleSize,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                }
-                                Text(
-                                    text = "${playlists.size} playlists",
-                                    fontSize = subtitleSize,
-                                    color = Color(0xFF9E9E9E)
-                                )
-                            }
+                            Text(
+                                text = "My Gigs",
+                                fontSize = titleSize,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = "- ${playlists.size} playlists",
+                                fontSize = subtitleSize,
+                                color = Color(0xFF9E9E9E)
+                            )
                         }
                     }
 
-                    // Playlist list - Grid in landscape, List in portrait
-                    if (isLandscape) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(padding),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            items(playlists) { playlist ->
-                                PlaylistItem(
-                                    playlist = playlist,
-                                    onClick = { onPlaylistClick(playlist.id) },
-                                    onDelete = { handleDeletePlaylist(playlist) },
-                                    isCompact = true
-                                )
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(padding)
-                        ) {
-                            items(playlists) { playlist ->
-                                PlaylistItem(
-                                    playlist = playlist,
-                                    onClick = { onPlaylistClick(playlist.id) },
-                                    onDelete = { handleDeletePlaylist(playlist) },
-                                    isCompact = isSmallScreen
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
+                    // Playlist list
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(padding)
+                    ) {
+                        items(playlists) { playlist ->
+                            PlaylistItem(
+                                playlist = playlist,
+                                onClick = { onPlaylistClick(playlist.id) },
+                                onDelete = { handleDeletePlaylist(playlist) },
+                                isSmallScreen = isSmallScreen,
+                                isLandscape = isLandscape
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
 
@@ -209,6 +197,12 @@ fun GigScreen(
                     }
                 }
             }
+        }  // End else
+        }  // End weight(1f) Box
+
+        // Landscape Tab Row - Bottom
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
         }
     }
 
@@ -274,13 +268,14 @@ fun PlaylistItem(
     playlist: Playlist,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    isCompact: Boolean = false
+    isSmallScreen: Boolean = false,
+    isLandscape: Boolean = false
 ) {
-    val cardPadding = if (isCompact) 8.dp else 16.dp
-    val titleSize = if (isCompact) 12.sp else 18.sp
-    val subtitleSize = if (isCompact) 10.sp else 12.sp
-    val iconSize = if (isCompact) 24.dp else 32.dp
-    val iconFontSize = if (isCompact) 14.sp else 18.sp
+    val cardPadding = if (isSmallScreen || isLandscape) 10.dp else 16.dp
+    val titleSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
+    val subtitleSize = if (isSmallScreen || isLandscape) 11.sp else 12.sp
+    val iconSize = if (isSmallScreen || isLandscape) 28.dp else 32.dp
+    val iconFontSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
 
     Card(
         modifier = Modifier
@@ -298,19 +293,39 @@ fun PlaylistItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line - "Name - Tap to view songs" (gray subtitle)
                 Text(
-                    text = playlist.name,
+                    text = buildAnnotatedString {
+                        // Playlist name in bold white
+                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = Color.White)) {
+                            append(playlist.name)
+                        }
+                        // Separator and subtitle in gray
+                        withStyle(style = SpanStyle(fontWeight = FontWeight.Normal, color = Color(0xFF9E9E9E))) {
+                            append(" - Tap to view songs")
+                        }
+                    },
                     fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Tap to view songs",
-                    fontSize = subtitleSize,
-                    color = Color(0xFF9E9E9E)
-                )
+            } else {
+                // PORTRAIT: Multi-line layout
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = playlist.name,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tap to view songs",
+                        fontSize = subtitleSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
             }
 
             // Delete button
@@ -335,64 +350,79 @@ fun CreatePlaylistDialog(
 ) {
     var playlistName by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
-        title = {
-            BoxWithConstraints {
-                val titleSize = if (maxWidth < 360.dp) 16.sp else 18.sp
-                Text("Create Playlist", color = Color.White, fontSize = titleSize)
-            }
-        },
-        text = {
-            BoxWithConstraints {
-                val isSmallScreen = maxWidth < 360.dp
-                val textSize = if (isSmallScreen) 12.sp else 14.sp
+    BoxWithConstraints {
+        val isSmallScreen = maxWidth < 360.dp
+        val titleSize = if (isSmallScreen) 16.sp else 18.sp
+        val textSize = if (isSmallScreen) 12.sp else 14.sp
+        val placeholderText = if (isSmallScreen) "e.g., Friday Night" else "e.g., Friday Night Show"
+        val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
 
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = { Text("Create Playlist", fontSize = titleSize, color = Color.White) },
+            text = {
                 Column {
-                    Text("Enter playlist name:", color = Color.White, fontSize = textSize)
-                Spacer(modifier = Modifier.height(8.dp))
-                TextField(
-                    value = playlistName,
-                    onValueChange = { playlistName = it },
-                    placeholder = { Text("e.g., Friday Night Show", color = Color(0xFF757575)) },
-                    singleLine = true,
-                    colors = TextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedContainerColor = Color(0xFF2E2E2E),
-                        unfocusedContainerColor = Color(0xFF2E2E2E),
-                        cursorColor = Color(0xFF43A047),
-                        focusedIndicatorColor = Color(0xFF43A047),
-                        unfocusedIndicatorColor = Color(0xFF616161)
+                    Text("Enter playlist name:", fontSize = textSize, color = Color.White)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it },
+                        placeholder = { Text(placeholderText, fontSize = textSize, color = Color(0xFF757575)) },
+                        singleLine = true,
+                        colors = TextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedContainerColor = Color(0xFF2E2E2E),
+                            unfocusedContainerColor = Color(0xFF2E2E2E),
+                            cursorColor = Color(0xFF43A047),
+                            focusedIndicatorColor = Color(0xFF43A047),
+                            unfocusedIndicatorColor = Color(0xFF616161)
+                        ),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
                     )
-                )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val trimmedName = playlistName.trim()
+                        if (trimmedName.isNotBlank()) onCreate(trimmedName)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF43A047)
+                    )
+                ) {
+                    Text("Create", fontSize = buttonTextSize)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val trimmedName = playlistName.trim()
-                    if (trimmedName.isNotBlank()) onCreate(trimmedName)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF43A047)
-                )
-            ) {
-                Text("Create")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFF9E9E9E))
-            }
-        }
-    )
+        )
+    }
 }
 
 // Keep old name for backward compatibility
 @Composable
-fun SetlistScreen() = GigScreen(emptyList(), {}, {}, {})
+fun SetlistScreen(
+    playlists: List<Playlist> = emptyList(),
+    onPlaylistClick: (Int) -> Unit = {},
+    onCreatePlaylist: (String) -> Unit = {},
+    onDeletePlaylist: (Playlist) -> Unit = {},
+    onGetPlaylistSongCount: (Int) -> kotlinx.coroutines.flow.Flow<Int> = { kotlinx.coroutines.flow.flowOf(0) },
+    selectedTab: Int = 2,
+    onTabChange: (Int) -> Unit = {}
+) = GigScreen(
+    playlists = playlists,
+    onPlaylistClick = onPlaylistClick,
+    onCreatePlaylist = onCreatePlaylist,
+    onDeletePlaylist = onDeletePlaylist,
+    onGetPlaylistSongCount = onGetPlaylistSongCount,
+    selectedTab = selectedTab,
+    onTabChange = onTabChange
+)

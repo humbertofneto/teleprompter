@@ -6,9 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,13 +20,19 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Song
+import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 
 @Composable
 fun HomeScreen(
     onImportClick: () -> Unit,
     recentSongs: List<Song> = emptyList(),
-    onSongClick: (Int) -> Unit = {}
+    onSongClick: (Int) -> Unit = {},
+    selectedTab: Int = 0,
+    onTabChange: (Int) -> Unit = {}
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -39,35 +42,38 @@ fun HomeScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header - Hide in landscape
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "GigScroll",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047)
-                )
-            }
+        // App Header - Responsive
+        val headerPadding = if (isLandscape) 8.dp else 16.dp
+        val headerFontSize = if (isLandscape) 20.sp else 28.sp
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF1E1E1E))
+                .padding(headerPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "GigScroll",
+                fontSize = headerFontSize,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF43A047)
+            )
         }
 
         // Content - Responsive
         BoxWithConstraints(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val isSmallScreen = maxWidth < 400.dp
             val padding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
             val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 20.sp else 24.sp
-            val subtitleSize = if (isLandscape) 10.sp else if (isSmallScreen) 12.sp else 14.sp
+            val subtitleSize = if (isLandscape) 11.sp else if (isSmallScreen) 12.sp else 14.sp
             val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
             val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
-            val spacerHeight = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
+            val spacerHeight = if (isLandscape) 4.dp else if (isSmallScreen) 16.dp else 24.dp
 
             Column(
                 modifier = Modifier
@@ -75,14 +81,14 @@ fun HomeScreen(
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Welcome text - Hide in landscape
+                // Fixed header section - smaller in landscape
+                Text(
+                    text = "Welcome to GigScroll",
+                    fontSize = titleSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
                 if (!isLandscape) {
-                    Text(
-                        text = "Welcome to GigScroll",
-                        fontSize = titleSize,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Your music companion for live performances",
@@ -105,7 +111,7 @@ fun HomeScreen(
 
                 // Recents Section - Scrollable
                 if (recentSongs.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(spacerHeight))
+                    Spacer(modifier = Modifier.height(if (isSmallScreen) 24.dp else 32.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -114,7 +120,7 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = "Recents",
-                            fontSize = if (isLandscape) 14.sp else if (isSmallScreen) 18.sp else 20.sp,
+                            fontSize = if (isSmallScreen) 18.sp else 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -125,49 +131,43 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(if (isLandscape) 6.dp else if (isSmallScreen) 12.dp else 16.dp))
+                    Spacer(modifier = Modifier.height(if (isSmallScreen) 12.dp else 16.dp))
 
-                    // Recent songs - Grid in landscape, List in portrait
-                    if (isLandscape) {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            items(recentSongs) { song ->
-                                RecentSongItem(
-                                    song = song,
-                                    onClick = { onSongClick(song.id) },
-                                    isCompact = isLandscape
-                                )
-                            }
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(recentSongs) { song ->
-                                RecentSongItem(
-                                    song = song,
-                                    onClick = { onSongClick(song.id) },
-                                    isCompact = isSmallScreen
-                                )
-                            }
+                    // Recent songs list - LazyColumn for scrolling
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(recentSongs) { song ->
+                            RecentSongItem(
+                                song = song,
+                                onClick = { onSongClick(song.id) },
+                                isSmallScreen = isSmallScreen,
+                                isLandscape = isLandscape
+                            )
                         }
                     }
                 }
             }
         }
+
+        // Landscape Tab Row - Bottom
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
+        }
     }
 }
 
 @Composable
-fun RecentSongItem(song: Song, onClick: () -> Unit, isCompact: Boolean = false) {
-    val cardPadding = if (isCompact) 8.dp else 16.dp
-    val titleSize = if (isCompact) 12.sp else 16.sp
-    val subtitleSize = if (isCompact) 10.sp else 14.sp
+fun RecentSongItem(
+    song: Song,
+    onClick: () -> Unit,
+    isSmallScreen: Boolean = false,
+    isLandscape: Boolean = false
+) {
+    val cardPadding = if (isSmallScreen || isLandscape) 10.dp else 16.dp
+    val titleSize = if (isSmallScreen || isLandscape) 14.sp else 16.sp
+    val subtitleSize = if (isSmallScreen || isLandscape) 12.sp else 14.sp
 
     Card(
         modifier = Modifier
@@ -185,30 +185,60 @@ fun RecentSongItem(song: Song, onClick: () -> Unit, isCompact: Boolean = false) 
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line - "Title - Artist - Key: G" (Key in green)
                 Text(
-                    text = song.title,
+                    text = buildAnnotatedString {
+                        // Title
+                        append(song.title)
+
+                        // Artist
+                        if (song.artist != null) {
+                            append(" - ")
+                            append(song.artist)
+                        }
+
+                        // Key in green
+                        if (song.key != null) {
+                            append(" - ")
+                            withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                append("Key: ${song.key}")
+                            }
+                        }
+                    },
                     fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                if (song.artist != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+            } else {
+                // PORTRAIT: Multi-line layout
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = song.artist,
+                        text = song.title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    if (song.artist != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = song.artist,
+                            fontSize = subtitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+                }
+                if (song.key != null) {
+                    Text(
+                        text = song.key,
                         fontSize = subtitleSize,
-                        color = Color(0xFF9E9E9E)
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF43A047),
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
-            }
-            if (song.key != null) {
-                Text(
-                    text = song.key,
-                    fontSize = subtitleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047),
-                    modifier = Modifier.padding(start = 8.dp)
-                )
             }
         }
     }

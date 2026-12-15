@@ -16,10 +16,15 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.database.Playlist
+import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 
 @Composable
 fun LibraryScreen(
@@ -31,7 +36,9 @@ fun LibraryScreen(
     onGetPlaylistCountForSong: suspend (Int) -> Int = { 0 },
     playlists: List<Playlist> = emptyList(),
     onAddToPlaylist: (Int, Int) -> Unit = { _, _ -> },
-    onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> }
+    onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> },
+    selectedTab: Int = 1,
+    onTabChange: (Int) -> Unit = {}
 ) {
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
@@ -55,128 +62,201 @@ fun LibraryScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
+    val appHeaderSize = if (isLandscape) 20.sp else 28.sp
+    val headerPadding = if (isLandscape) 8.dp else 16.dp
+    val titleSize = if (isLandscape) 16.sp else 20.sp
+    val countSize = if (isLandscape) 12.sp else 14.sp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header - Hide in landscape
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "GigScroll",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047)
-                )
-            }
-        }
-
-        // Library info bar - Compact in landscape
+        // App Header - smaller in landscape
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
-                .padding(
-                    start = if (isLandscape) 8.dp else 16.dp,
-                    end = if (isLandscape) 8.dp else 16.dp,
-                    bottom = if (isLandscape) 8.dp else 16.dp,
-                    top = if (isLandscape) 8.dp else 0.dp
-                )
+                .padding(appHeaderPadding),
+            contentAlignment = Alignment.Center
         ) {
-            Column {
-                if (!isLandscape) {
-                    Text(
-                        text = "My Library",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-                Text(
-                    text = "${songs.size} songs",
-                    fontSize = if (isLandscape) 12.sp else 14.sp,
-                    color = Color(0xFF9E9E9E)
-                )
-            }
-        }
-
-        // Search bar - Compact in landscape
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(if (isLandscape) 8.dp else 16.dp)
-        ) {
-            TextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search songs...", color = Color(0xFF9E9E9E)) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF1E1E1E),
-                    unfocusedContainerColor = Color(0xFF1E1E1E),
-                    disabledContainerColor = Color(0xFF1E1E1E),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    cursorColor = Color(0xFF43A047),
-                    focusedIndicatorColor = Color(0xFF43A047),
-                    unfocusedIndicatorColor = Color(0xFF616161)
-                ),
-                singleLine = true
+            Text(
+                text = "GigScroll",
+                fontSize = appHeaderSize,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF43A047)
             )
         }
 
-        // Songs list
-        if (songs.isEmpty()) {
-            // Empty state
+        // Header + Search Bar - side by side in landscape, stacked in portrait
+        if (isLandscape) {
+            // LANDSCAPE: Title + Search in same row
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(horizontal = headerPadding, vertical = 8.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "No songs yet",
-                        fontSize = 20.sp,
-                        color = Color(0xFF9E9E9E)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Go to Home to import songs",
-                        fontSize = 14.sp,
-                        color = Color(0xFF616161)
+                    // Title section - takes ~40% width
+                    Row(
+                        modifier = Modifier.weight(0.4f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Songs",
+                            fontSize = titleSize,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "- ${songs.size} songs",
+                            fontSize = countSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+
+                    // Search bar - takes ~60% width
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text("Search...", color = Color(0xFFAAAAAA)) },
+                        modifier = Modifier
+                            .weight(0.6f),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFF2E2E2E),
+                            unfocusedContainerColor = Color(0xFF2E2E2E),
+                            disabledContainerColor = Color(0xFF2E2E2E),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            cursorColor = Color(0xFF43A047),
+                            focusedBorderColor = Color(0xFF43A047),
+                            unfocusedBorderColor = Color(0xFF616161)
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 12.sp)
                     )
                 }
             }
         } else {
-            LazyColumn(
+            // PORTRAIT: Title and Search stacked (original layout)
+            Box(
                 modifier = Modifier
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                items(songs) { song ->
-                    SongItem(
-                        song = song,
-                        onClick = { onSongClick(song.id) },
-                        onLongClick = {
-                            selectedSong = song
-                            showAddToPlaylistDialog = true
-                        },
-                        onDeleteClick = { handleDeleteClick(song) }
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(
+                        start = headerPadding,
+                        end = headerPadding,
+                        bottom = headerPadding
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "My Library",
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "- ${songs.size} songs",
+                        fontSize = countSize,
+                        color = Color(0xFF9E9E9E)
+                    )
                 }
             }
+
+            // Search bar below title in portrait
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                TextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    placeholder = { Text("Search songs...", color = Color(0xFF9E9E9E)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFF1E1E1E),
+                        unfocusedContainerColor = Color(0xFF1E1E1E),
+                        disabledContainerColor = Color(0xFF1E1E1E),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Color(0xFF43A047),
+                        focusedIndicatorColor = Color(0xFF43A047),
+                        unfocusedIndicatorColor = Color(0xFF616161)
+                    ),
+                    singleLine = true
+                )
+            }
+        }
+
+        // Songs list - takes remaining space
+        Box(modifier = Modifier.weight(1f)) {
+            if (songs.isEmpty()) {
+                // Empty state - responsive
+                val emptyPadding = if (isLandscape) 16.dp else 32.dp
+                val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+                val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+                val emptySpacerHeight = if (isLandscape) 4.dp else 8.dp
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(emptyPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "No songs yet",
+                            fontSize = emptyTitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                        Spacer(modifier = Modifier.height(emptySpacerHeight))
+                        Text(
+                            text = "Go to Home to import songs",
+                            fontSize = emptyTextSize,
+                            color = Color(0xFF616161)
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    items(songs) { song ->
+                        SongItem(
+                            song = song,
+                            onClick = { onSongClick(song.id) },
+                            onLongClick = {
+                                selectedSong = song
+                                showAddToPlaylistDialog = true
+                            },
+                            onDeleteClick = { handleDeleteClick(song) },
+                            isLandscape = isLandscape
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+            }
+        }
+
+        // Landscape Tab Row - BOTTOM of screen
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
         }
     }
 
@@ -249,8 +329,16 @@ fun SongItem(
     song: Song,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    isLandscape: Boolean = false
 ) {
+    val cardPadding = if (isLandscape) 10.dp else 16.dp
+    val titleSize = if (isLandscape) 14.sp else 18.sp
+    val metadataSize = if (isLandscape) 12.sp else 14.sp
+    val keySize = if (isLandscape) 11.sp else 12.sp
+    val deleteIconSize = if (isLandscape) 28.dp else 32.dp
+    val deleteTextSize = if (isLandscape) 14.sp else 18.sp
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -265,45 +353,76 @@ fun SongItem(
                     onClick = onClick,
                     onLongClick = onLongClick
                 )
-                .padding(16.dp),
+                .padding(cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line layout
+                // Format: "Title - Artist - Key: G" (Key in green)
                 Text(
-                    text = song.title,
-                    fontSize = 18.sp,
+                    text = buildAnnotatedString {
+                        // Title
+                        append(song.title)
+
+                        // Artist
+                        if (song.artist != null) {
+                            append(" - ")
+                            append(song.artist)
+                        }
+
+                        // Key in green
+                        if (song.key != null) {
+                            append(" - ")
+                            withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                append("Key: ${song.key}")
+                            }
+                        }
+                    },
+                    fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                if (song.artist != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+            } else {
+                // PORTRAIT: Multi-line layout (original)
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
-                        text = song.artist,
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E)
+                        text = song.title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
-                }
-                if (song.key != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Key: ${song.key}",
-                        fontSize = 12.sp,
-                        color = Color(0xFF43A047)
-                    )
+                    if (song.artist != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = song.artist,
+                            fontSize = metadataSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+                    if (song.key != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Key: ${song.key}",
+                            fontSize = keySize,
+                            color = Color(0xFF43A047)
+                        )
+                    }
                 }
             }
 
             // Delete button
             IconButton(
                 onClick = onDeleteClick,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(deleteIconSize)
             ) {
                 Text(
                     text = "✕",
-                    fontSize = 18.sp,
+                    fontSize = deleteTextSize,
                     color = Color(0xFFE57373)
                 )
             }
@@ -324,29 +443,24 @@ fun AddToPlaylistDialog(
     var showCreateField by remember { mutableStateOf(playlists.isEmpty()) }
     var selectedPlaylistIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            BoxWithConstraints {
-                val titleSize = if (maxWidth < 360.dp) 16.sp else 18.sp
-                Text(
-                    text = "Add \"${song.title}\"",
-                    color = Color.White,
-                    fontSize = titleSize,
-                    maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
-        },
-        containerColor = Color(0xFF1E1E1E),  // Dark background
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
-        text = {
-            BoxWithConstraints {
-                val isSmallScreen = maxWidth < 360.dp
-                val textSize = if (isSmallScreen) 12.sp else 14.sp
-                val dialogHeight = if (isSmallScreen) 350.dp else 400.dp
+    @Suppress("UnusedBoxWithConstraintsScope")
+    BoxWithConstraints {
+        val isSmallScreen = maxWidth < 360.dp
+        val titleSize = if (isSmallScreen) 16.sp else 18.sp
+        val textSize = if (isSmallScreen) 12.sp else 14.sp
+        val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+        val dialogHeight = minOf(maxHeight * 0.7f, 400.dp)
+        val cardPadding = if (isSmallScreen) 10.dp else 12.dp
 
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text("Add \"${song.title}\"", fontSize = titleSize, color = Color.White, maxLines = 1)
+            },
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            text = {
                 Column(modifier = Modifier.height(dialogHeight)) {
                     if (playlists.isEmpty()) {
                         // No playlists - show only create field
@@ -355,80 +469,11 @@ fun AddToPlaylistDialog(
                             fontSize = textSize,
                             color = Color(0xFF9E9E9E)
                         )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextField(
-                        value = newPlaylistName,
-                        onValueChange = { newPlaylistName = it },
-                        placeholder = { Text("New playlist name...", color = Color(0xFF757575)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = TextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedContainerColor = Color(0xFF2E2E2E),
-                            unfocusedContainerColor = Color(0xFF2E2E2E),
-                            cursorColor = Color(0xFF43A047),
-                            focusedIndicatorColor = Color(0xFF43A047),
-                            unfocusedIndicatorColor = Color(0xFF616161)
-                        )
-                    )
-                } else {
-                    // Has playlists - show list
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        items(playlists) { playlist ->
-                            val isSelected = selectedPlaylistIds.contains(playlist.id)
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .combinedClickable(
-                                        onClick = {
-                                            selectedPlaylistIds = if (isSelected) {
-                                                selectedPlaylistIds - playlist.id
-                                            } else {
-                                                selectedPlaylistIds + playlist.id
-                                            }
-                                        }
-                                    ),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = playlist.name,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        fontSize = textSize,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = null,
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = Color(0xFF43A047),
-                                            uncheckedColor = Color(0xFF616161)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Create new playlist option
-                    if (showCreateField) {
+                        Spacer(modifier = Modifier.height(8.dp))
                         TextField(
                             value = newPlaylistName,
                             onValueChange = { newPlaylistName = it },
-                            placeholder = { Text("New playlist name...", color = Color(0xFF757575)) },
+                            placeholder = { Text("New playlist name...", fontSize = textSize, color = Color(0xFF757575)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = TextFieldDefaults.colors(
@@ -439,18 +484,89 @@ fun AddToPlaylistDialog(
                                 cursorColor = Color(0xFF43A047),
                                 focusedIndicatorColor = Color(0xFF43A047),
                                 unfocusedIndicatorColor = Color(0xFF616161)
-                            )
+                            ),
+                            textStyle = TextStyle(fontSize = textSize)
                         )
                     } else {
-                        TextButton(
-                            onClick = { showCreateField = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("+ Create new playlist", color = Color(0xFF43A047), fontSize = textSize)
+                        // Has playlists - show list
+                        LazyColumn(modifier = Modifier.weight(1f)) {
+                            items(playlists) { playlist ->
+                                val isSelected = selectedPlaylistIds.contains(playlist.id)
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                        .combinedClickable(
+                                            onClick = {
+                                                selectedPlaylistIds = if (isSelected) {
+                                                    selectedPlaylistIds - playlist.id
+                                                } else {
+                                                    selectedPlaylistIds + playlist.id
+                                                }
+                                            }
+                                        ),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(cardPadding),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = playlist.name,
+                                            fontSize = textSize,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1
+                                        )
+                                        Checkbox(
+                                            checked = isSelected,
+                                            onCheckedChange = null,
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = Color(0xFF43A047),
+                                                uncheckedColor = Color(0xFF616161)
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Create new playlist option
+                        if (showCreateField) {
+                            TextField(
+                                value = newPlaylistName,
+                                onValueChange = { newPlaylistName = it },
+                                placeholder = { Text("New playlist name...", fontSize = textSize, color = Color(0xFF757575)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = TextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedContainerColor = Color(0xFF2E2E2E),
+                                    unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    cursorColor = Color(0xFF43A047),
+                                    focusedIndicatorColor = Color(0xFF43A047),
+                                    unfocusedIndicatorColor = Color(0xFF616161)
+                                ),
+                                textStyle = TextStyle(fontSize = textSize)
+                            )
+                        } else {
+                            TextButton(
+                                onClick = { showCreateField = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("+ Create new playlist", fontSize = buttonTextSize, color = Color(0xFF43A047))
                         }
                     }
                 }
-            }
             }
         },
         confirmButton = {
@@ -480,8 +596,9 @@ fun AddToPlaylistDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFF9E9E9E))
+                Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
             }
         }
-    )
+        )
+    }
 }

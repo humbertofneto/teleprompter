@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -23,20 +25,232 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.LinePart
+import com.humbertofneto.teleprompter.model.Line
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.ui.text.AnnotatedString
+
+// Data class to hold a visual chunk (portion of a line that fits on screen)
+private data class VisualChunk(
+    val chordsText: AnnotatedString,
+    val lyricsText: String,
+    val hasChords: Boolean
+)
+
+// Break a line into visual chunks that fit within maxCharsPerLine
+private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualChunk> {
+    if (maxCharsPerLine <= 0) return emptyList()
+
+    val chunks = mutableListOf<VisualChunk>()
+    var currentChordBuilder = AnnotatedString.Builder()
+    var currentLyricsBuilder = StringBuilder()
+    var currentLength = 0
+    var hasAnyChords = false
+
+    for (part in line.parts) {
+        when (part) {
+            is LinePart.Text -> {
+                val text = part.text
+                if (text.isEmpty()) continue
+
+                // Simple approach: add entire text if it fits, otherwise break at spaces
+                val textLength = text.length
+
+                // If text fits entirely, add it
+                if (currentLength + textLength <= maxCharsPerLine) {
+                    currentChordBuilder.append(" ".repeat(textLength))
+                    currentLyricsBuilder.append(text)
+                    currentLength += textLength
+                } else {
+                    // Need to break - split at word boundaries
+                    var remainingText = text
+                    while (remainingText.isNotEmpty()) {
+                        // Find the last space before maxCharsPerLine
+                        val availableSpace = maxCharsPerLine - currentLength
+
+                        // If no space available, start new chunk first
+                        if (availableSpace <= 0) {
+                            chunks.add(
+                                VisualChunk(
+                                    chordsText = currentChordBuilder.toAnnotatedString(),
+                                    lyricsText = currentLyricsBuilder.toString(),
+                                    hasChords = hasAnyChords
+                                )
+                            )
+                            currentChordBuilder = AnnotatedString.Builder()
+                            currentLyricsBuilder = StringBuilder()
+                            currentLength = 0
+                            hasAnyChords = false
+                            continue  // Recalculate with new empty chunk
+                        }
+
+                        // If remaining text fits in available space, add it all
+                        if (remainingText.length <= availableSpace) {
+                            currentChordBuilder.append(" ".repeat(remainingText.length))
+                            currentLyricsBuilder.append(remainingText)
+                            currentLength += remainingText.length
+                            break
+                        }
+
+                        // Find last space within available space
+                        val breakPoint = remainingText.lastIndexOf(' ', availableSpace - 1)
+
+                        if (breakPoint > 0) {
+                            // Break at space (include the space with current chunk)
+                            val chunk = remainingText.substring(0, breakPoint + 1)
+                            currentChordBuilder.append(" ".repeat(chunk.length))
+                            currentLyricsBuilder.append(chunk)
+                            currentLength += chunk.length
+                            remainingText = remainingText.substring(breakPoint + 1)
+
+                            // Start new chunk
+                            chunks.add(
+                                VisualChunk(
+                                    chordsText = currentChordBuilder.toAnnotatedString(),
+                                    lyricsText = currentLyricsBuilder.toString(),
+                                    hasChords = hasAnyChords
+                                )
+                            )
+                            currentChordBuilder = AnnotatedString.Builder()
+                            currentLyricsBuilder = StringBuilder()
+                            currentLength = 0
+                            hasAnyChords = false
+                        } else {
+                            // No space found within available space
+                            // If current chunk is not empty, close it and start fresh
+                            if (currentLength > 0) {
+                                chunks.add(
+                                    VisualChunk(
+                                        chordsText = currentChordBuilder.toAnnotatedString(),
+                                        lyricsText = currentLyricsBuilder.toString(),
+                                        hasChords = hasAnyChords
+                                    )
+                                )
+                                currentChordBuilder = AnnotatedString.Builder()
+                                currentLyricsBuilder = StringBuilder()
+                                currentLength = 0
+                                hasAnyChords = false
+                                // Don't break - continue loop to process remainingText with new chunk
+                            } else {
+                                // Current chunk is empty, force add what we can
+                                // This handles very long words that exceed maxCharsPerLine
+                                val maxFit = minOf(remainingText.length, maxCharsPerLine)
+                                val chunk = remainingText.substring(0, maxFit)
+                                currentChordBuilder.append(" ".repeat(chunk.length))
+                                currentLyricsBuilder.append(chunk)
+                                currentLength += chunk.length
+
+                                if (remainingText.length > maxFit) {
+                                    remainingText = remainingText.substring(maxFit)
+                                    // Close chunk and continue
+                                    chunks.add(
+                                        VisualChunk(
+                                            chordsText = currentChordBuilder.toAnnotatedString(),
+                                            lyricsText = currentLyricsBuilder.toString(),
+                                            hasChords = hasAnyChords
+                                        )
+                                    )
+                                    currentChordBuilder = AnnotatedString.Builder()
+                                    currentLyricsBuilder = StringBuilder()
+                                    currentLength = 0
+                                    hasAnyChords = false
+                                } else {
+                                    break
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            is LinePart.ChordedText -> {
+                val chord = part.chord
+                val text = part.text
+
+                // Calculate column width for this chord+text pair
+                val columnWidth = if (text.isBlank()) {
+                    chord.length + 2
+                } else {
+                    maxOf(chord.length, text.length)
+                }
+
+                // Check if adding this chord+text would exceed limit
+                // If chord+text itself is longer than max, allow it (edge case)
+                if (currentLength + columnWidth > maxCharsPerLine && currentLength > 0 && columnWidth <= maxCharsPerLine) {
+                    // Save current chunk
+                    chunks.add(
+                        VisualChunk(
+                            chordsText = currentChordBuilder.toAnnotatedString(),
+                            lyricsText = currentLyricsBuilder.toString(),
+                            hasChords = hasAnyChords
+                        )
+                    )
+
+                    // Start new chunk
+                    currentChordBuilder = AnnotatedString.Builder()
+                    currentLyricsBuilder = StringBuilder()
+                    currentLength = 0
+                    // hasAnyChords will be set to true when we add the chord below
+                }
+
+                // Add chord
+                currentChordBuilder.pushStyle(
+                    SpanStyle(
+                        color = Color(0xFF64B5F6),
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                currentChordBuilder.append(chord)
+                currentChordBuilder.pop()
+
+                // Pad chord line
+                val chordPadding = columnWidth - chord.length
+                if (chordPadding > 0) {
+                    currentChordBuilder.append(" ".repeat(chordPadding))
+                }
+
+                // Add text
+                currentLyricsBuilder.append(text)
+
+                // Pad lyrics line
+                val textPadding = columnWidth - text.length
+                if (textPadding > 0) {
+                    currentLyricsBuilder.append(" ".repeat(textPadding))
+                }
+
+                currentLength += columnWidth
+                hasAnyChords = true
+            }
+        }
+    }
+
+    // Add final chunk if not empty
+    if (currentLength > 0) {
+        chunks.add(
+            VisualChunk(
+                chordsText = currentChordBuilder.toAnnotatedString(),
+                lyricsText = currentLyricsBuilder.toString(),
+                hasChords = hasAnyChords
+            )
+        )
+    }
+
+    return chunks.ifEmpty {
+        // Return empty chunk if line had no content
+        listOf(VisualChunk(AnnotatedString(""), "", false))
+    }
+}
 
 @Composable
 fun PlayerScreen(
@@ -203,6 +417,15 @@ fun PlayerScreen(
         }
     }
 
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val topBarPadding = if (isLandscape) 4.dp else 8.dp
+    val backButtonSize = if (isLandscape) 14.sp else 16.sp
+    val contentPadding = if (isLandscape) 12.dp else 16.dp
+    val cardInnerPadding = if (isLandscape) 12.dp else 16.dp
+    val sectionTitleSpacing = if (isLandscape) 8.dp else 12.dp
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -217,22 +440,55 @@ fun PlayerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E1E1E))
-                    .padding(8.dp)
+                    .padding(topBarPadding)
             ) {
-                TextButton(onClick = onBackClick) {
-                    Text("← Back to Library", color = Color(0xFF43A047), fontSize = 16.sp)
+                // Green circle with arrow icon
+                val backCircleSize = if (isLandscape) 32.dp else 40.dp
+                val backIconSize = if (isLandscape) 18.dp else 22.dp
+
+                Box(
+                    modifier = Modifier
+                        .size(backCircleSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFF43A047))
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { onBackClick() })
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back to Library",
+                        tint = Color.White,
+                        modifier = Modifier.size(backIconSize)
+                    )
                 }
             }
         }
 
         // Song content area
         if (currentSong != null) {
-            Column(
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+            ) {
+                val density = LocalDensity.current
+                // Calculate available width considering ALL paddings: contentPadding, cardInnerPadding, border, and safety margin
+                val totalHorizontalPadding = with(density) {
+                    (contentPadding * 2).toPx() + (cardInnerPadding * 2).toPx() + (2.dp * 2).toPx() // border width
+                }
+                val availableWidthPx = with(density) {
+                    (this@BoxWithConstraints.maxWidth.toPx() - totalHorizontalPadding) * 0.97f // 3% safety margin
+                }
+                val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
+                val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
                     .verticalScroll(scrollState)
-                    .padding(16.dp)
+                    .padding(contentPadding)
             ) {
                 // Title
                 Text(
@@ -272,7 +528,7 @@ fun PlayerScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
                 // Sections with cards
                 var verseCount = 0
@@ -315,7 +571,7 @@ fun PlayerScreen(
                         )
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(cardInnerPadding)
                         ) {
                             // Section header
                             Text(
@@ -326,98 +582,39 @@ fun PlayerScreen(
                                 color = borderColor
                             )
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(sectionTitleSpacing))
 
-                            // Section lines
+                            // Section lines - with intelligent wrapping
                             section.lines.forEach { line ->
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    // Build chords line and lyrics line simultaneously to maintain alignment
-                                    val chordsText = buildAnnotatedString {
-                                        line.parts.forEach { part ->
-                                            when (part) {
-                                                is LinePart.Text -> {
-                                                    // Add spaces in chord line for plain text (no chord above)
-                                                    append(" ".repeat(part.text.length))
-                                                }
-                                                is LinePart.ChordedText -> {
-                                                    // Calculate column width: larger of chord or text
-                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
-                                                    val columnWidth = if (part.text.isBlank()) {
-                                                        part.chord.length + 2
-                                                    } else {
-                                                        maxOf(part.chord.length, part.text.length)
-                                                    }
+                                // Break line into visual chunks that fit screen width
+                                val wrappedLines = breakLineIntoChunks(line, maxCharsPerLine)
 
-                                                    // Add chord
-                                                    withStyle(
-                                                        SpanStyle(
-                                                            color = Color(0xFF64B5F6),
-                                                            fontWeight = FontWeight.Bold
-                                                        )
-                                                    ) {
-                                                        append(part.chord)
-                                                    }
+                                wrappedLines.forEach { chunk ->
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        // Render chord line for this chunk
+                                        if (chunk.hasChords) {
+                                            Text(
+                                                text = chunk.chordsText,
+                                                fontSize = fontSize.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = Color(0xFF64B5F6),
+                                                softWrap = false,
+                                                lineHeight = fontSize.sp * 1.2f
+                                            )
+                                        }
 
-                                                    // Pad chord line to column width
-                                                    val chordPadding = columnWidth - part.chord.length
-                                                    if (chordPadding > 0) {
-                                                        append(" ".repeat(chordPadding))
-                                                    }
-                                                }
-                                            }
+                                        // Render lyrics line for this chunk (if not blank)
+                                        if (chunk.lyricsText.isNotBlank()) {
+                                            Text(
+                                                text = chunk.lyricsText,
+                                                fontSize = fontSize.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = Color.White,
+                                                softWrap = false,
+                                                lineHeight = fontSize.sp * 1.2f
+                                            )
                                         }
                                     }
-
-                                    // Build lyrics line
-                                    val lyricsText = buildAnnotatedString {
-                                        line.parts.forEach { part ->
-                                            when (part) {
-                                                is LinePart.Text -> {
-                                                    append(part.text)
-                                                }
-                                                is LinePart.ChordedText -> {
-                                                    // Calculate column width: larger of chord or text
-                                                    // If no text below chord (empty or just spaces), add minimum 2 spaces between chords
-                                                    val columnWidth = if (part.text.isBlank()) {
-                                                        part.chord.length + 2
-                                                    } else {
-                                                        maxOf(part.chord.length, part.text.length)
-                                                    }
-
-                                                    // Add text
-                                                    append(part.text)
-
-                                                    // Pad text line to column width
-                                                    val textPadding = columnWidth - part.text.length
-                                                    if (textPadding > 0) {
-                                                        append(" ".repeat(textPadding))
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Render chords line (if it has chords)
-                                    if (line.parts.any { it is LinePart.ChordedText }) {
-                                        Text(
-                                            text = chordsText,
-                                            fontSize = fontSize.sp,  // Same size as lyrics for proper monospace alignment
-                                            fontFamily = FontFamily.Monospace,
-                                            color = Color(0xFF64B5F6),
-                                            softWrap = true,
-                                            lineHeight = fontSize.sp * 1.2f
-                                        )
-                                    }
-
-                                    // Render lyrics line
-                                    Text(
-                                        text = lyricsText,
-                                        fontSize = fontSize.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = Color.White,
-                                        softWrap = true,
-                                        lineHeight = fontSize.sp * 1.2f
-                                    )
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
@@ -425,8 +622,11 @@ fun PlayerScreen(
                     }
                 }
             }
+            }  // End BoxWithConstraints
         } else {
-            // Loading state
+            // Loading state - responsive
+            val loadingTextSize = if (isLandscape) 14.sp else 16.sp
+
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -435,7 +635,7 @@ fun PlayerScreen(
             ) {
                 Text(
                     text = if (isLoading) "Loading..." else "No song loaded",
-                    fontSize = 16.sp,
+                    fontSize = loadingTextSize,
                     color = Color.White
                 )
             }
@@ -492,7 +692,7 @@ fun PlayerScreen(
                         ) {
                             Text(
                                 text = "⏮",
-                                fontSize = 16.sp,
+                                fontSize = if (isLandscape) 13.sp else 16.sp,
                                 color = if (currentSongIndex > 0) Color.White else Color(0xFF757575)
                             )
                         }
@@ -517,7 +717,7 @@ fun PlayerScreen(
                         ) {
                             Text(
                                 text = "⏭",
-                                fontSize = 16.sp,
+                                fontSize = if (isLandscape) 13.sp else 16.sp,
                                 color = if (currentSongIndex < playlistSongs.size - 1) Color.White else Color(0xFF757575)
                             )
                         }
@@ -575,7 +775,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("−", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         Box(
@@ -594,7 +794,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         // Not in playlist: Speed controls flanking centered play button
@@ -615,7 +815,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("−", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         // CENTER: Play/Pause Button (Red - Round, adaptive size)
@@ -670,7 +870,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -691,27 +891,34 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("⋮", fontSize = if (isLandscape) 16.sp else 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
+
+                        val menuWidth = if (isLandscape) 240.dp else 280.dp
+                        val menuPadding = if (isLandscape) 12.dp else 16.dp
+                        val menuLabelSize = if (isLandscape) 11.sp else 12.sp
+                        val menuButtonTextSize = if (isLandscape) 13.sp else 14.sp
+                        val menuValueSize = if (isLandscape) 14.sp else 16.sp
+                        val menuSpacerHeight = if (isLandscape) 6.dp else 8.dp
 
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier
-                                .width(280.dp)
+                                .width(menuWidth)
                                 .background(Color(0xFF2E2E2E))
                         ) {
                 // Transpose controls
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(menuPadding)
                 ) {
                     Text(
                         "Transpose",
-                        fontSize = 12.sp,
+                        fontSize = menuLabelSize,
                         color = Color(0xFF9E9E9E),
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(menuSpacerHeight))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -727,11 +934,11 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("♭", fontSize = 14.sp, color = Color.White)
+                            Text("♭", fontSize = menuButtonTextSize, color = Color.White)
                         }
                         Text(
                             text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = 16.sp,
+                            fontSize = menuValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp)
@@ -746,22 +953,22 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("♯", fontSize = 14.sp, color = Color.White)
+                            Text("♯", fontSize = menuButtonTextSize, color = Color.White)
                         }
                     }
                 }
 
                 // Font Size controls
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(menuPadding)
                 ) {
                     Text(
                         "Font Size",
-                        fontSize = 12.sp,
+                        fontSize = menuLabelSize,
                         color = Color(0xFF9E9E9E),
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(menuSpacerHeight))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -779,11 +986,11 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("A−", fontSize = 14.sp, color = Color.White)
+                            Text("A−", fontSize = menuButtonTextSize, color = Color.White)
                         }
                         Text(
                             text = "${fontSize}sp",
-                            fontSize = 16.sp,
+                            fontSize = menuValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp)
@@ -800,7 +1007,7 @@ fun PlayerScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("A+", fontSize = 14.sp, color = Color.White)
+                            Text("A+", fontSize = menuButtonTextSize, color = Color.White)
                         }
                     }
                 }
@@ -811,14 +1018,19 @@ fun PlayerScreen(
                 }
             }
 
+        val overlayPadding = if (isLandscape) 16.dp else 32.dp
+        val overlayTextSize = if (isLandscape) 18.sp else 24.sp
+        val overlayPaddingHorizontal = if (isLandscape) 24.dp else 32.dp
+        val overlayPaddingVertical = if (isLandscape) 12.dp else 16.dp
+
         // Speed indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = showSpeedIndicator,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(32.dp)
+                .padding(overlayPadding)
         ) {
             Box(
                 modifier = Modifier
@@ -826,25 +1038,26 @@ fun PlayerScreen(
                         color = Color(0x66388E3C),  // Transparent green (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
                     text = String.format(java.util.Locale.US, "Speed: %.1fx", scrollSpeed),
-                    fontSize = 24.sp,
+                    fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
         }
+        }  // End Box for speed indicator
 
         // Font size indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = showFontIndicator,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(32.dp)
+                .padding(overlayPadding)
         ) {
             Box(
                 modifier = Modifier
@@ -852,25 +1065,26 @@ fun PlayerScreen(
                         color = Color(0x661976D2),  // Transparent blue (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
                     text = "Font: ${fontSize}sp",
-                    fontSize = 24.sp,
+                    fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
         }
+        }  // End Box for font indicator
 
         // Transpose indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = showTransposeIndicator,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(32.dp)
+                .padding(overlayPadding)
         ) {
             Box(
                 modifier = Modifier
@@ -878,15 +1092,16 @@ fun PlayerScreen(
                         color = Color(0x661976D2),  // Transparent blue (40% opacity)
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .padding(horizontal = 32.dp, vertical = 16.dp)
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
                     text = "Transpose: ${if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones"}",
-                    fontSize = 24.sp,
+                    fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
         }
+        }  // End Box for transpose indicator
     }
 }

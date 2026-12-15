@@ -1,5 +1,6 @@
 package com.humbertofneto.teleprompter
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,9 +52,12 @@ class MainActivity : ComponentActivity() {
 
         // Show single consolidated message after all imports
         val message = when {
-            successCount > 0 && failCount == 0 -> "$successCount song(s) imported successfully"
-            successCount > 0 && failCount > 0 -> "$successCount imported, $failCount failed"
-            else -> "Import failed for all files"
+            successCount > 0 && failCount == 0 -> {
+                val songWord = if (successCount == 1) "song" else "songs"
+                "$successCount $songWord imported"
+            }
+            successCount > 0 && failCount > 0 -> "$successCount ok, $failCount failed"
+            else -> "Import failed"
         }
         // Trigger message callback
         onImportMessage?.invoke(message)
@@ -98,12 +102,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Hide bottom nav when in Player screen
+                // Hide bottom nav when in Player screen or in landscape orientation
                 val showBottomNav = currentRoute?.destination?.route?.startsWith("player/") != true
+
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
                 Scaffold(
                     bottomBar = {
-                        if (showBottomNav) {
+                        if (showBottomNav && !isLandscape) {
                             @Suppress("UnusedBoxWithConstraintsScope")
                             BoxWithConstraints(
                                 modifier = Modifier
@@ -252,25 +259,38 @@ class MainActivity : ComponentActivity() {
                     },
                     snackbarHost = {
                         // Center the custom-styled Snackbar on screen
-                        Box(
+                        BoxWithConstraints(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
+                            // Responsive font sizes - smaller screens get smaller text
+                            val messageSize = when {
+                                maxWidth < 360.dp -> 14.sp  // Very small screens
+                                maxWidth < 400.dp -> 16.sp  // Small screens
+                                maxWidth < 600.dp -> 18.sp  // Medium screens
+                                else -> 20.sp               // Large screens
+                            }
+                            val horizontalPadding = if (maxWidth < 400.dp) 16.dp else 24.dp
+                            val verticalPadding = if (maxWidth < 400.dp) 10.dp else 14.dp
+                            val snackbarMaxWidth = maxWidth * 0.92f  // 92% of screen width (responsive)
+
                             SnackbarHost(hostState = snackbarHostState) { data ->
-                                // Custom Snackbar with same style as PlayerScreen indicators
+                                // Custom Snackbar with responsive width
                                 Box(
                                     modifier = Modifier
+                                        .widthIn(max = snackbarMaxWidth)
                                         .background(
                                             color = Color(0x6643A047),  // Transparent green (40% opacity)
                                             shape = RoundedCornerShape(16.dp)
                                         )
-                                        .padding(horizontal = 32.dp, vertical = 16.dp)
+                                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
                                 ) {
                                     Text(
                                         text = data.visuals.message,
-                                        fontSize = 24.sp,
+                                        fontSize = messageSize,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = Color.White,
+                                        maxLines = 1  // Force single line
                                     )
                                 }
                             }
@@ -295,7 +315,9 @@ class MainActivity : ComponentActivity() {
                                         recentSongs = recentSongs,
                                         onSongClick = { songId ->
                                             navController.navigate(Screen.Player.createRoute(songId))
-                                        }
+                                        },
+                                        selectedTab = selectedTab,
+                                        onTabChange = { newTab -> selectedTab = newTab }
                                     )
                                     1 -> LibraryScreen(
                                         songs = songs,
@@ -318,7 +340,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onCreatePlaylistAndAddSong = { name, songId ->
                                             playlistViewModel.createPlaylistAndAddSong(name, songId)
-                                        }
+                                        },
+                                        selectedTab = selectedTab,
+                                        onTabChange = { newTab -> selectedTab = newTab }
                                     )
                                     2 -> GigScreen(
                                         playlists = playlists,
@@ -333,7 +357,9 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onGetPlaylistSongCount = { playlistId ->
                                             playlistViewModel.getPlaylistSongsFlow(playlistId).map { it.size }
-                                        }
+                                        },
+                                        selectedTab = selectedTab,
+                                        onTabChange = { newTab -> selectedTab = newTab }
                                     )
                                     3 -> ConfigScreen()
                                 }

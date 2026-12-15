@@ -21,122 +21,122 @@ fun ConfigScreen() {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
+    val appHeaderSize = if (isLandscape) 20.sp else 28.sp
+    val contentPadding = if (isLandscape) 8.dp else 16.dp
+    val titleSize = if (isLandscape) 18.sp else 24.sp
+    val sectionTitleSize = if (isLandscape) 16.sp else 18.sp
+    val textSize = if (isLandscape) 12.sp else 14.sp
+    val valueSize = if (isLandscape) 14.sp else 16.sp
+    val labelSize = if (isLandscape) 11.sp else 12.sp
+    val spacerLarge = if (isLandscape) 12.dp else 24.dp
+    val spacerMedium = if (isLandscape) 8.dp else 16.dp
+    val spacerSmall = if (isLandscape) 6.dp else 12.dp
+    val cardPadding = if (isLandscape) 12.dp else 16.dp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header - Hide in landscape
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "GigScroll",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047)
-                )
-            }
+        // App Header - smaller in landscape
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF1E1E1E))
+                .padding(appHeaderPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "GigScroll",
+                fontSize = appHeaderSize,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF43A047)
+            )
         }
 
-        // Content - Responsive
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val padding = if (isLandscape) 8.dp else 16.dp
-            val titleSize = if (isLandscape) 16.sp else 24.sp
-            val sectionTitleSize = if (isLandscape) 14.sp else 18.sp
-            val bodySize = if (isLandscape) 12.sp else 16.sp
-            val captionSize = if (isLandscape) 10.sp else 12.sp
-            val spacerHeight = if (isLandscape) 12.dp else 24.dp
-            val cardSpacing = if (isLandscape) 8.dp else 16.dp
-            val cardPadding = if (isLandscape) 12.dp else 16.dp
+        // Content
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+        ) {
+            Text(
+                text = "Settings",
+                fontSize = titleSize,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
+            Spacer(modifier = Modifier.height(spacerLarge))
+
+            // Theme section (placeholder)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFF1E1E1E)
+                ),
+                shape = RoundedCornerShape(8.dp)
             ) {
-                Text(
-                    text = "Settings",
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Spacer(modifier = Modifier.height(spacerHeight))
-
-                // Theme section (placeholder)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Column(modifier = Modifier.padding(cardPadding)) {
-                        Text(
-                            text = "Theme",
-                            fontSize = sectionTitleSize,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.height(if (isLandscape) 4.dp else 8.dp))
-                        Text(
-                            text = "Dark (Coming soon: Light, System)",
-                            fontSize = captionSize,
-                            color = Color(0xFF9E9E9E)
-                        )
-                    }
+                Column(modifier = Modifier.padding(cardPadding)) {
+                    Text(
+                        text = "Theme",
+                        fontSize = sectionTitleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(if (isLandscape) 4.dp else 8.dp))
+                    Text(
+                        text = "Dark (Coming soon: Light, System)",
+                        fontSize = textSize,
+                        color = Color(0xFF9E9E9E)
+                    )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(cardSpacing))
+            Spacer(modifier = Modifier.height(spacerMedium))
 
-                // About section
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
-                    ),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Column(modifier = Modifier.padding(cardPadding)) {
-                        Text(
-                            text = "About",
-                            fontSize = sectionTitleSize,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
+            // About section
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFF1E1E1E)
+                ),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Column(modifier = Modifier.padding(cardPadding)) {
+                    Text(
+                        text = "About",
+                        fontSize = sectionTitleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(spacerSmall))
 
-                        Text(
-                            text = "Version",
-                            fontSize = captionSize,
-                            color = Color(0xFF9E9E9E)
-                        )
-                        Text(
-                            text = "1.0.0",
-                            fontSize = bodySize,
-                            color = Color.White
-                        )
+                    Text(
+                        text = "Version",
+                        fontSize = labelSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Text(
+                        text = "1.0.0",
+                        fontSize = valueSize,
+                        color = Color.White
+                    )
 
-                        Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
+                    Spacer(modifier = Modifier.height(spacerSmall))
 
-                        Text(
-                            text = "Developer",
-                            fontSize = captionSize,
-                            color = Color(0xFF9E9E9E)
-                        )
-                        Text(
-                            text = "Tesouro",
-                            fontSize = bodySize,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF43A047)
-                        )
-                    }
+                    Text(
+                        text = "Developer",
+                        fontSize = labelSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Text(
+                        text = "Tesouro",
+                        fontSize = valueSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF43A047)
+                    )
                 }
             }
         }

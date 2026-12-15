@@ -3,19 +3,28 @@ package com.humbertofneto.teleprompter.ui
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Song
 
 @Composable
@@ -36,41 +45,64 @@ fun PlaylistDetailScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val headerPadding = if (isLandscape) 8.dp else 16.dp
+    val backButtonSize = if (isLandscape) 14.sp else 16.sp
+    val titleSize = if (isLandscape) 18.sp else 24.sp
+    val countSize = if (isLandscape) 12.sp else 14.sp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // Header - Compact in landscape
+        // Header - compact in landscape
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF1E1E1E))
-                .padding(if (isLandscape) 8.dp else 16.dp)
+                .padding(headerPadding)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)
             ) {
-                // Back button
-                TextButton(onClick = onBackClick) {
-                    Text("← Back", color = Color(0xFF43A047), fontSize = if (isLandscape) 12.sp else 16.sp)
+                // Back button - Green circle with arrow icon
+                val backButtonSize = if (isLandscape) 32.dp else 40.dp
+                val iconSize = if (isLandscape) 18.dp else 22.dp
+
+                Box(
+                    modifier = Modifier
+                        .size(backButtonSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFF43A047))
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { onBackClick() })
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.size(iconSize)
+                    )
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = playlistName,
-                        fontSize = if (isLandscape) 16.sp else 24.sp,
+                        fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1
                     )
-                    if (!isLandscape) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
                     Text(
-                        text = "${songs.size} songs",
-                        fontSize = if (isLandscape) 10.sp else 14.sp,
+                        text = "- ${songs.size} songs",
+                        fontSize = countSize,
                         color = Color(0xFF9E9E9E)
                     )
                 }
@@ -78,39 +110,48 @@ fun PlaylistDetailScreen(
         }
 
         if (songs.isEmpty()) {
-            // Empty state
+            // Empty state - responsive
+            val emptyPadding = if (isLandscape) 16.dp else 32.dp
+            val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+            val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+            val emptySpacerSmall = if (isLandscape) 4.dp else 8.dp
+            val emptySpacerLarge = if (isLandscape) 12.dp else 24.dp
+            val buttonTextSize = if (isLandscape) 12.sp else 14.sp
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(32.dp),
+                    .padding(emptyPadding),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "No Songs Yet",
-                        fontSize = 20.sp,
+                        fontSize = emptyTitleSize,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerSmall))
                     Text(
                         text = "Add songs to this playlist",
-                        fontSize = 14.sp,
+                        fontSize = emptyTextSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(emptySpacerLarge))
                     Button(
                         onClick = { showAddDialog = true },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF43A047)
                         )
                     ) {
-                        Text("+ Add Songs")
+                        Text("+ Add Songs", fontSize = buttonTextSize)
                     }
                 }
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
                 val isSmallScreen = maxWidth < 400.dp
                 val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
 
@@ -118,8 +159,7 @@ fun PlaylistDetailScreen(
                     // Song list with move up/down buttons
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(padding),
-                        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 8.dp)
+                        contentPadding = PaddingValues(padding)
                     ) {
                         itemsIndexed(songs) { index, song ->
                             PlaylistSongItem(
@@ -145,52 +185,91 @@ fun PlaylistDetailScreen(
                                         onReorder(newOrder)
                                     }
                                 } else null,
-                                isCompact = isLandscape || isSmallScreen
+                                isSmallScreen = isSmallScreen,
+                                isLandscape = isLandscape
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
 
-                    // Bottom buttons - Compact in landscape
+                    // Bottom buttons - Responsive
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Color(0xFF1E1E1E))
                     ) {
-                        val bottomPadding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 20.dp
-                        val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
-                        val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
+                        val bottomPadding = if (isSmallScreen) 16.dp else 20.dp
+                        val buttonFontSize = if (isSmallScreen) 14.sp else 16.sp
+                        val buttonHeight = if (isSmallScreen) 44.dp else 48.dp
 
-                        Column(
-                            modifier = Modifier.padding(
-                                start = padding,
-                                end = padding,
-                                top = padding,
-                                bottom = bottomPadding
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { showAddDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(buttonHeight),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color(0xFF43A047)
-                                )
+                        // In landscape: buttons side by side; in portrait: stacked
+                        if (isLandscape) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    start = padding,
+                                    end = padding,
+                                    top = padding,
+                                    bottom = bottomPadding
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("+ Add Songs", fontSize = buttonFontSize)
+                                OutlinedButton(
+                                    onClick = { showAddDialog = true },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("+ Add Songs", fontSize = buttonFontSize)
+                                }
+
+                                Button(
+                                    onClick = onPlayAll,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("▶ Play All", fontSize = buttonFontSize)
+                                }
                             }
-
-                            Button(
-                                onClick = onPlayAll,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(buttonHeight),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF43A047)
-                                )
+                        } else {
+                            Column(
+                                modifier = Modifier.padding(
+                                    start = padding,
+                                    end = padding,
+                                    top = padding,
+                                    bottom = bottomPadding
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("▶ Play All", fontSize = buttonFontSize)
+                                OutlinedButton(
+                                    onClick = { showAddDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("+ Add Songs", fontSize = buttonFontSize)
+                                }
+
+                                Button(
+                                    onClick = onPlayAll,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(buttonHeight),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF43A047)
+                                    )
+                                ) {
+                                    Text("▶ Play All", fontSize = buttonFontSize)
+                                }
                             }
                         }
                     }
@@ -219,14 +298,15 @@ fun PlaylistSongItem(
     onRemove: () -> Unit,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
-    isCompact: Boolean = false
+    isSmallScreen: Boolean = false,
+    isLandscape: Boolean = false
 ) {
-    val cardPadding = if (isCompact) 6.dp else 16.dp
-    val titleSize = if (isCompact) 12.sp else 16.sp
-    val subtitleSize = if (isCompact) 10.sp else 12.sp
-    val positionWidth = if (isCompact) 24.dp else 32.dp
-    val iconSize = if (isCompact) 24.dp else 32.dp
-    val iconFontSize = if (isCompact) 14.sp else 18.sp
+    val cardPadding = if (isSmallScreen || isLandscape) 8.dp else 16.dp
+    val titleSize = if (isSmallScreen || isLandscape) 13.sp else 16.sp
+    val subtitleSize = if (isSmallScreen || isLandscape) 11.sp else 12.sp
+    val positionWidth = if (isSmallScreen || isLandscape) 24.dp else 32.dp
+    val iconSize = if (isSmallScreen || isLandscape) 26.dp else 32.dp
+    val iconFontSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
 
     Card(
         modifier = Modifier
@@ -254,31 +334,61 @@ fun PlaylistSongItem(
             )
 
             // Song info
-            Column(modifier = Modifier.weight(1f)) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line - "Title - Artist - Key: G" (Key in green)
                 Text(
-                    text = song.title,
+                    text = buildAnnotatedString {
+                        // Title
+                        append(song.title)
+
+                        // Artist
+                        if (!song.artist.isNullOrBlank()) {
+                            append(" - ")
+                            append(song.artist)
+                        }
+
+                        // Key in green
+                        if (!song.key.isNullOrBlank()) {
+                            append(" - ")
+                            withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                append("Key: ${song.key}")
+                            }
+                        }
+                    },
                     fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                if (!song.artist.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+            } else {
+                // PORTRAIT: Multi-line layout
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = song.artist,
+                        text = song.title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    if (!song.artist.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = song.artist,
+                            fontSize = subtitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+                }
+
+                // Key badge (only in portrait)
+                if (!song.key.isNullOrBlank()) {
+                    Text(
+                        text = song.key,
                         fontSize = subtitleSize,
-                        color = Color(0xFF9E9E9E)
+                        color = Color(0xFF43A047),
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-            }
-
-            // Key badge
-            if (!song.key.isNullOrBlank()) {
-                Text(
-                    text = song.key,
-                    fontSize = subtitleSize,
-                    color = Color(0xFF43A047),
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
             }
 
             // Move up button
@@ -340,38 +450,40 @@ fun AddSongsDialog(
 
     var selectedSongs by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
-        title = {
-            BoxWithConstraints {
-                val titleSize = if (maxWidth < 360.dp) 16.sp else 18.sp
-                val subtitleSize = if (maxWidth < 360.dp) 10.sp else 12.sp
+    BoxWithConstraints {
+        val isSmallScreen = maxWidth < 360.dp
+        val titleSize = if (isSmallScreen) 16.sp else 18.sp
+        val selectedSize = if (isSmallScreen) 11.sp else 12.sp
+        val titleTextSize = if (isSmallScreen) 13.sp else 14.sp
+        val artistSize = if (isSmallScreen) 11.sp else 12.sp
+        val textSize = if (isSmallScreen) 12.sp else 14.sp
+        val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+        val dialogHeight = minOf(maxHeight * 0.7f, 400.dp)
+        val cardPadding = if (isSmallScreen) 10.dp else 12.dp
+
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = {
                 Column {
-                    Text("Add Songs", color = Color.White, fontSize = titleSize)
+                    Text("Add Songs", fontSize = titleSize, color = Color.White)
                     if (selectedSongs.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${selectedSongs.size} selected",
-                            fontSize = subtitleSize,
+                            fontSize = selectedSize,
                             color = Color(0xFF43A047),
                             fontWeight = FontWeight.Normal
                         )
                     }
                 }
-            }
-        },
-        text = {
-            BoxWithConstraints {
-                val isSmallScreen = maxWidth < 360.dp
-                val textSize = if (isSmallScreen) 12.sp else 14.sp
-                val dialogHeight = if (isSmallScreen) 350.dp else 400.dp
-
+            },
+            text = {
                 Column {
                     if (availableSongs.isEmpty()) {
-                        Text("All songs are already in this playlist", color = Color(0xFF9E9E9E), fontSize = textSize)
+                        Text("All songs are already in this playlist", fontSize = textSize, color = Color(0xFF9E9E9E))
                     } else {
                         LazyColumn(modifier = Modifier.height(dialogHeight)) {
                         items(availableSongs.size) { index ->
@@ -393,71 +505,73 @@ fun AddSongsDialog(
                                     containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
                                 )
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = song.title,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White,
-                                            fontSize = textSize
-                                        )
-                                        if (!song.artist.isNullOrBlank()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(cardPadding),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = song.artist,
-                                                fontSize = if (isSmallScreen) 10.sp else 12.sp,
-                                                color = Color(0xFF9E9E9E)
+                                                text = song.title,
+                                                fontSize = titleTextSize,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                maxLines = 1
                                             )
+                                            if (!song.artist.isNullOrBlank()) {
+                                                Text(
+                                                    text = song.artist,
+                                                    fontSize = artistSize,
+                                                    color = Color(0xFF9E9E9E),
+                                                    maxLines = 1
+                                                )
+                                            }
                                         }
-                                    }
 
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = null,
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = Color(0xFF43A047),
-                                            uncheckedColor = Color(0xFF616161)
+                                        Checkbox(
+                                            checked = isSelected,
+                                            onCheckedChange = null,
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = Color(0xFF43A047),
+                                                uncheckedColor = Color(0xFF616161)
+                                            )
                                         )
-                                    )
-                                }
+                                    }
                             }
                         }
                     }
                 }
             }
-            }
         },
         confirmButton = {
-            if (availableSongs.isNotEmpty() && selectedSongs.isNotEmpty()) {
-                Button(
-                    onClick = {
-                        val songsToAdd = availableSongs.filter { selectedSongs.contains(it.id) }
-                        if (songsToAdd.size > 1 && onAddMultipleSongs != null) {
-                            // Use bulk add for multiple songs (avoids race condition)
-                            onAddMultipleSongs(songsToAdd)
-                        } else {
-                            // Use single add for one song
-                            songsToAdd.forEach { song -> onAddSong(song) }
-                        }
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF43A047)
-                    )
-                ) {
-                    Text("Add ${selectedSongs.size} Song${if (selectedSongs.size > 1) "s" else ""}")
+                if (availableSongs.isNotEmpty() && selectedSongs.isNotEmpty()) {
+                    Button(
+                        onClick = {
+                            val songsToAdd = availableSongs.filter { selectedSongs.contains(it.id) }
+                            if (songsToAdd.size > 1 && onAddMultipleSongs != null) {
+                                // Use bulk add for multiple songs (avoids race condition)
+                                onAddMultipleSongs(songsToAdd)
+                            } else {
+                                // Use single add for one song
+                                songsToAdd.forEach { song -> onAddSong(song) }
+                            }
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF43A047)
+                        )
+                    ) {
+                        Text("Add ${selectedSongs.size} Song${if (selectedSongs.size > 1) "s" else ""}", fontSize = buttonTextSize)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFF9E9E9E))
-            }
-        }
-    )
+        )
+    }
 }
