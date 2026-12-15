@@ -65,15 +65,16 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
         when (part) {
             is LinePart.Text -> {
                 val text = part.text
-                // Split text by spaces to avoid breaking words
-                val words = text.split(" ")
+                // Split text by spaces to avoid breaking words, filter empty strings
+                val words = text.split(" ").filter { it.isNotEmpty() }
 
                 for ((index, word) in words.withIndex()) {
                     val wordWithSpace = if (index < words.size - 1) "$word " else word
                     val wordLength = wordWithSpace.length
 
                     // Check if adding this word would exceed limit
-                    if (currentLength + wordLength > maxCharsPerLine && currentLength > 0) {
+                    // If word itself is longer than max, allow it (edge case: very long word)
+                    if (currentLength + wordLength > maxCharsPerLine && currentLength > 0 && wordLength <= maxCharsPerLine) {
                         // Save current chunk
                         chunks.add(
                             VisualChunk(
@@ -108,7 +109,8 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
                 }
 
                 // Check if adding this chord+text would exceed limit
-                if (currentLength + columnWidth > maxCharsPerLine && currentLength > 0) {
+                // If chord+text itself is longer than max, allow it (edge case)
+                if (currentLength + columnWidth > maxCharsPerLine && currentLength > 0 && columnWidth <= maxCharsPerLine) {
                     // Save current chunk
                     chunks.add(
                         VisualChunk(
