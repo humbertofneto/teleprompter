@@ -460,9 +460,9 @@ fun PlayerScreen(
                     (contentPadding * 2).toPx() + (cardInnerPadding * 2).toPx() + (2.dp * 2).toPx() // border width
                 }
                 val availableWidthPx = with(density) {
-                    (this@BoxWithConstraints.maxWidth.toPx() - totalHorizontalPadding) * 0.9f // 10% safety margin
+                    (this@BoxWithConstraints.maxWidth.toPx() - totalHorizontalPadding) * 0.97f // 3% safety margin
                 }
-                val charWidthPx = with(density) { (fontSize * 0.65f).sp.toPx() } // More conservative monospace approx
+                val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
             Column(
