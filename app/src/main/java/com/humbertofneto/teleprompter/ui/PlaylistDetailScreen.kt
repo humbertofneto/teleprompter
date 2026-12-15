@@ -349,31 +349,42 @@ fun AddSongsDialog(
 
     var selectedSongs by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
-        title = {
-            Column {
-                Text("Add Songs", color = Color.White)
-                if (selectedSongs.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${selectedSongs.size} selected",
-                        fontSize = 12.sp,
-                        color = Color(0xFF43A047),
-                        fontWeight = FontWeight.Normal
-                    )
+    BoxWithConstraints {
+        val isSmallScreen = maxWidth < 360.dp
+        val titleSize = if (isSmallScreen) 16.sp else 18.sp
+        val selectedSize = if (isSmallScreen) 11.sp else 12.sp
+        val titleTextSize = if (isSmallScreen) 13.sp else 14.sp
+        val artistSize = if (isSmallScreen) 11.sp else 12.sp
+        val textSize = if (isSmallScreen) 12.sp else 14.sp
+        val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+        val dialogHeight = minOf(maxHeight * 0.7f, 400.dp)
+        val cardPadding = if (isSmallScreen) 10.dp else 12.dp
+
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = {
+                Column {
+                    Text("Add Songs", fontSize = titleSize, color = Color.White)
+                    if (selectedSongs.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${selectedSongs.size} selected",
+                            fontSize = selectedSize,
+                            color = Color(0xFF43A047),
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
                 }
-            }
-        },
-        text = {
-            Column {
-                if (availableSongs.isEmpty()) {
-                    Text("All songs are already in this playlist", color = Color(0xFF9E9E9E))
-                } else {
-                    LazyColumn(modifier = Modifier.height(400.dp)) {
+            },
+            text = {
+                Column {
+                    if (availableSongs.isEmpty()) {
+                        Text("All songs are already in this playlist", fontSize = textSize, color = Color(0xFF9E9E9E))
+                    } else {
+                        LazyColumn(modifier = Modifier.height(dialogHeight)) {
                         items(availableSongs.size) { index ->
                             val song = availableSongs[index]
                             val isSelected = selectedSongs.contains(song.id)
@@ -393,37 +404,40 @@ fun AddSongsDialog(
                                     containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
                                 )
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = song.title,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        )
-                                        if (!song.artist.isNullOrBlank()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(cardPadding),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = song.artist,
-                                                fontSize = 12.sp,
-                                                color = Color(0xFF9E9E9E)
+                                                text = song.title,
+                                                fontSize = titleTextSize,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White,
+                                                maxLines = 1
                                             )
+                                            if (!song.artist.isNullOrBlank()) {
+                                                Text(
+                                                    text = song.artist,
+                                                    fontSize = artistSize,
+                                                    color = Color(0xFF9E9E9E),
+                                                    maxLines = 1
+                                                )
+                                            }
                                         }
-                                    }
 
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = null,
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = Color(0xFF43A047),
-                                            uncheckedColor = Color(0xFF616161)
+                                        Checkbox(
+                                            checked = isSelected,
+                                            onCheckedChange = null,
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = Color(0xFF43A047),
+                                                uncheckedColor = Color(0xFF616161)
+                                            )
                                         )
-                                    )
-                                }
+                                    }
                             }
                         }
                     }
@@ -431,31 +445,32 @@ fun AddSongsDialog(
             }
         },
         confirmButton = {
-            if (availableSongs.isNotEmpty() && selectedSongs.isNotEmpty()) {
-                Button(
-                    onClick = {
-                        val songsToAdd = availableSongs.filter { selectedSongs.contains(it.id) }
-                        if (songsToAdd.size > 1 && onAddMultipleSongs != null) {
-                            // Use bulk add for multiple songs (avoids race condition)
-                            onAddMultipleSongs(songsToAdd)
-                        } else {
-                            // Use single add for one song
-                            songsToAdd.forEach { song -> onAddSong(song) }
-                        }
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF43A047)
-                    )
-                ) {
-                    Text("Add ${selectedSongs.size} Song${if (selectedSongs.size > 1) "s" else ""}")
+                if (availableSongs.isNotEmpty() && selectedSongs.isNotEmpty()) {
+                    Button(
+                        onClick = {
+                            val songsToAdd = availableSongs.filter { selectedSongs.contains(it.id) }
+                            if (songsToAdd.size > 1 && onAddMultipleSongs != null) {
+                                // Use bulk add for multiple songs (avoids race condition)
+                                onAddMultipleSongs(songsToAdd)
+                            } else {
+                                // Use single add for one song
+                                songsToAdd.forEach { song -> onAddSong(song) }
+                            }
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF43A047)
+                        )
+                    ) {
+                        Text("Add ${selectedSongs.size} Song${if (selectedSongs.size > 1) "s" else ""}", fontSize = buttonTextSize)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFF9E9E9E))
-            }
-        }
-    )
+        )
+    }
 }

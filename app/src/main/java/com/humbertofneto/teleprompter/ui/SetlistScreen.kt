@@ -50,27 +50,28 @@ fun GigScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
+    val appHeaderSize = if (isLandscape) 20.sp else 28.sp
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header - hidden in landscape
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "GigScroll",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047)
-                )
-            }
+        // App Header - smaller in landscape
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF1E1E1E))
+                .padding(appHeaderPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "GigScroll",
+                fontSize = appHeaderSize,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF43A047)
+            )
         }
 
         // Content

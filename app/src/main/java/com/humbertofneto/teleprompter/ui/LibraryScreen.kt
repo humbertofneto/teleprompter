@@ -55,6 +55,8 @@ fun LibraryScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
+    val appHeaderSize = if (isLandscape) 20.sp else 28.sp
     val headerPadding = if (isLandscape) 8.dp else 16.dp
     val titleSize = if (isLandscape) 16.sp else 20.sp
     val countSize = if (isLandscape) 12.sp else 14.sp
@@ -64,22 +66,20 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
     ) {
-        // App Header - hidden in landscape
-        if (!isLandscape) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF1E1E1E))
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "GigScroll",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047)
-                )
-            }
+        // App Header - smaller in landscape
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF1E1E1E))
+                .padding(appHeaderPadding),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "GigScroll",
+                fontSize = appHeaderSize,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF43A047)
+            )
         }
 
         // Library info bar - compact in landscape
@@ -90,7 +90,6 @@ fun LibraryScreen(
                 .padding(
                     start = headerPadding,
                     end = headerPadding,
-                    top = if (isLandscape) 8.dp else 0.dp,
                     bottom = headerPadding
                 )
         ) {
@@ -328,96 +327,36 @@ fun AddToPlaylistDialog(
     var showCreateField by remember { mutableStateOf(playlists.isEmpty()) }
     var selectedPlaylistIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text("Add \"${song.title}\"", color = Color.White)
-        },
-        containerColor = Color(0xFF1E1E1E),  // Dark background
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
-        text = {
-            Column(modifier = Modifier.height(400.dp)) {
-                if (playlists.isEmpty()) {
-                    // No playlists - show only create field
-                    Text(
-                        text = "No playlists yet",
-                        fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextField(
-                        value = newPlaylistName,
-                        onValueChange = { newPlaylistName = it },
-                        placeholder = { Text("New playlist name...", color = Color(0xFF757575)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = TextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedContainerColor = Color(0xFF2E2E2E),
-                            unfocusedContainerColor = Color(0xFF2E2E2E),
-                            cursorColor = Color(0xFF43A047),
-                            focusedIndicatorColor = Color(0xFF43A047),
-                            unfocusedIndicatorColor = Color(0xFF616161)
+    BoxWithConstraints {
+        val isSmallScreen = maxWidth < 360.dp
+        val titleSize = if (isSmallScreen) 16.sp else 18.sp
+        val textSize = if (isSmallScreen) 12.sp else 14.sp
+        val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+        val dialogHeight = minOf(maxHeight * 0.7f, 400.dp)
+        val cardPadding = if (isSmallScreen) 10.dp else 12.dp
+
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text("Add \"${song.title}\"", fontSize = titleSize, color = Color.White, maxLines = 1)
+            },
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            text = {
+                Column(modifier = Modifier.height(dialogHeight)) {
+                    if (playlists.isEmpty()) {
+                        // No playlists - show only create field
+                        Text(
+                            text = "No playlists yet",
+                            fontSize = textSize,
+                            color = Color(0xFF9E9E9E)
                         )
-                    )
-                } else {
-                    // Has playlists - show list
-                    LazyColumn(modifier = Modifier.weight(1f)) {
-                        items(playlists) { playlist ->
-                            val isSelected = selectedPlaylistIds.contains(playlist.id)
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .combinedClickable(
-                                        onClick = {
-                                            selectedPlaylistIds = if (isSelected) {
-                                                selectedPlaylistIds - playlist.id
-                                            } else {
-                                                selectedPlaylistIds + playlist.id
-                                            }
-                                        }
-                                    ),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = playlist.name,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = null,
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = Color(0xFF43A047),
-                                            uncheckedColor = Color(0xFF616161)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Create new playlist option
-                    if (showCreateField) {
+                        Spacer(modifier = Modifier.height(8.dp))
                         TextField(
                             value = newPlaylistName,
                             onValueChange = { newPlaylistName = it },
-                            placeholder = { Text("New playlist name...", color = Color(0xFF757575)) },
+                            placeholder = { Text("New playlist name...", fontSize = textSize, color = Color(0xFF757575)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = TextFieldDefaults.colors(
@@ -428,14 +367,86 @@ fun AddToPlaylistDialog(
                                 cursorColor = Color(0xFF43A047),
                                 focusedIndicatorColor = Color(0xFF43A047),
                                 unfocusedIndicatorColor = Color(0xFF616161)
-                            )
+                            ),
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
                         )
                     } else {
-                        TextButton(
-                            onClick = { showCreateField = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("+ Create new playlist", color = Color(0xFF43A047))
+                        // Has playlists - show list
+                        LazyColumn(modifier = Modifier.weight(1f)) {
+                            items(playlists) { playlist ->
+                                val isSelected = selectedPlaylistIds.contains(playlist.id)
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                        .combinedClickable(
+                                            onClick = {
+                                                selectedPlaylistIds = if (isSelected) {
+                                                    selectedPlaylistIds - playlist.id
+                                                } else {
+                                                    selectedPlaylistIds + playlist.id
+                                                }
+                                            }
+                                        ),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (isSelected) Color(0xFF2E5F3E) else Color(0xFF2E2E2E)
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(cardPadding),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = playlist.name,
+                                            fontSize = textSize,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1
+                                        )
+                                        Checkbox(
+                                            checked = isSelected,
+                                            onCheckedChange = null,
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = Color(0xFF43A047),
+                                                uncheckedColor = Color(0xFF616161)
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Create new playlist option
+                        if (showCreateField) {
+                            TextField(
+                                value = newPlaylistName,
+                                onValueChange = { newPlaylistName = it },
+                                placeholder = { Text("New playlist name...", fontSize = textSize, color = Color(0xFF757575)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = TextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedContainerColor = Color(0xFF2E2E2E),
+                                    unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    cursorColor = Color(0xFF43A047),
+                                    focusedIndicatorColor = Color(0xFF43A047),
+                                    unfocusedIndicatorColor = Color(0xFF616161)
+                                ),
+                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                            )
+                        } else {
+                            TextButton(
+                                onClick = { showCreateField = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("+ Create new playlist", fontSize = buttonTextSize, color = Color(0xFF43A047))
                         }
                     }
                 }
@@ -468,8 +479,9 @@ fun AddToPlaylistDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFF9E9E9E))
+                Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
             }
         }
-    )
+        )
+    }
 }

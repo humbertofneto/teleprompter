@@ -58,10 +58,10 @@ fun HomeScreen(
             val isSmallScreen = maxWidth < 400.dp
             val padding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
             val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 20.sp else 24.sp
-            val subtitleSize = if (isLandscape) 12.sp else if (isSmallScreen) 12.sp else 14.sp
+            val subtitleSize = if (isLandscape) 11.sp else if (isSmallScreen) 12.sp else 14.sp
             val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
             val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
-            val spacerHeight = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
+            val spacerHeight = if (isLandscape) 4.dp else if (isSmallScreen) 16.dp else 24.dp
 
             Column(
                 modifier = Modifier
@@ -69,24 +69,22 @@ fun HomeScreen(
                     .padding(padding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Fixed header section - hidden in landscape
+                // Fixed header section - smaller in landscape
+                Text(
+                    text = "Welcome to GigScroll",
+                    fontSize = titleSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
                 if (!isLandscape) {
-                    Text(
-                        text = "Welcome to GigScroll",
-                        fontSize = titleSize,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Your music companion for live performances",
                         fontSize = subtitleSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(spacerHeight))
-                } else {
-                    Spacer(modifier = Modifier.height(4.dp))
                 }
+                Spacer(modifier = Modifier.height(spacerHeight))
                 Button(
                     onClick = onImportClick,
                     colors = ButtonDefaults.buttonColors(
