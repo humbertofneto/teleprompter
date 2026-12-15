@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
                 val searchQuery by libraryViewModel.searchQuery.collectAsState()
                 val playlists by playlistViewModel.playlists.collectAsState()
 
-                var selectedTab by remember { mutableStateOf(0) }
+                var selectedTab by remember { mutableIntStateOf(0) }
                 val currentRoute by navController.currentBackStackEntryAsState()
 
                 // Detect landscape orientation
@@ -113,11 +113,11 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .background(Color(0xFF1E1E1E))
                             ) {
-                                // Adapt to screen size and orientation
+                                // Adapt to screen size (landscape is always false here due to line 109)
                                 val isSmallScreen = maxWidth < 400.dp
-                                val iconSize = if (isLandscape) 20.dp else if (isSmallScreen) 20.dp else 24.dp
-                                val labelFontSize = if (isLandscape) 10.sp else if (isSmallScreen) 10.sp else 12.sp
-                                val itemHeight = if (isLandscape) 56.dp else if (isSmallScreen) 64.dp else 80.dp
+                                val iconSize = if (isSmallScreen) 20.dp else 24.dp
+                                val labelFontSize = if (isSmallScreen) 10.sp else 12.sp
+                                val itemHeight = if (isSmallScreen) 64.dp else 80.dp
 
                                 Row(
                                     modifier = Modifier
@@ -255,6 +255,7 @@ class MainActivity : ComponentActivity() {
                     },
                     snackbarHost = {
                         // Center the custom-styled Snackbar on screen
+                        @Suppress("UnusedBoxWithConstraintsScope")
                         BoxWithConstraints(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
@@ -380,7 +381,7 @@ class MainActivity : ComponentActivity() {
                                     if (playlistIdFromNav != null) {
                                         playlistViewModel.getPlaylistSongsFlow(playlistIdFromNav)
                                     } else {
-                                        kotlinx.coroutines.flow.flowOf(emptyList())
+                                        flowOf(emptyList())
                                     }
                                 }.collectAsState(initial = emptyList())
 
@@ -497,7 +498,7 @@ class MainActivity : ComponentActivity() {
                 chordProContent = content
             )
             true
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
