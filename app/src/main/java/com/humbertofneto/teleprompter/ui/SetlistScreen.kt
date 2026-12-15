@@ -304,52 +304,61 @@ fun CreatePlaylistDialog(
 ) {
     var playlistName by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
-        title = { Text("Create Playlist", color = Color.White) },
-        text = {
-            Column {
-                Text("Enter playlist name:", color = Color.White)
-                Spacer(modifier = Modifier.height(8.dp))
-                TextField(
-                    value = playlistName,
-                    onValueChange = { playlistName = it },
-                    placeholder = { Text("e.g., Friday Night Show", color = Color(0xFF757575)) },
-                    singleLine = true,
-                    colors = TextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedContainerColor = Color(0xFF2E2E2E),
-                        unfocusedContainerColor = Color(0xFF2E2E2E),
-                        cursorColor = Color(0xFF43A047),
-                        focusedIndicatorColor = Color(0xFF43A047),
-                        unfocusedIndicatorColor = Color(0xFF616161)
+    BoxWithConstraints {
+        val isSmallScreen = maxWidth < 360.dp
+        val titleSize = if (isSmallScreen) 16.sp else 18.sp
+        val textSize = if (isSmallScreen) 12.sp else 14.sp
+        val placeholderText = if (isSmallScreen) "e.g., Friday Night" else "e.g., Friday Night Show"
+        val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = Color(0xFF1E1E1E),
+            titleContentColor = Color.White,
+            textContentColor = Color.White,
+            title = { Text("Create Playlist", fontSize = titleSize, color = Color.White) },
+            text = {
+                Column {
+                    Text("Enter playlist name:", fontSize = textSize, color = Color.White)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it },
+                        placeholder = { Text(placeholderText, fontSize = textSize, color = Color(0xFF757575)) },
+                        singleLine = true,
+                        colors = TextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedContainerColor = Color(0xFF2E2E2E),
+                            unfocusedContainerColor = Color(0xFF2E2E2E),
+                            cursorColor = Color(0xFF43A047),
+                            focusedIndicatorColor = Color(0xFF43A047),
+                            unfocusedIndicatorColor = Color(0xFF616161)
+                        ),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
                     )
-                )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val trimmedName = playlistName.trim()
+                        if (trimmedName.isNotBlank()) onCreate(trimmedName)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF43A047)
+                    )
+                ) {
+                    Text("Create", fontSize = buttonTextSize)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val trimmedName = playlistName.trim()
-                    if (trimmedName.isNotBlank()) onCreate(trimmedName)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF43A047)
-                )
-            ) {
-                Text("Create")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color(0xFF9E9E9E))
-            }
-        }
-    )
+        )
+    }
 }
 
 // Keep old name for backward compatibility

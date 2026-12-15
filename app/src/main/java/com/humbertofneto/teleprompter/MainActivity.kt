@@ -246,10 +246,18 @@ class MainActivity : ComponentActivity() {
                     },
                     snackbarHost = {
                         // Center the custom-styled Snackbar on screen
-                        Box(
+                        BoxWithConstraints(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
+                            val messageSize = when {
+                                maxWidth < 360.dp -> 16.sp
+                                maxWidth < 600.dp -> 20.sp
+                                else -> 24.sp
+                            }
+                            val horizontalPadding = if (maxWidth < 360.dp) 24.dp else 32.dp
+                            val verticalPadding = if (maxWidth < 360.dp) 12.dp else 16.dp
+
                             SnackbarHost(hostState = snackbarHostState) { data ->
                                 // Custom Snackbar with same style as PlayerScreen indicators
                                 Box(
@@ -258,11 +266,11 @@ class MainActivity : ComponentActivity() {
                                             color = Color(0x6643A047),  // Transparent green (40% opacity)
                                             shape = RoundedCornerShape(16.dp)
                                         )
-                                        .padding(horizontal = 32.dp, vertical = 16.dp)
+                                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
                                 ) {
                                     Text(
                                         text = data.visuals.message,
-                                        fontSize = 24.sp,
+                                        fontSize = messageSize,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
                                     )
