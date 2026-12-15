@@ -20,6 +20,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 
@@ -183,17 +186,24 @@ fun RecentSongItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isLandscape) {
-                // LANDSCAPE: Single line - "Title - Artist  Key: G"
+                // LANDSCAPE: Single line - "Title - Artist - Key: G" (Key in green)
                 Text(
-                    text = buildString {
+                    text = buildAnnotatedString {
+                        // Title
                         append(song.title)
+
+                        // Artist
                         if (song.artist != null) {
                             append(" - ")
                             append(song.artist)
                         }
+
+                        // Key in green
                         if (song.key != null) {
-                            append("  Key: ")
-                            append(song.key)
+                            append(" - ")
+                            withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                append("Key: ${song.key}")
+                            }
                         }
                     },
                     fontSize = titleSize,

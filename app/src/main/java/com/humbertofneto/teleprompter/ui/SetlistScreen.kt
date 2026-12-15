@@ -160,7 +160,8 @@ fun GigScreen(
                                 playlist = playlist,
                                 onClick = { onPlaylistClick(playlist.id) },
                                 onDelete = { handleDeletePlaylist(playlist) },
-                                isSmallScreen = isSmallScreen || isLandscape
+                                isSmallScreen = isSmallScreen,
+                                isLandscape = isLandscape
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -192,6 +193,11 @@ fun GigScreen(
                     }
                 }
             }
+        }
+
+        // Landscape Tab Row - Bottom
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
         }
     }
 
@@ -249,11 +255,6 @@ fun GigScreen(
                 }
             }
         )
-
-        // Landscape Tab Row - Bottom
-        if (isLandscape) {
-            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
-        }
     }
 }
 
@@ -262,13 +263,14 @@ fun PlaylistItem(
     playlist: Playlist,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    isSmallScreen: Boolean = false
+    isSmallScreen: Boolean = false,
+    isLandscape: Boolean = false
 ) {
-    val cardPadding = if (isSmallScreen) 12.dp else 16.dp
-    val titleSize = if (isSmallScreen) 16.sp else 18.sp
-    val subtitleSize = if (isSmallScreen) 11.sp else 12.sp
-    val iconSize = if (isSmallScreen) 28.dp else 32.dp
-    val iconFontSize = if (isSmallScreen) 16.sp else 18.sp
+    val cardPadding = if (isSmallScreen || isLandscape) 10.dp else 16.dp
+    val titleSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
+    val subtitleSize = if (isSmallScreen || isLandscape) 11.sp else 12.sp
+    val iconSize = if (isSmallScreen || isLandscape) 28.dp else 32.dp
+    val iconFontSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
 
     Card(
         modifier = Modifier
@@ -286,19 +288,32 @@ fun PlaylistItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line - "Name - Tap to view songs"
                 Text(
-                    text = playlist.name,
+                    text = "${playlist.name} - Tap to view songs",
                     fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Tap to view songs",
-                    fontSize = subtitleSize,
-                    color = Color(0xFF9E9E9E)
-                )
+            } else {
+                // PORTRAIT: Multi-line layout
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = playlist.name,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tap to view songs",
+                        fontSize = subtitleSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                }
             }
 
             // Delete button

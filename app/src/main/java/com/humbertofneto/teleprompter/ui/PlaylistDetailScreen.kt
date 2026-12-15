@@ -16,6 +16,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Song
 
 @Composable
@@ -162,7 +165,8 @@ fun PlaylistDetailScreen(
                                         onReorder(newOrder)
                                     }
                                 } else null,
-                                isSmallScreen = isSmallScreen || isLandscape
+                                isSmallScreen = isSmallScreen,
+                                isLandscape = isLandscape
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -237,14 +241,15 @@ fun PlaylistSongItem(
     onRemove: () -> Unit,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
-    isSmallScreen: Boolean = false
+    isSmallScreen: Boolean = false,
+    isLandscape: Boolean = false
 ) {
-    val cardPadding = if (isSmallScreen) 10.dp else 16.dp
-    val titleSize = if (isSmallScreen) 14.sp else 16.sp
-    val subtitleSize = if (isSmallScreen) 11.sp else 12.sp
-    val positionWidth = if (isSmallScreen) 28.dp else 32.dp
-    val iconSize = if (isSmallScreen) 28.dp else 32.dp
-    val iconFontSize = if (isSmallScreen) 16.sp else 18.sp
+    val cardPadding = if (isSmallScreen || isLandscape) 8.dp else 16.dp
+    val titleSize = if (isSmallScreen || isLandscape) 13.sp else 16.sp
+    val subtitleSize = if (isSmallScreen || isLandscape) 11.sp else 12.sp
+    val positionWidth = if (isSmallScreen || isLandscape) 24.dp else 32.dp
+    val iconSize = if (isSmallScreen || isLandscape) 26.dp else 32.dp
+    val iconFontSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
 
     Card(
         modifier = Modifier
@@ -272,31 +277,61 @@ fun PlaylistSongItem(
             )
 
             // Song info
-            Column(modifier = Modifier.weight(1f)) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line - "Title - Artist - Key: G" (Key in green)
                 Text(
-                    text = song.title,
+                    text = buildAnnotatedString {
+                        // Title
+                        append(song.title)
+
+                        // Artist
+                        if (!song.artist.isNullOrBlank()) {
+                            append(" - ")
+                            append(song.artist)
+                        }
+
+                        // Key in green
+                        if (!song.key.isNullOrBlank()) {
+                            append(" - ")
+                            withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                append("Key: ${song.key}")
+                            }
+                        }
+                    },
                     fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                if (!song.artist.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
+            } else {
+                // PORTRAIT: Multi-line layout
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = song.artist,
+                        text = song.title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    if (!song.artist.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = song.artist,
+                            fontSize = subtitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+                }
+
+                // Key badge (only in portrait)
+                if (!song.key.isNullOrBlank()) {
+                    Text(
+                        text = song.key,
                         fontSize = subtitleSize,
-                        color = Color(0xFF9E9E9E)
+                        color = Color(0xFF43A047),
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
-            }
-
-            // Key badge
-            if (!song.key.isNullOrBlank()) {
-                Text(
-                    text = song.key,
-                    fontSize = subtitleSize,
-                    color = Color(0xFF43A047),
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
             }
 
             // Move up button

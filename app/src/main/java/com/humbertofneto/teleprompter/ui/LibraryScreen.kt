@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.SpanStyle
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.database.Playlist
 import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
@@ -124,7 +127,9 @@ fun LibraryScreen(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         placeholder = { Text("Search songs...", fontSize = 12.sp, color = Color(0xFF9E9E9E)) },
-                        modifier = Modifier.weight(0.6f),
+                        modifier = Modifier
+                            .weight(0.6f)
+                            .height(42.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFF2E2E2E),
                             unfocusedContainerColor = Color(0xFF2E2E2E),
@@ -135,6 +140,7 @@ fun LibraryScreen(
                             focusedIndicatorColor = Color(0xFF43A047),
                             unfocusedIndicatorColor = Color(0xFF616161)
                         ),
+                        shape = RoundedCornerShape(8.dp),
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp)
                     )
@@ -354,17 +360,24 @@ fun SongItem(
         ) {
             if (isLandscape) {
                 // LANDSCAPE: Single line layout
-                // Format: "Title - Artist Key: G"
+                // Format: "Title - Artist - Key: G" (Key in green)
                 Text(
-                    text = buildString {
+                    text = buildAnnotatedString {
+                        // Title
                         append(song.title)
+
+                        // Artist
                         if (song.artist != null) {
                             append(" - ")
                             append(song.artist)
                         }
+
+                        // Key in green
                         if (song.key != null) {
-                            append("  Key: ")
-                            append(song.key)
+                            append(" - ")
+                            withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                append("Key: ${song.key}")
+                            }
                         }
                     },
                     fontSize = titleSize,
