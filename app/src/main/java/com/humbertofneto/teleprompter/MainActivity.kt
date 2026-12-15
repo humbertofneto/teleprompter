@@ -97,20 +97,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Hide bottom nav when in Player screen
+                // Hide bottom nav when in Player screen or in landscape orientation
                 val showBottomNav = currentRoute?.destination?.route?.startsWith("player/") != true
+
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
                 Scaffold(
                     bottomBar = {
-                        if (showBottomNav) {
+                        if (showBottomNav && !isLandscape) {
                             @Suppress("UnusedBoxWithConstraintsScope")
                             BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(Color(0xFF1E1E1E))
                             ) {
-                                val configuration = LocalConfiguration.current
-                                val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
                                 // Adapt to screen size and orientation
                                 val isSmallScreen = maxWidth < 400.dp
