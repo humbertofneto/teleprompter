@@ -139,7 +139,8 @@ fun HomeScreen(
                             RecentSongItem(
                                 song = song,
                                 onClick = { onSongClick(song.id) },
-                                isSmallScreen = isSmallScreen || isLandscape
+                                isSmallScreen = isSmallScreen,
+                                isLandscape = isLandscape
                             )
                         }
                     }
@@ -155,10 +156,15 @@ fun HomeScreen(
 }
 
 @Composable
-fun RecentSongItem(song: Song, onClick: () -> Unit, isSmallScreen: Boolean = false) {
-    val cardPadding = if (isSmallScreen) 12.dp else 16.dp
-    val titleSize = if (isSmallScreen) 14.sp else 16.sp
-    val subtitleSize = if (isSmallScreen) 12.sp else 14.sp
+fun RecentSongItem(
+    song: Song,
+    onClick: () -> Unit,
+    isSmallScreen: Boolean = false,
+    isLandscape: Boolean = false
+) {
+    val cardPadding = if (isSmallScreen || isLandscape) 10.dp else 16.dp
+    val titleSize = if (isSmallScreen || isLandscape) 14.sp else 16.sp
+    val subtitleSize = if (isSmallScreen || isLandscape) 12.sp else 14.sp
 
     Card(
         modifier = Modifier
@@ -176,30 +182,53 @@ fun RecentSongItem(song: Song, onClick: () -> Unit, isSmallScreen: Boolean = fal
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line - "Title - Artist  Key: G"
                 Text(
-                    text = song.title,
+                    text = buildString {
+                        append(song.title)
+                        if (song.artist != null) {
+                            append(" - ")
+                            append(song.artist)
+                        }
+                        if (song.key != null) {
+                            append("  Key: ")
+                            append(song.key)
+                        }
+                    },
                     fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                if (song.artist != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+            } else {
+                // PORTRAIT: Multi-line layout
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = song.artist,
+                        text = song.title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    if (song.artist != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = song.artist,
+                            fontSize = subtitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+                }
+                if (song.key != null) {
+                    Text(
+                        text = song.key,
                         fontSize = subtitleSize,
-                        color = Color(0xFF9E9E9E)
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF43A047),
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
-            }
-            if (song.key != null) {
-                Text(
-                    text = song.key,
-                    fontSize = subtitleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF43A047),
-                    modifier = Modifier.padding(start = 8.dp)
-                )
             }
         }
     }

@@ -86,111 +86,172 @@ fun LibraryScreen(
             )
         }
 
-        // Library info bar - compact in landscape
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF1E1E1E))
-                .padding(
-                    start = headerPadding,
-                    end = headerPadding,
-                    bottom = headerPadding
-                )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "My Library",
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    text = "- ${songs.size} songs",
-                    fontSize = countSize,
-                    color = Color(0xFF9E9E9E)
-                )
-            }
-        }
-
-        // Search bar - responsive
-        val searchPadding = if (isLandscape) 8.dp else 16.dp
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(searchPadding)
-        ) {
-            TextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search songs...", color = Color(0xFF9E9E9E)) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF1E1E1E),
-                    unfocusedContainerColor = Color(0xFF1E1E1E),
-                    disabledContainerColor = Color(0xFF1E1E1E),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    cursorColor = Color(0xFF43A047),
-                    focusedIndicatorColor = Color(0xFF43A047),
-                    unfocusedIndicatorColor = Color(0xFF616161)
-                ),
-                singleLine = true
-            )
-        }
-
-        // Songs list
-        if (songs.isEmpty()) {
-            // Empty state - responsive
-            val emptyPadding = if (isLandscape) 16.dp else 32.dp
-            val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
-            val emptyTextSize = if (isLandscape) 12.sp else 14.sp
-            val emptySpacerHeight = if (isLandscape) 4.dp else 8.dp
-
+        // Header + Search Bar - side by side in landscape, stacked in portrait
+        if (isLandscape) {
+            // LANDSCAPE: Title + Search in same row
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(emptyPadding),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(horizontal = headerPadding, vertical = 8.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "No songs yet",
-                        fontSize = emptyTitleSize,
-                        color = Color(0xFF9E9E9E)
-                    )
-                    Spacer(modifier = Modifier.height(emptySpacerHeight))
-                    Text(
-                        text = "Go to Home to import songs",
-                        fontSize = emptyTextSize,
-                        color = Color(0xFF616161)
+                    // Title section - takes ~40% width
+                    Row(
+                        modifier = Modifier.weight(0.4f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Songs",
+                            fontSize = titleSize,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "- ${songs.size}",
+                            fontSize = countSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+
+                    // Search bar - takes ~60% width
+                    TextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text("Search songs...", fontSize = 12.sp, color = Color(0xFF9E9E9E)) },
+                        modifier = Modifier.weight(0.6f),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFF2E2E2E),
+                            unfocusedContainerColor = Color(0xFF2E2E2E),
+                            disabledContainerColor = Color(0xFF2E2E2E),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            cursorColor = Color(0xFF43A047),
+                            focusedIndicatorColor = Color(0xFF43A047),
+                            unfocusedIndicatorColor = Color(0xFF616161)
+                        ),
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp)
                     )
                 }
             }
         } else {
-            LazyColumn(
+            // PORTRAIT: Title and Search stacked (original layout)
+            Box(
                 modifier = Modifier
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                items(songs) { song ->
-                    SongItem(
-                        song = song,
-                        onClick = { onSongClick(song.id) },
-                        onLongClick = {
-                            selectedSong = song
-                            showAddToPlaylistDialog = true
-                        },
-                        onDeleteClick = { handleDeleteClick(song) }
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E1E1E))
+                    .padding(
+                        start = headerPadding,
+                        end = headerPadding,
+                        bottom = headerPadding
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "My Library",
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "- ${songs.size} songs",
+                        fontSize = countSize,
+                        color = Color(0xFF9E9E9E)
+                    )
                 }
             }
+
+            // Search bar below title in portrait
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                TextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    placeholder = { Text("Search songs...", color = Color(0xFF9E9E9E)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color(0xFF1E1E1E),
+                        unfocusedContainerColor = Color(0xFF1E1E1E),
+                        disabledContainerColor = Color(0xFF1E1E1E),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Color(0xFF43A047),
+                        focusedIndicatorColor = Color(0xFF43A047),
+                        unfocusedIndicatorColor = Color(0xFF616161)
+                    ),
+                    singleLine = true
+                )
+            }
+        }
+
+        // Songs list - takes remaining space
+        Box(modifier = Modifier.weight(1f)) {
+            if (songs.isEmpty()) {
+                // Empty state - responsive
+                val emptyPadding = if (isLandscape) 16.dp else 32.dp
+                val emptyTitleSize = if (isLandscape) 16.sp else 20.sp
+                val emptyTextSize = if (isLandscape) 12.sp else 14.sp
+                val emptySpacerHeight = if (isLandscape) 4.dp else 8.dp
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(emptyPadding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "No songs yet",
+                            fontSize = emptyTitleSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                        Spacer(modifier = Modifier.height(emptySpacerHeight))
+                        Text(
+                            text = "Go to Home to import songs",
+                            fontSize = emptyTextSize,
+                            color = Color(0xFF616161)
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    items(songs) { song ->
+                        SongItem(
+                            song = song,
+                            onClick = { onSongClick(song.id) },
+                            onLongClick = {
+                                selectedSong = song
+                                showAddToPlaylistDialog = true
+                            },
+                            onDeleteClick = { handleDeleteClick(song) },
+                            isLandscape = isLandscape
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+            }
+        }
+
+        // Landscape Tab Row - BOTTOM of screen
+        if (isLandscape) {
+            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
         }
     }
 
@@ -254,11 +315,6 @@ fun LibraryScreen(
                 }
             )
         }
-
-        // Landscape Tab Row - Bottom
-        if (isLandscape) {
-            LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
-        }
     }
 }
 
@@ -268,14 +324,13 @@ fun SongItem(
     song: Song,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    isLandscape: Boolean = false
 ) {
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val cardPadding = if (isLandscape) 12.dp else 16.dp
+    val cardPadding = if (isLandscape) 10.dp else 16.dp
     val titleSize = if (isLandscape) 14.sp else 18.sp
-    val artistSize = if (isLandscape) 12.sp else 14.sp
-    val keySize = if (isLandscape) 10.sp else 12.sp
+    val metadataSize = if (isLandscape) 12.sp else 14.sp
+    val keySize = if (isLandscape) 11.sp else 12.sp
     val deleteIconSize = if (isLandscape) 28.dp else 32.dp
     val deleteTextSize = if (isLandscape) 14.sp else 18.sp
 
@@ -297,30 +352,54 @@ fun SongItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            if (isLandscape) {
+                // LANDSCAPE: Single line layout
+                // Format: "Title - Artist Key: G"
                 Text(
-                    text = song.title,
+                    text = buildString {
+                        append(song.title)
+                        if (song.artist != null) {
+                            append(" - ")
+                            append(song.artist)
+                        }
+                        if (song.key != null) {
+                            append("  Key: ")
+                            append(song.key)
+                        }
+                    },
                     fontSize = titleSize,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
-                if (song.artist != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+            } else {
+                // PORTRAIT: Multi-line layout (original)
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
-                        text = song.artist,
-                        fontSize = artistSize,
-                        color = Color(0xFF9E9E9E)
+                        text = song.title,
+                        fontSize = titleSize,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
-                }
-                if (song.key != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Key: ${song.key}",
-                        fontSize = keySize,
-                        color = Color(0xFF43A047)
-                    )
+                    if (song.artist != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = song.artist,
+                            fontSize = metadataSize,
+                            color = Color(0xFF9E9E9E)
+                        )
+                    }
+                    if (song.key != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Key: ${song.key}",
+                            fontSize = keySize,
+                            color = Color(0xFF43A047)
+                        )
+                    }
                 }
             }
 
