@@ -123,22 +123,21 @@ fun LibraryScreen(
                     }
 
                     // Search bar - takes ~60% width
-                    TextField(
+                    OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = { Text("Search...", fontSize = 12.sp, color = Color(0xFF9E9E9E)) },
+                        placeholder = { Text("Search...", color = Color(0xFFAAAAAA)) },
                         modifier = Modifier
-                            .weight(0.6f)
-                            .height(42.dp),
-                        colors = TextFieldDefaults.colors(
+                            .weight(0.6f),
+                        colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color(0xFF2E2E2E),
                             unfocusedContainerColor = Color(0xFF2E2E2E),
                             disabledContainerColor = Color(0xFF2E2E2E),
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
                             cursorColor = Color(0xFF43A047),
-                            focusedIndicatorColor = Color(0xFF43A047),
-                            unfocusedIndicatorColor = Color(0xFF616161)
+                            focusedBorderColor = Color(0xFF43A047),
+                            unfocusedBorderColor = Color(0xFF616161)
                         ),
                         shape = RoundedCornerShape(8.dp),
                         singleLine = true,
