@@ -455,8 +455,14 @@ fun PlayerScreen(
                     .fillMaxWidth()
             ) {
                 val density = LocalDensity.current
-                val availableWidthPx = with(density) { this@BoxWithConstraints.maxWidth.toPx() - (contentPadding * 2).toPx() }
-                val charWidthPx = with(density) { (fontSize * 0.6f).sp.toPx() } // Monospace approx
+                // Calculate available width considering ALL paddings: contentPadding, cardInnerPadding, border, and safety margin
+                val totalHorizontalPadding = with(density) {
+                    (contentPadding * 2).toPx() + (cardInnerPadding * 2).toPx() + (2.dp * 2).toPx() // border width
+                }
+                val availableWidthPx = with(density) {
+                    (this@BoxWithConstraints.maxWidth.toPx() - totalHorizontalPadding) * 0.9f // 10% safety margin
+                }
+                val charWidthPx = with(density) { (fontSize * 0.65f).sp.toPx() } // More conservative monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
             Column(
