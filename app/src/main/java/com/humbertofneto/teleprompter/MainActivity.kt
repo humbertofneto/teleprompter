@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                 val configuration = LocalConfiguration.current
                 val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-                // Snackbar state for centered messages
+                // Message notification state
                 val snackbarHostState = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
 
@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity() {
                             val snackbarMaxWidth = maxWidth * 0.92f  // 92% of screen width (responsive)
 
                             SnackbarHost(hostState = snackbarHostState) { data ->
-                                // Custom Snackbar with responsive width
+                                // Custom notification with responsive width
                                 Box(
                                     modifier = Modifier
                                         .widthIn(max = snackbarMaxWidth)
