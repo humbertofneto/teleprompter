@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.database.Playlist
+import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
 
 @Composable
 fun LibraryScreen(
