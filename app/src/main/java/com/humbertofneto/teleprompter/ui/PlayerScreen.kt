@@ -281,7 +281,7 @@ fun PlayerScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
                 // Sections with cards
                 var verseCount = 0
@@ -586,7 +586,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("−", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         Box(
@@ -605,7 +605,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     } else {
                         // Not in playlist: Speed controls flanking centered play button
@@ -626,7 +626,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("−", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         // CENTER: Play/Pause Button (Red - Round, adaptive size)
@@ -681,7 +681,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -702,7 +702,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("⋮", fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("⋮", fontSize = if (isLandscape) 16.sp else 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         val menuWidth = if (isLandscape) 240.dp else 280.dp
