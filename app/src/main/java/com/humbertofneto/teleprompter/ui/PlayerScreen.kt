@@ -689,20 +689,20 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .background(Color(0xFF000000))
             ) {
-                // Calculate sizes based on screen width (responsive)
+                // Calculate sizes based on screen width (responsive - grow/shrink with screen)
                 val screenWidth = maxWidth
-                val baseSizePx = (screenWidth.value / 20).coerceIn(32f, 48f)
+                val baseSizePx = (screenWidth.value / 15).coerceIn(32f, 72f)  // More aggressive growth, higher max
 
                 val compactButtonSize = baseSizePx.dp
-                val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 14f).sp
-                val compactLabelSize = (baseSizePx / 4.5f).coerceIn(8f, 11f).sp
-                val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 16f).sp
-                val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 16f).dp
-                val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 10f).dp
-                val compactSpacing = (baseSizePx / 3.5f).coerceIn(8f, 14f).dp
-                val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 10f).dp
-                val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 8f).dp
-                val compactBorderRadius = (baseSizePx / 4f).coerceIn(8f, 12f).dp
+                val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 18f).sp  // Allow larger fonts
+                val compactLabelSize = (baseSizePx / 4.5f).coerceIn(8f, 14f).sp
+                val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 20f).sp
+                val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 24f).dp  // More padding on large screens
+                val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 14f).dp
+                val compactSpacing = (baseSizePx / 3.5f).coerceIn(8f, 20f).dp  // More spacing on large screens
+                val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 14f).dp
+                val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 10f).dp
+                val compactBorderRadius = (baseSizePx / 4f).coerceIn(8f, 16f).dp
 
                 Row(
                     modifier = Modifier
@@ -714,6 +714,7 @@ fun PlayerScreen(
                 ) {
                 // === 1. MODE (Manual / BPM) ===
                 Column(
+                    modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -770,6 +771,7 @@ fun PlayerScreen(
 
                 // === 2. KEY (Transpose) ===
                 Column(
+                    modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -828,6 +830,7 @@ fun PlayerScreen(
                 // === 3. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
                 Column(
+                    modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -895,6 +898,7 @@ fun PlayerScreen(
 
                 // === 4. SAVE SCROLL SPEED ===
                 Column(
+                    modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -955,6 +959,7 @@ fun PlayerScreen(
 
                 // === 5. FONT SIZE ===
                 Column(
+                    modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
