@@ -340,6 +340,14 @@ fun PlayerScreen(
                 // Load preferred scroll speed (or default 1.0x)
                 scrollSpeed = song.preferredScrollSpeed ?: 1.0f
 
+                // Load BPM from database (or default 120)
+                manualBPM = song.tempo ?: 120
+
+                // If song has no BPM, reset to MANUAL mode
+                if (song.tempo == null) {
+                    scrollMode = "MANUAL"
+                }
+
                 chordProContent = song.chordProContent
                 songTitle = song.title
 
@@ -351,8 +359,10 @@ fun PlayerScreen(
             }
             isLoading = false
         } else {
-            // Sample song always uses default speed
+            // Sample song always uses default speed and BPM
             scrollSpeed = 1.0f
+            manualBPM = 120
+            scrollMode = "MANUAL"
             baseSong = parser.parse(chordProContent)
             isLoading = false
         }
@@ -1308,73 +1318,81 @@ fun PlayerScreen(
 
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
-            AlertDialog(
-                onDismissRequest = { showBPMDialog = false },
-                containerColor = Color(0xFF2E2E2E),
-                title = {
-                    Text(
-                        "Define BPM",
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                },
-                text = {
-                    Column(
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    ) {
-                        Text(
-                            "This song doesn't have a BPM defined.",
-                            color = Color(0xFFE0E0E0),
-                            fontSize = 14.sp
-                        )
-                        Spacer(modifier = Modifier.height(20.dp))
-                        OutlinedTextField(
-                            value = bpmInputText,
-                            onValueChange = {
-                                if (it.all { char -> char.isDigit() } && it.length <= 3) {
-                                    bpmInputText = it
-                                }
-                            },
-                            label = { Text("BPM (40-300)", color = Color(0xFF9E9E9E)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = Color(0xFF1976D2),
-                                unfocusedBorderColor = Color(0xFF616161)
+            BoxWithConstraints {
+                val isSmallScreen = maxWidth < 360.dp
+                val titleSize = if (isSmallScreen) 16.sp else 18.sp
+                val textSize = if (isSmallScreen) 12.sp else 14.sp
+                val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+
+                AlertDialog(
+                    onDismissRequest = { showBPMDialog = false },
+                    containerColor = Color(0xFF1E1E1E),
+                    titleContentColor = Color.White,
+                    textContentColor = Color.White,
+                    title = { Text("Set BPM", fontSize = titleSize, color = Color.White) },
+                    text = {
+                        Column {
+                            Text(
+                                "This song doesn't have a BPM defined. Enter BPM value:",
+                                fontSize = textSize,
+                                color = Color.White
                             )
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            val bpm = bpmInputText.toIntOrNull()
-                            if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
-                                // Save BPM to database
-                                viewModel.updateSongTempo(songId, bpm)
-                                // Activate BPM mode
-                                manualBPM = bpm
-                                scrollMode = "BPM"
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TextField(
+                                value = bpmInputText,
+                                onValueChange = {
+                                    if (it.all { char -> char.isDigit() } && it.length <= 3) {
+                                        bpmInputText = it
+                                    }
+                                },
+                                placeholder = { Text("e.g., 120", fontSize = textSize, color = Color(0xFF757575)) },
+                                singleLine = true,
+                                colors = TextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedContainerColor = Color(0xFF2E2E2E),
+                                    unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    cursorColor = Color(0xFF43A047),
+                                    focusedIndicatorColor = Color(0xFF43A047),
+                                    unfocusedIndicatorColor = Color(0xFF616161)
+                                ),
+                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val bpm = bpmInputText.toIntOrNull()
+                                if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
+                                    // Save BPM to database
+                                    viewModel.updateSongTempo(songId, bpm)
+                                    // Activate BPM mode
+                                    manualBPM = bpm
+                                    scrollMode = "BPM"
+                                }
+                                showBPMDialog = false
+                                bpmInputText = "120"  // Reset for next time
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF43A047)
+                            )
+                        ) {
+                            Text("Create", fontSize = buttonTextSize)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                showBPMDialog = false
+                                bpmInputText = "120"  // Reset for next time
                             }
-                            showBPMDialog = false
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF43A047)
-                        )
-                    ) {
-                        Text("Set BPM", color = Color.White)
+                        ) {
+                            Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
+                        }
                     }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = { showBPMDialog = false }
-                    ) {
-                        Text("Cancel", color = Color(0xFF9E9E9E))
-                    }
-                }
-            )
+                )
+            }
         }
     }
 }
