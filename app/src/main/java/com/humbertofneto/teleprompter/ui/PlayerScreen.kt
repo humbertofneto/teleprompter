@@ -672,19 +672,19 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            val compactBarHeight = if (isLandscape) 36.dp else 40.dp
-            val compactButtonSize = if (isLandscape) 26.dp else 30.dp
-            val compactFontSize = if (isLandscape) 10.sp else 11.sp
+            val compactBarHeight = if (isLandscape) 50.dp else 56.dp
+            val compactButtonSize = if (isLandscape) 24.dp else 28.dp
+            val compactFontSize = if (isLandscape) 9.sp else 10.sp
             val compactLabelSize = if (isLandscape) 8.sp else 9.sp
-            val compactValueSize = if (isLandscape) 11.sp else 12.sp
+            val compactValueSize = if (isLandscape) 10.sp else 11.sp
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(compactBarHeight)
                     .background(Color(0xFF1E1E1E))
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // === 1. TOGGLE MODE: Manual / BPM ===
@@ -1312,15 +1312,24 @@ fun PlayerScreen(
         if (showBPMDialog) {
             AlertDialog(
                 onDismissRequest = { showBPMDialog = false },
+                containerColor = Color(0xFF2E2E2E),
                 title = {
-                    Text("BPM Not Defined", fontWeight = FontWeight.Bold)
+                    Text(
+                        "Define BPM",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 },
                 text = {
-                    Column {
-                        Text("This song doesn't have a BPM defined.")
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Would you like to set the BPM now?", fontWeight = FontWeight.Medium)
-                        Spacer(modifier = Modifier.height(12.dp))
+                    Column(
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    ) {
+                        Text(
+                            "This song doesn't have a BPM defined.",
+                            color = Color(0xFFE0E0E0),
+                            fontSize = 14.sp
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
                         OutlinedTextField(
                             value = bpmInputText,
                             onValueChange = {
@@ -1328,14 +1337,20 @@ fun PlayerScreen(
                                     bpmInputText = it
                                 }
                             },
-                            label = { Text("BPM (40-300)") },
+                            label = { Text("BPM (40-300)", color = Color(0xFF9E9E9E)) },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = Color(0xFF1976D2),
+                                unfocusedBorderColor = Color(0xFF616161)
+                            )
                         )
                     }
                 },
                 confirmButton = {
-                    TextButton(
+                    Button(
                         onClick = {
                             val bpm = bpmInputText.toIntOrNull()
                             if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
@@ -1346,16 +1361,19 @@ fun PlayerScreen(
                                 scrollMode = "BPM"
                             }
                             showBPMDialog = false
-                        }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF43A047)
+                        )
                     ) {
-                        Text("Set BPM")
+                        Text("Set BPM", color = Color.White)
                     }
                 },
                 dismissButton = {
                     TextButton(
                         onClick = { showBPMDialog = false }
                     ) {
-                        Text("Cancel")
+                        Text("Cancel", color = Color(0xFF9E9E9E))
                     }
                 }
             )
