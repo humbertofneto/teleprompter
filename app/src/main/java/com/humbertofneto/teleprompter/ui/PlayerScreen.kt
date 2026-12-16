@@ -1244,9 +1244,9 @@ fun PlayerScreen(
                 }  // End Row
                 }  // End Box (padding)
             }  // End BoxWithConstraints
-        }  // End Column with controls
         }  // End main Column (back button + content + controls)
 
+        // Overlays (inside main Box but outside Column)
         val overlayPadding = if (isLandscape) 16.dp else 32.dp
         val overlayTextSize = if (isLandscape) 18.sp else 24.sp
         val overlayPaddingHorizontal = if (isLandscape) 24.dp else 32.dp
