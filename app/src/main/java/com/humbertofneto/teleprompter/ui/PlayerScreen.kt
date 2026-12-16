@@ -1205,6 +1205,9 @@ fun PlayerScreen(
                             Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
+                }
+            }
+        }
 
         val overlayPadding = if (isLandscape) 16.dp else 32.dp
         val overlayTextSize = if (isLandscape) 18.sp else 24.sp
