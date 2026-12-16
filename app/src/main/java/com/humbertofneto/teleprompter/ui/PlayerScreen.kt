@@ -691,24 +691,20 @@ fun PlayerScreen(
             ) {
                 // Calculate sizes based on screen width (responsive)
                 val screenWidth = maxWidth
-                val baseSize = (screenWidth.value / 20).dp.coerceIn(32.dp, 48.dp)
+                val baseSizePx = (screenWidth.value / 20).coerceIn(32f, 48f)
 
-                val compactButtonSize = baseSize
-                val compactFontSize = (baseSize.value / 3.5f).sp.coerceIn(10.sp, 14.sp)
-                val compactLabelSize = (baseSize.value / 4.5f).sp.coerceIn(8.sp, 11.sp)
-                val compactValueSize = (baseSize.value / 3f).sp.coerceIn(12.sp, 16.sp)
-                val compactPaddingH = (baseSize.value / 3f).dp.coerceIn(10.dp, 16.dp)
-                val compactPaddingV = (baseSize.value / 5f).dp.coerceIn(6.dp, 10.dp)
-                val compactSpacing = (baseSize.value / 3.5f).dp.coerceIn(8.dp, 14.dp)
-                val compactBarPadding = (baseSize.value / 5f).dp.coerceIn(6.dp, 10.dp)
-                val compactButtonSpacing = (baseSize.value / 7f).dp.coerceIn(4.dp, 8.dp)
-                val compactBorderRadius = (baseSize.value / 4f).dp.coerceIn(8.dp, 12.dp)
+                val compactButtonSize = baseSizePx.dp
+                val compactFontSize = (baseSizePx / 3.5f).sp.coerceIn(10.sp, 14.sp)
+                val compactLabelSize = (baseSizePx / 4.5f).sp.coerceIn(8.sp, 11.sp)
+                val compactValueSize = (baseSizePx / 3f).sp.coerceIn(12.sp, 16.sp)
+                val compactSpacing = (baseSizePx / 3.5f).dp.coerceIn(8.dp, 14.dp)
+                val compactBarPadding = (baseSizePx / 5f).dp.coerceIn(6.dp, 10.dp)
+                val compactButtonSpacing = (baseSizePx / 7f).dp.coerceIn(4.dp, 8.dp)
+                val compactBorderRadius = (baseSizePx / 4f).dp.coerceIn(8.dp, 12.dp)
 
-                Box(
-                    modifier = Modifier.padding(horizontal = compactBarPadding, vertical = compactBarPadding)
-                ) {
                 Row(
                     modifier = Modifier
+                        .padding(horizontal = compactBarPadding, vertical = compactBarPadding)
                         .widthIn(min = if (isLandscape) screenWidth else 0.dp)
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = if (isLandscape) Arrangement.SpaceEvenly else Arrangement.spacedBy(compactSpacing),
@@ -1011,8 +1007,6 @@ fun PlayerScreen(
                             Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
                         }
                     }
-                }
-
                 }
             }
 
