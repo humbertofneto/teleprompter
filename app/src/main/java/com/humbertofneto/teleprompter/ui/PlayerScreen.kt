@@ -1242,8 +1242,7 @@ fun PlayerScreen(
                 }
 
                 }  // End Row
-                }  // End Box (padding)
-            }  // End BoxWithConstraints
+            }  // End BoxWithConstraints (main controls)
         }  // End main Column (back button + content + controls)
 
         // Overlays (inside main Box but outside Column)
