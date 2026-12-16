@@ -430,7 +430,6 @@ fun PlayerScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
-    val backButtonSize = if (isLandscape) 14.sp else 16.sp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
     val cardInnerPadding = if (isLandscape) 12.dp else 16.dp
     val sectionTitleSpacing = if (isLandscape) 8.dp else 12.dp
@@ -658,7 +657,7 @@ fun PlayerScreen(
                 .background(Color(0xFF121212))
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
-            // ===== NOVA BARRA COMPACTA COM TODOS OS CONTROLES =====
+            // ===== COMPACT BAR WITH ALL CONTROLS =====
             val compactBarHeight = if (isLandscape) 34.dp else 38.dp
             val compactButtonHeight = if (isLandscape) 28.dp else 32.dp
             val compactFontSize = if (isLandscape) 10.sp else 11.sp
@@ -853,7 +852,7 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 4. BPM (desabilitado em modo MANUAL) ===
+                // === 4. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -982,7 +981,7 @@ fun PlayerScreen(
                 }
             }
 
-            // Pequeno espaço entre barra compacta e barra de controles principal
+            // Small space between compact bar and main controls bar
             Spacer(modifier = Modifier.height(2.dp))
 
             @Suppress("UnusedBoxWithConstraintsScope")
