@@ -386,12 +386,23 @@ fun SongItem(
                     modifier = Modifier.weight(1f)
                 )
             } else {
-                // PORTRAIT: Multi-line layout (original)
+                // PORTRAIT: Title with Key on same line to save vertical space
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = song.title,
+                        text = buildAnnotatedString {
+                            // Title
+                            append(song.title)
+
+                            // Key in green (same line as title)
+                            if (song.key != null) {
+                                append(" - ")
+                                withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
+                                    append("Key: ${song.key}")
+                                }
+                            }
+                        },
                         fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -402,14 +413,6 @@ fun SongItem(
                             text = song.artist,
                             fontSize = metadataSize,
                             color = Color(0xFF9E9E9E)
-                        )
-                    }
-                    if (song.key != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Key: ${song.key}",
-                            fontSize = keySize,
-                            color = Color(0xFF43A047)
                         )
                     }
                 }

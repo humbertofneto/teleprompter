@@ -743,7 +743,7 @@ fun PlayerScreen(
                                 .size(playButtonSize)
                                 .scale(if (isPlaying) scale else 1f)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF44336))
+                                .background(if (isPlaying) Color(0xFFF44336) else Color(0xFF43A047))
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
@@ -839,7 +839,7 @@ fun PlayerScreen(
                                 .size(playButtonSize)
                                 .scale(if (isPlaying) scale else 1f)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF44336))
+                                .background(if (isPlaying) Color(0xFFF44336) else Color(0xFF43A047))
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
@@ -1053,7 +1053,7 @@ fun PlayerScreen(
                                 showMenu = false
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF616161)  // Gray
+                                containerColor = Color(0xFF1976D2)
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -1069,11 +1069,11 @@ fun PlayerScreen(
                                 showMenu = false
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF43A047)  // Green
+                                containerColor = Color(0xFF1976D2)
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("💾 Save", fontSize = menuButtonTextSize, color = Color.White)
+                            Text("Save", fontSize = menuButtonTextSize, color = Color.White)
                         }
                     }
                 }
