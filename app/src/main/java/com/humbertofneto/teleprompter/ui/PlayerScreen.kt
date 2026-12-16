@@ -408,15 +408,33 @@ fun PlayerScreen(
     }
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollState.maxValue) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
-                // Read current speed value directly (not from key)
-                val currentSpeed = scrollSpeed
-                // Check if user manually scrolled (value changed unexpectedly)
-                val scrollIncrement = (currentSpeed * 1.67f).toInt() // Smooth increment per frame
+
+                // Calculate effective speed based on mode
+                val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                    // BPM mode: calculate speed to finish scroll when song ends
+
+                    // 1. Estimate song duration based on content
+                    val totalLines = currentSong?.lines?.size ?: 100
+                    val beatsPerLine = 2.0f  // Average: 2 beats per line (adjustable)
+                    val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+
+                    // 2. Calculate pixels per second to finish on time
+                    val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+
+                    // 3. Convert to speed factor (60fps, baseline is ~1.67 pixels/frame)
+                    // Speed factor = (pixels/second) / (60 fps * 1.67 baseline)
+                    pixelsPerSecond / (60f * 1.67f)
+                } else {
+                    // Manual mode: use user-defined speed
+                    scrollSpeed
+                }
+
+                val scrollIncrement = (effectiveSpeed * 1.67f).toInt() // Smooth increment per frame
                 val expectedScroll = lastScrollValue + scrollIncrement
 
                 // Try to scroll, handle edge cases
