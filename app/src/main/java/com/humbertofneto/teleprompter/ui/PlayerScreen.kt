@@ -1011,6 +1011,7 @@ fun PlayerScreen(
                     }
                 }
             }
+            }
 
             // Small space between compact bar and main controls bar
             Spacer(modifier = Modifier.height(2.dp))
