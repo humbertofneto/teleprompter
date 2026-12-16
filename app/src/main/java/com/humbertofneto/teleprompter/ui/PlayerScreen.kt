@@ -694,8 +694,8 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .height(compactBarHeight)
                     .background(Color(0xFF1E1E1E))
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -717,7 +717,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(if (scrollMode == "MANUAL") Color(0xFF43A047) else Color(0xFF424242))
+                                .background(if (scrollMode == "MANUAL") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable { scrollMode = "MANUAL" }
                                 .padding(horizontal = 8.dp),
                             contentAlignment = Alignment.Center
@@ -728,7 +728,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(if (scrollMode == "BPM") Color(0xFF43A047) else Color(0xFF424242))
+                                .background(if (scrollMode == "BPM") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable {
                                     if (currentSong?.tempo != null) {
                                         scrollMode = "BPM"
@@ -761,7 +761,8 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonHeight)
+                                .height(compactButtonHeight)
+                                .widthIn(min = compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -786,7 +787,8 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonHeight)
+                                .height(compactButtonHeight)
+                                .widthIn(min = compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -825,7 +827,8 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonHeight)
+                                .height(compactButtonHeight)
+                                .widthIn(min = compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable(enabled = bpmEnabled) {
@@ -854,7 +857,8 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonHeight)
+                                .height(compactButtonHeight)
+                                .widthIn(min = compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable(enabled = bpmEnabled) {
@@ -956,7 +960,8 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonHeight)
+                                .height(compactButtonHeight)
+                                .widthIn(min = compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -981,7 +986,8 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonHeight)
+                                .height(compactButtonHeight)
+                                .widthIn(min = compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
