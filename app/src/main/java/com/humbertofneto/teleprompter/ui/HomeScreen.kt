@@ -68,9 +68,10 @@ fun HomeScreen(
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val isSmallScreen = maxWidth < 400.dp
+            val isVerySmallScreen = maxWidth < 360.dp
             val padding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
             val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 20.sp else 24.sp
-            val subtitleSize = if (isLandscape) 11.sp else if (isSmallScreen) 12.sp else 14.sp
+            val subtitleSize = if (isLandscape) 11.sp else if (isVerySmallScreen) 11.sp else if (isSmallScreen) 12.sp else 14.sp
             val buttonFontSize = if (isLandscape) 12.sp else if (isSmallScreen) 14.sp else 16.sp
             val buttonHeight = if (isLandscape) 40.dp else if (isSmallScreen) 44.dp else 48.dp
             val spacerHeight = if (isLandscape) 4.dp else if (isSmallScreen) 16.dp else 24.dp
@@ -93,7 +94,10 @@ fun HomeScreen(
                     Text(
                         text = "Your music companion for live performances",
                         fontSize = subtitleSize,
-                        color = Color(0xFF9E9E9E)
+                        color = Color(0xFF9E9E9E),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(0.95f),
+                        lineHeight = (subtitleSize.value * 1.3f).sp
                     )
                 }
                 Spacer(modifier = Modifier.height(spacerHeight))
