@@ -683,16 +683,16 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            val compactButtonHeight = if (isLandscape) 48.dp else 48.dp
-            val compactFontSize = if (isLandscape) 14.sp else 14.sp
-            val compactLabelSize = if (isLandscape) 11.sp else 11.sp
-            val compactValueSize = if (isLandscape) 15.sp else 15.sp
-            val compactPaddingH = if (isLandscape) 16.dp else 16.dp
-            val compactPaddingV = if (isLandscape) 10.dp else 10.dp
-            val compactSpacing = if (isLandscape) 12.dp else 12.dp
-            val compactBarPadding = if (isLandscape) 6.dp else 6.dp
-            val compactButtonSpacing = if (isLandscape) 4.dp else 4.dp
-            val compactLabelSpacing = if (isLandscape) 2.dp else 2.dp
+            val compactButtonHeight = if (isLandscape) 32.dp else 36.dp
+            val compactFontSize = if (isLandscape) 10.sp else 11.sp
+            val compactLabelSize = if (isLandscape) 8.sp else 9.sp
+            val compactValueSize = if (isLandscape) 11.sp else 12.sp
+            val compactPaddingH = if (isLandscape) 10.dp else 12.dp
+            val compactPaddingV = if (isLandscape) 4.dp else 6.dp
+            val compactSpacing = if (isLandscape) 8.dp else 10.dp
+            val compactBarPadding = if (isLandscape) 4.dp else 5.dp
+            val compactButtonSpacing = if (isLandscape) 3.dp else 4.dp
+            val compactLabelSpacing = if (isLandscape) 1.dp else 2.dp
 
             Box(
                 modifier = Modifier
