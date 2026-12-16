@@ -695,16 +695,17 @@ fun PlayerScreen(
             val compactButtonSpacing = 6.dp
             val compactBorderRadius = 10.dp
 
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF000000))  // Pure black like reference
                     .padding(horizontal = compactBarPadding, vertical = compactBarPadding)
             ) {
+                val screenWidth = maxWidth
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (!isLandscape) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+                        .widthIn(min = if (isLandscape) screenWidth else 0.dp)
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = if (isLandscape) Arrangement.SpaceEvenly else Arrangement.spacedBy(compactSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
