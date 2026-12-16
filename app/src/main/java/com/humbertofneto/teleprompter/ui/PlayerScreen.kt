@@ -693,7 +693,6 @@ fun PlayerScreen(
             val compactSpacing = if (isLandscape) 6.dp else 8.dp
             val compactBarPadding = if (isLandscape) 3.dp else 4.dp
             val compactButtonSpacing = if (isLandscape) 2.dp else 3.dp
-            val compactLabelSpacing = if (isLandscape) 1.dp else 1.dp
 
             Box(
                 modifier = Modifier
