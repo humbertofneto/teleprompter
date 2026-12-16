@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -754,11 +755,11 @@ fun PlayerScreen(
                             text = currentSong?.key?.let { key ->
                                 transposeEngine.transpose(key, transposeSemitones)
                             } ?: "?",
-                            fontSize = compactFontSize + 1.sp,
+                            fontSize = (compactFontSize.value + 1).sp,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.widthIn(min = 20.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
 
                         Box(
@@ -823,7 +824,7 @@ fun PlayerScreen(
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.widthIn(min = 28.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
 
                         Box(
@@ -895,7 +896,7 @@ fun PlayerScreen(
                             color = if (bpmEnabled) Color.White else Color(0xFF757575),
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.widthIn(min = 32.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
 
                         Box(
