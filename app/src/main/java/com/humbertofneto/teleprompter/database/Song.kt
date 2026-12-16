@@ -20,5 +20,7 @@ data class Song(
     val composer: String? = null,
     val copyright: String? = null,
     val capo: Int? = null,
-    val time: String? = null  // Time signature (e.g., "4/4")
+    val time: String? = null,  // Time signature (e.g., "4/4")
+    // User preferences
+    val preferredScrollSpeed: Float? = null  // Auto-scroll speed preference (default 1.0x if null)
 )

@@ -134,6 +134,26 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun saveScrollSpeed(songId: Int, speed: Float) {
+        viewModelScope.launch {
+            try {
+                repository.updateScrollSpeed(songId, speed)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    fun clearScrollSpeed(songId: Int) {
+        viewModelScope.launch {
+            try {
+                repository.clearScrollSpeed(songId)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun addSampleSong() {
         val sampleChordPro = """
 {title: Amazing Grace}

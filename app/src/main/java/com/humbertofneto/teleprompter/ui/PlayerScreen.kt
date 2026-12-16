@@ -330,6 +330,9 @@ fun PlayerScreen(
         if (songId != null && viewModel != null) {
             val song = viewModel.getSongById(songId)
             if (song != null) {
+                // Load preferred scroll speed (or default 1.0x)
+                scrollSpeed = song.preferredScrollSpeed ?: 1.0f
+
                 chordProContent = song.chordProContent
                 songTitle = song.title
 
@@ -341,7 +344,8 @@ fun PlayerScreen(
             }
             isLoading = false
         } else {
-            // Parse sample song
+            // Sample song always uses default speed
+            scrollSpeed = 1.0f
             baseSong = parser.parse(chordProContent)
             isLoading = false
         }
@@ -739,7 +743,7 @@ fun PlayerScreen(
                                 .size(playButtonSize)
                                 .scale(if (isPlaying) scale else 1f)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF44336))
+                                .background(if (isPlaying) Color(0xFFF44336) else Color(0xFF43A047))
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
@@ -835,7 +839,7 @@ fun PlayerScreen(
                                 .size(playButtonSize)
                                 .scale(if (isPlaying) scale else 1f)
                                 .clip(CircleShape)
-                                .background(Color(0xFFF44336))
+                                .background(if (isPlaying) Color(0xFFF44336) else Color(0xFF43A047))
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
@@ -1008,6 +1012,68 @@ fun PlayerScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("A+", fontSize = menuButtonTextSize, color = Color.White)
+                        }
+                    }
+                }
+
+                // Scroll Speed controls
+                Column(
+                    modifier = Modifier.padding(menuPadding)
+                ) {
+                    Text(
+                        "Scroll Speed",
+                        fontSize = menuLabelSize,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(menuSpacerHeight))
+
+                    // Current speed display
+                    Text(
+                        text = "Current: ${String.format(java.util.Locale.US, "%.1fx", scrollSpeed)}",
+                        fontSize = menuValueSize,
+                        color = Color.White,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(menuSpacerHeight))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Reset button (back to default 1.0x)
+                        Button(
+                            onClick = {
+                                scrollSpeed = 1.0f
+                                if (songId != null && viewModel != null) {
+                                    viewModel.clearScrollSpeed(songId)
+                                }
+                                showMenu = false
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF1976D2)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Reset", fontSize = menuButtonTextSize, color = Color.White)
+                        }
+
+                        // Save button
+                        Button(
+                            onClick = {
+                                if (songId != null && viewModel != null) {
+                                    viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                }
+                                showMenu = false
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF1976D2)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Save", fontSize = menuButtonTextSize, color = Color.White)
                         }
                     }
                 }
