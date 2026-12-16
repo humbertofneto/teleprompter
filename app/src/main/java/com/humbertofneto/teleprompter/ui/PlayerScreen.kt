@@ -262,7 +262,8 @@ fun PlayerScreen(
     playlistSongs: List<com.humbertofneto.teleprompter.database.Song>? = null,
     currentSongIndex: Int? = null,
     onNextSong: (() -> Unit)? = null,
-    onPreviousSong: (() -> Unit)? = null
+    onPreviousSong: (() -> Unit)? = null,
+    playlistName: String? = null
 ) {
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
@@ -441,13 +442,15 @@ fun PlayerScreen(
                 .fillMaxSize()
                 .background(Color(0xFF121212)) // Dark background like QME
         ) {
-            // Back button (if navigation provided)
+            // Back button with playlist name (if in playlist)
             if (onBackClick != null) {
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E1E1E))
-                    .padding(topBarPadding)
+                    .padding(topBarPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Green circle with arrow icon
                 val backCircleSize = if (isLandscape) 32.dp else 40.dp
@@ -465,9 +468,20 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back to Library",
+                        contentDescription = "Back",
                         tint = Color.White,
                         modifier = Modifier.size(backIconSize)
+                    )
+                }
+
+                // Playlist name (if in playlist)
+                if (playlistName != null) {
+                    Text(
+                        text = playlistName,
+                        fontSize = if (isLandscape) 14.sp else 16.sp,
+                        color = Color.White,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
                     )
                 }
             }
@@ -657,10 +671,11 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            val compactBarHeight = if (isLandscape) 34.dp else 38.dp
-            val compactButtonHeight = if (isLandscape) 28.dp else 32.dp
+            val compactBarHeight = if (isLandscape) 36.dp else 40.dp
+            val compactButtonSize = if (isLandscape) 26.dp else 30.dp
             val compactFontSize = if (isLandscape) 10.sp else 11.sp
             val compactLabelSize = if (isLandscape) 8.sp else 9.sp
+            val compactValueSize = if (isLandscape) 11.sp else 12.sp
 
             Row(
                 modifier = Modifier
@@ -668,8 +683,8 @@ fun PlayerScreen(
                     .height(compactBarHeight)
                     .background(Color(0xFF1E1E1E))
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp, vertical = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // === 1. TOGGLE MODE: Manual / BPM ===
@@ -719,60 +734,54 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 2. KEY (Transpose) ===
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                // === 2. KEY (Transpose) - Inline format ===
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "KEY",
+                        "Key:",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
+                        color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically
+
+                    Box(
+                        modifier = Modifier
+                            .size(compactButtonSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF424242))
+                            .clickable {
+                                transposeSemitones--
+                                showTransposeChange()
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    transposeSemitones--
-                                    showTransposeChange()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
+                        Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
 
-                        Text(
-                            text = currentSong?.key?.let { key ->
-                                transposeEngine.transpose(key, transposeSemitones)
-                            } ?: "?",
-                            fontSize = (compactFontSize.value + 1).sp,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 20.dp),
-                            textAlign = TextAlign.Center
-                        )
+                    Text(
+                        text = currentSong?.key?.let { key ->
+                            transposeEngine.transpose(key, transposeSemitones)
+                        } ?: "?",
+                        fontSize = compactValueSize,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.widthIn(min = 24.dp),
+                        textAlign = TextAlign.Center
+                    )
 
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    transposeSemitones++
-                                    showTransposeChange()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
+                    Box(
+                        modifier = Modifier
+                            .size(compactButtonSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF424242))
+                            .clickable {
+                                transposeSemitones++
+                                showTransposeChange()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -784,62 +793,56 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 3. FONT SIZE ===
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                // === 3. FONT SIZE - Inline format ===
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Font",
+                        "Font:",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
+                        color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically
+
+                    Box(
+                        modifier = Modifier
+                            .size(compactButtonSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF424242))
+                            .clickable {
+                                if (fontSize > 10) {
+                                    fontSize--
+                                    showFontChange()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    if (fontSize > 10) {
-                                        fontSize--
-                                        showFontChange()
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
+                        Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                    }
 
-                        Text(
-                            text = "${fontSize}sp",
-                            fontSize = compactFontSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 28.dp),
-                            textAlign = TextAlign.Center
-                        )
+                    Text(
+                        text = "${fontSize}sp",
+                        fontSize = compactValueSize,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.widthIn(min = 32.dp),
+                        textAlign = TextAlign.Center
+                    )
 
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    if (fontSize < 32) {
-                                        fontSize++
-                                        showFontChange()
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
+                    Box(
+                        modifier = Modifier
+                            .size(compactButtonSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF424242))
+                            .clickable {
+                                if (fontSize < 32) {
+                                    fontSize++
+                                    showFontChange()
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -851,133 +854,68 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 4. BPM (disabled in MANUAL mode) ===
+                // === 4. BPM (disabled in MANUAL mode) - Inline format ===
                 val bpmEnabled = scrollMode == "BPM"
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "BPM",
+                        "BPM:",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
+                        color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
-                                .clickable(enabled = bpmEnabled) {
-                                    if (bpmEnabled) {
-                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "−",
-                                fontSize = compactFontSize,
-                                color = if (bpmEnabled) Color.White else Color(0xFF757575),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
 
+                    Box(
+                        modifier = Modifier
+                            .size(compactButtonSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF424242))
+                            .clickable(enabled = bpmEnabled) {
+                                if (bpmEnabled) {
+                                    manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
-                            text = if (bpmEnabled) manualBPM.toString() else "—",
+                            "−",
                             fontSize = compactFontSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF757575),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 32.dp),
-                            textAlign = TextAlign.Center
+                            fontWeight = FontWeight.Bold
                         )
-
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
-                                .clickable(enabled = bpmEnabled) {
-                                    if (bpmEnabled) {
-                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "+",
-                                fontSize = compactFontSize,
-                                color = if (bpmEnabled) Color.White else Color(0xFF757575),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
                     }
-                }
 
-                // Divider
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(compactButtonHeight * 0.7f)
-                        .background(Color(0xFF424242))
-                )
-
-                // === 5. SCROLL SPEED (Save/Reset) ===
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
                     Text(
-                        "Scroll",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
+                        text = if (bpmEnabled) manualBPM.toString() else "—",
+                        fontSize = compactValueSize,
+                        color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.widthIn(min = 36.dp),
+                        textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .height(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    scrollSpeed = 1.0f
-                                    scrollMode = "MANUAL"
-                                    if (songId != null && viewModel != null) {
-                                        viewModel.clearScrollSpeed(songId)
-                                    }
-                                }
-                                .padding(horizontal = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Reset", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
-                        }
 
-                        Box(
-                            modifier = Modifier
-                                .height(compactButtonHeight)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    if (songId != null && viewModel != null) {
-                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                    }
+                    Box(
+                        modifier = Modifier
+                            .size(compactButtonSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF424242))
+                            .clickable(enabled = bpmEnabled) {
+                                if (bpmEnabled) {
+                                    manualBPM = (manualBPM + 5).coerceAtMost(300)
                                 }
-                                .padding(horizontal = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Save", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
-                        }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "+",
+                            fontSize = compactFontSize,
+                            color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
+
             }
 
             // Small space between compact bar and main controls bar
