@@ -694,13 +694,15 @@ fun PlayerScreen(
                 val baseSizePx = (screenWidth.value / 20).coerceIn(32f, 48f)
 
                 val compactButtonSize = baseSizePx.dp
-                val compactFontSize = (baseSizePx / 3.5f).sp.coerceIn(10.sp, 14.sp)
-                val compactLabelSize = (baseSizePx / 4.5f).sp.coerceIn(8.sp, 11.sp)
-                val compactValueSize = (baseSizePx / 3f).sp.coerceIn(12.sp, 16.sp)
-                val compactSpacing = (baseSizePx / 3.5f).dp.coerceIn(8.dp, 14.dp)
-                val compactBarPadding = (baseSizePx / 5f).dp.coerceIn(6.dp, 10.dp)
-                val compactButtonSpacing = (baseSizePx / 7f).dp.coerceIn(4.dp, 8.dp)
-                val compactBorderRadius = (baseSizePx / 4f).dp.coerceIn(8.dp, 12.dp)
+                val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 14f).sp
+                val compactLabelSize = (baseSizePx / 4.5f).coerceIn(8f, 11f).sp
+                val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 16f).sp
+                val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 16f).dp
+                val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 10f).dp
+                val compactSpacing = (baseSizePx / 3.5f).coerceIn(8f, 14f).dp
+                val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 10f).dp
+                val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 8f).dp
+                val compactBorderRadius = (baseSizePx / 4f).coerceIn(8f, 12f).dp
 
                 Row(
                     modifier = Modifier
