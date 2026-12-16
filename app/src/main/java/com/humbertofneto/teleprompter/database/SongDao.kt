@@ -48,4 +48,7 @@ interface SongDao {
 
     @Query("UPDATE songs SET preferredScrollSpeed = NULL WHERE id = :songId")
     suspend fun clearScrollSpeed(songId: Int)
+
+    @Query("UPDATE songs SET tempo = :tempo WHERE id = :songId")
+    suspend fun updateTempo(songId: Int, tempo: Int)
 }

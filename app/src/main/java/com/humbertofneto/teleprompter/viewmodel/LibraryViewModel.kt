@@ -154,6 +154,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateSongTempo(songId: Int, tempo: Int) {
+        viewModelScope.launch {
+            try {
+                repository.updateTempo(songId, tempo)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun addSampleSong() {
         val sampleChordPro = """
 {title: Amazing Grace}

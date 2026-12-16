@@ -322,6 +322,8 @@ fun PlayerScreen(
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
+    var showBPMDialog by remember { mutableStateOf(false) }
+    var bpmInputText by remember { mutableStateOf("120") }
 
     val scope = rememberCoroutineScope()
 
@@ -711,6 +713,9 @@ fun PlayerScreen(
                                 if (currentSong?.tempo != null) {
                                     scrollMode = "BPM"
                                     manualBPM = currentSong.tempo
+                                } else {
+                                    // Show dialog to set BPM
+                                    showBPMDialog = true
                                 }
                             }
                             .padding(horizontal = 10.dp),
@@ -719,7 +724,7 @@ fun PlayerScreen(
                         Text(
                             "BPM",
                             fontSize = compactFontSize,
-                            color = if (currentSong?.tempo != null) Color.White else Color(0xFF757575),
+                            color = Color.White,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -1303,5 +1308,58 @@ fun PlayerScreen(
             }
         }
         }  // End Box for transpose indicator
+
+        // BPM Dialog (when song has no BPM defined)
+        if (showBPMDialog) {
+            AlertDialog(
+                onDismissRequest = { showBPMDialog = false },
+                title = {
+                    Text("BPM Not Defined", fontWeight = FontWeight.Bold)
+                },
+                text = {
+                    Column {
+                        Text("This song doesn't have a BPM defined.")
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text("Would you like to set the BPM now?", fontWeight = FontWeight.Medium)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = bpmInputText,
+                            onValueChange = {
+                                if (it.all { char -> char.isDigit() } && it.length <= 3) {
+                                    bpmInputText = it
+                                }
+                            },
+                            label = { Text("BPM (40-300)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val bpm = bpmInputText.toIntOrNull()
+                            if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
+                                // Save BPM to database
+                                viewModel.updateSongTempo(songId, bpm)
+                                // Activate BPM mode
+                                manualBPM = bpm
+                                scrollMode = "BPM"
+                            }
+                            showBPMDialog = false
+                        }
+                    ) {
+                        Text("Set BPM")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showBPMDialog = false }
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
     }
 }
