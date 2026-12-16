@@ -115,7 +115,6 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
                             val chunk = remainingText.substring(0, breakPoint + 1)
                             currentChordBuilder.append(" ".repeat(chunk.length))
                             currentLyricsBuilder.append(chunk)
-                            currentLength += chunk.length
                             remainingText = remainingText.substring(breakPoint + 1)
 
                             // Start new chunk
