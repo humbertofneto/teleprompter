@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -112,7 +114,6 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
                             val chunk = remainingText.substring(0, breakPoint + 1)
                             currentChordBuilder.append(" ".repeat(chunk.length))
                             currentLyricsBuilder.append(chunk)
-                            currentLength += chunk.length
                             remainingText = remainingText.substring(breakPoint + 1)
 
                             // Start new chunk
@@ -260,7 +261,8 @@ fun PlayerScreen(
     playlistSongs: List<com.humbertofneto.teleprompter.database.Song>? = null,
     currentSongIndex: Int? = null,
     onNextSong: (() -> Unit)? = null,
-    onPreviousSong: (() -> Unit)? = null
+    onPreviousSong: (() -> Unit)? = null,
+    playlistName: String? = null
 ) {
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
@@ -306,6 +308,7 @@ fun PlayerScreen(
     var songTitle by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(songId != null) }
     var baseSong by remember { mutableStateOf<com.humbertofneto.teleprompter.model.ChordProSong?>(null) }
+    var dbSong by remember { mutableStateOf<com.humbertofneto.teleprompter.database.Song?>(null) }  // Song from database
 
     val parser = remember { ChordProParser() }
     val transposeEngine = remember { TransposeEngine() }
@@ -313,10 +316,14 @@ fun PlayerScreen(
     var transposeSemitones by remember { mutableIntStateOf(0) }
     var fontSize by remember { mutableIntStateOf(16) }
     var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
+    var scrollMode by remember { mutableStateOf("MANUAL") }  // "MANUAL" or "BPM"
+    var manualBPM by remember { mutableIntStateOf(120) }  // User-adjustable BPM
     var isPlaying by remember { mutableStateOf(false) }
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
+    var showBPMDialog by remember { mutableStateOf(false) }
+    var bpmInputText by remember { mutableStateOf("120") }
 
     val scope = rememberCoroutineScope()
 
@@ -329,9 +336,18 @@ fun PlayerScreen(
 
         if (songId != null && viewModel != null) {
             val song = viewModel.getSongById(songId)
+            dbSong = song  // Store in state variable for access throughout the composable
             if (song != null) {
                 // Load preferred scroll speed (or default 1.0x)
                 scrollSpeed = song.preferredScrollSpeed ?: 1.0f
+
+                // Load BPM from database (or default 120)
+                manualBPM = song.tempo ?: 120
+
+                // If song has no BPM, reset to MANUAL mode
+                if (song.tempo == null) {
+                    scrollMode = "MANUAL"
+                }
 
                 chordProContent = song.chordProContent
                 songTitle = song.title
@@ -344,8 +360,10 @@ fun PlayerScreen(
             }
             isLoading = false
         } else {
-            // Sample song always uses default speed
+            // Sample song always uses default speed and BPM
             scrollSpeed = 1.0f
+            manualBPM = 120
+            scrollMode = "MANUAL"
             baseSong = parser.parse(chordProContent)
             isLoading = false
         }
@@ -390,15 +408,33 @@ fun PlayerScreen(
     }
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollState.maxValue) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
-                // Read current speed value directly (not from key)
-                val currentSpeed = scrollSpeed
-                // Check if user manually scrolled (value changed unexpectedly)
-                val scrollIncrement = (currentSpeed * 1.67f).toInt() // Smooth increment per frame
+
+                // Calculate effective speed based on mode
+                val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                    // BPM mode: calculate speed to finish scroll when song ends
+
+                    // 1. Estimate song duration based on content
+                    val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
+                    val beatsPerLine = 2.0f  // Average: 2 beats per line (adjustable)
+                    val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+
+                    // 2. Calculate pixels per second to finish on time
+                    val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+
+                    // 3. Convert to speed factor (60fps, baseline is ~1.67 pixels/frame)
+                    // Speed factor = (pixels/second) / (60 fps * 1.67 baseline)
+                    pixelsPerSecond / (60f * 1.67f)
+                } else {
+                    // Manual mode: use user-defined speed
+                    scrollSpeed
+                }
+
+                val scrollIncrement = (effectiveSpeed * 1.67f).toInt() // Smooth increment per frame
                 val expectedScroll = lastScrollValue + scrollIncrement
 
                 // Try to scroll, handle edge cases
@@ -425,7 +461,6 @@ fun PlayerScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
-    val backButtonSize = if (isLandscape) 14.sp else 16.sp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
     val cardInnerPadding = if (isLandscape) 12.dp else 16.dp
     val sectionTitleSpacing = if (isLandscape) 8.dp else 12.dp
@@ -438,13 +473,15 @@ fun PlayerScreen(
                 .fillMaxSize()
                 .background(Color(0xFF121212)) // Dark background like QME
         ) {
-            // Back button (if navigation provided)
+            // Back button with playlist name (if in playlist)
             if (onBackClick != null) {
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E1E1E))
-                    .padding(topBarPadding)
+                    .padding(topBarPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Green circle with arrow icon
                 val backCircleSize = if (isLandscape) 32.dp else 40.dp
@@ -462,9 +499,20 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back to Library",
+                        contentDescription = "Back",
                         tint = Color.White,
                         modifier = Modifier.size(backIconSize)
+                    )
+                }
+
+                // Playlist name (if in playlist)
+                if (playlistName != null) {
+                    Text(
+                        text = playlistName,
+                        fontSize = if (isLandscape) 14.sp else 16.sp,
+                        color = Color.White,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
                     )
                 }
             }
@@ -646,7 +694,6 @@ fun PlayerScreen(
         }
 
         // Control bar - Clean layout with essential controls
-        var showMenu by remember { mutableStateOf(false) }
 
         Column(
             modifier = Modifier
@@ -654,6 +701,338 @@ fun PlayerScreen(
                 .background(Color(0xFF121212))
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
+            // ===== COMPACT BAR WITH ALL CONTROLS =====
+            @Suppress("UnusedBoxWithConstraintsScope")
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF000000))
+            ) {
+                // Calculate sizes based on screen width (responsive - balanced growth)
+                val screenWidth = maxWidth
+                val baseSizePx = (screenWidth.value / 17).coerceIn(32f, 52f)  // Balanced: grows but not excessive
+
+                val compactButtonSize = baseSizePx.dp
+                val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 15f).sp
+                val compactLabelSize = (baseSizePx / 4.5f).coerceIn(8f, 12f).sp
+                val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 17f).sp
+                val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 18f).dp
+                val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 11f).dp
+                val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 11f).dp
+                val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 9f).dp
+                val compactBorderRadius = (baseSizePx / 4f).coerceIn(8f, 13f).dp
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = compactBarPadding, vertical = compactBarPadding),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                // === 1. MODE (Manual / BPM) ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Mode",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
+                                .clickable { scrollMode = "MANUAL" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Manual",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
+                                .clickable {
+                                    dbSong?.tempo?.let { bpm ->
+                                        scrollMode = "BPM"
+                                        manualBPM = bpm
+                                    } ?: run {
+                                        showBPMDialog = true
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "BPM",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
+                    }
+                }
+
+
+                // === 2. KEY (Transpose) ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "KEY",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones--
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
+
+                        Text(
+                            text = currentSong?.key?.let { key ->
+                                transposeEngine.transpose(key, transposeSemitones)
+                            } ?: "?",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 28.dp),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones++
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+
+                // === 3. BPM (disabled in MANUAL mode) ===
+                val bpmEnabled = scrollMode == "BPM"
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "BPM",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Text(
+                            text = if (bpmEnabled) manualBPM.toString() else "—",
+                            fontSize = compactValueSize,
+                            color = if (bpmEnabled) Color.White else Color(0xFF555555),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 40.dp),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+
+                // === 4. SAVE SCROLL SPEED ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Speed",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    scrollSpeed = 1.0f
+                                    scrollMode = "MANUAL"
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.clearScrollSpeed(songId)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Reset",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Save",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
+                    }
+                }
+
+
+                // === 5. FONT SIZE ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Font",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (fontSize > 10) {
+                                        fontSize--
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
+
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 36.dp),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (fontSize < 32) {
+                                        fontSize++
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                }
+            }
+
+            // Small space between compact bar and main controls bar
+            Spacer(modifier = Modifier.height(2.dp))
+
             @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth()
@@ -877,213 +1256,13 @@ fun PlayerScreen(
                             Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
-
-                    // FAR RIGHT: Menu button (Gray - Responsive, smaller than others)
-                    Box {
-                        Box(
-                            modifier = Modifier
-                                .width(buttonHeight)  // Square button, much smaller than weight(1f)
-                                .height(buttonHeight)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF424242))
-                                .pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            showMenu = true
-                                        }
-                                    )
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("⋮", fontSize = if (isLandscape) 16.sp else 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-
-                        val menuWidth = if (isLandscape) 240.dp else 280.dp
-                        val menuPadding = if (isLandscape) 12.dp else 16.dp
-                        val menuLabelSize = if (isLandscape) 11.sp else 12.sp
-                        val menuButtonTextSize = if (isLandscape) 13.sp else 14.sp
-                        val menuValueSize = if (isLandscape) 14.sp else 16.sp
-                        val menuSpacerHeight = if (isLandscape) 6.dp else 8.dp
-
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false },
-                            modifier = Modifier
-                                .width(menuWidth)
-                                .background(Color(0xFF2E2E2E))
-                        ) {
-                // Transpose controls
-                Column(
-                    modifier = Modifier.padding(menuPadding)
-                ) {
-                    Text(
-                        "Transpose",
-                        fontSize = menuLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Button(
-                            onClick = {
-                                transposeSemitones--
-                                showTransposeChange()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("♭", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                        Text(
-                            text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = menuValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        Button(
-                            onClick = {
-                                transposeSemitones++
-                                showTransposeChange()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("♯", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                    }
                 }
 
-                // Font Size controls
-                Column(
-                    modifier = Modifier.padding(menuPadding)
-                ) {
-                    Text(
-                        "Font Size",
-                        fontSize = menuLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Button(
-                            onClick = {
-                                if (fontSize > 10) {
-                                    fontSize--
-                                    showFontChange()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("A−", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                        Text(
-                            text = "${fontSize}sp",
-                            fontSize = menuValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        Button(
-                            onClick = {
-                                if (fontSize < 32) {
-                                    fontSize++
-                                    showFontChange()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("A+", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                    }
-                }
+                }  // End Row
+            }  // End BoxWithConstraints (main controls)
+        }  // End main Column (back button + content + controls)
 
-                // Scroll Speed controls
-                Column(
-                    modifier = Modifier.padding(menuPadding)
-                ) {
-                    Text(
-                        "Scroll Speed",
-                        fontSize = menuLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-
-                    // Current speed display
-                    Text(
-                        text = "Current: ${String.format(java.util.Locale.US, "%.1fx", scrollSpeed)}",
-                        fontSize = menuValueSize,
-                        color = Color.White,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Reset button (back to default 1.0x)
-                        Button(
-                            onClick = {
-                                scrollSpeed = 1.0f
-                                if (songId != null && viewModel != null) {
-                                    viewModel.clearScrollSpeed(songId)
-                                }
-                                showMenu = false
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Reset", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-
-                        // Save button
-                        Button(
-                            onClick = {
-                                if (songId != null && viewModel != null) {
-                                    viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                }
-                                showMenu = false
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Save", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                    }
-                }
-            }
-                    }
-                }
-            }
-                }
-            }
-
+        // Overlays (inside main Box but outside Column)
         val overlayPadding = if (isLandscape) 16.dp else 32.dp
         val overlayTextSize = if (isLandscape) 18.sp else 24.sp
         val overlayPaddingHorizontal = if (isLandscape) 24.dp else 32.dp
@@ -1169,5 +1348,87 @@ fun PlayerScreen(
             }
         }
         }  // End Box for transpose indicator
+
+        // BPM Dialog (when song has no BPM defined)
+        if (showBPMDialog) {
+            @Suppress("UnusedBoxWithConstraintsScope")
+            BoxWithConstraints {
+                val isSmallScreen = maxWidth < 360.dp
+                val titleSize = if (isSmallScreen) 16.sp else 18.sp
+                val textSize = if (isSmallScreen) 12.sp else 14.sp
+                val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+
+                AlertDialog(
+                    onDismissRequest = { showBPMDialog = false },
+                    containerColor = Color(0xFF1E1E1E),
+                    titleContentColor = Color.White,
+                    textContentColor = Color.White,
+                    title = { Text("Set BPM", fontSize = titleSize, color = Color.White) },
+                    text = {
+                        Column {
+                            Text(
+                                "This song doesn't have a BPM defined. Enter BPM value:",
+                                fontSize = textSize,
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TextField(
+                                value = bpmInputText,
+                                onValueChange = {
+                                    if (it.all { char -> char.isDigit() } && it.length <= 3) {
+                                        bpmInputText = it
+                                    }
+                                },
+                                placeholder = { Text("e.g., 120", fontSize = textSize, color = Color(0xFF757575)) },
+                                singleLine = true,
+                                colors = TextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedContainerColor = Color(0xFF2E2E2E),
+                                    unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    cursorColor = Color(0xFF43A047),
+                                    focusedIndicatorColor = Color(0xFF43A047),
+                                    unfocusedIndicatorColor = Color(0xFF616161)
+                                ),
+                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val bpm = bpmInputText.toIntOrNull()
+                                if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
+                                    // Save BPM to database
+                                    viewModel.updateSongTempo(songId, bpm)
+                                    // Update dbSong state to reflect the new BPM
+                                    dbSong = dbSong?.copy(tempo = bpm)
+                                    // Activate BPM mode
+                                    manualBPM = bpm
+                                    scrollMode = "BPM"
+                                }
+                                showBPMDialog = false
+                                bpmInputText = "120"  // Reset for next time
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF43A047)
+                            )
+                        ) {
+                            Text("Create", fontSize = buttonTextSize)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                showBPMDialog = false
+                                bpmInputText = "120"  // Reset for next time
+                            }
+                        ) {
+                            Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
+                        }
+                    }
+                )
+            }
+        }
     }
 }
