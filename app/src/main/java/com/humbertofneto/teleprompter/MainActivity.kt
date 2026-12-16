@@ -391,6 +391,14 @@ class MainActivity : ComponentActivity() {
                                     playlistSongsForNav.indexOfFirst { it.id == songId }.takeIf { it >= 0 } ?: 0
                                 }
 
+                                // Get playlist name
+                                val allPlaylists by playlistViewModel.playlists.collectAsState()
+                                val currentPlaylist = remember(allPlaylists, playlistIdFromNav) {
+                                    if (playlistIdFromNav != null) {
+                                        allPlaylists.find { it.id == playlistIdFromNav }
+                                    } else null
+                                }
+
                                 PlayerScreen(
                                     songId = songId,
                                     onBackClick = {
@@ -419,7 +427,8 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         }
-                                    } else null
+                                    } else null,
+                                    playlistName = currentPlaylist?.name
                                 )
                             }
 

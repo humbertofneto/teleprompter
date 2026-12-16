@@ -689,19 +689,16 @@ fun PlayerScreen(
             val compactLabelSize = if (isLandscape) 7.sp else 8.sp
             val compactValueSize = if (isLandscape) 10.sp else 11.sp
 
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(compactBarHeight)
                     .background(Color(0xFF1E1E1E))
+                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 6.dp, vertical = 3.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
                 // === 1. MODE (Manual / BPM) ===
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1006,7 +1003,6 @@ fun PlayerScreen(
                     }
                 }
 
-                }
             }
 
             // Small space between compact bar and main controls bar
