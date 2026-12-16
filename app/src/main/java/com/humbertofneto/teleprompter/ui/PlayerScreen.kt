@@ -683,16 +683,17 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            // Sizes matching reference image - VERY compact
-            val compactButtonSize = if (isLandscape) 28.dp else 32.dp
-            val compactFontSize = if (isLandscape) 9.sp else 10.sp
-            val compactLabelSize = if (isLandscape) 7.sp else 8.sp
-            val compactValueSize = if (isLandscape) 10.sp else 11.sp
-            val compactPaddingH = if (isLandscape) 8.dp else 10.dp
-            val compactPaddingV = if (isLandscape) 3.dp else 4.dp
-            val compactSpacing = if (isLandscape) 6.dp else 8.dp
-            val compactBarPadding = if (isLandscape) 3.dp else 4.dp
-            val compactButtonSpacing = if (isLandscape) 2.dp else 3.dp
+            // Sizes matching reference image EXACTLY
+            val compactButtonSize = if (isLandscape) 36.dp else 40.dp
+            val compactFontSize = if (isLandscape) 11.sp else 12.sp
+            val compactLabelSize = if (isLandscape) 9.sp else 10.sp
+            val compactValueSize = if (isLandscape) 13.sp else 14.sp
+            val compactPaddingH = if (isLandscape) 12.dp else 14.dp
+            val compactPaddingV = if (isLandscape) 6.dp else 8.dp
+            val compactSpacing = if (isLandscape) 10.dp else 12.dp
+            val compactBarPadding = if (isLandscape) 6.dp else 8.dp
+            val compactButtonSpacing = if (isLandscape) 4.dp else 6.dp
+            val compactBorderRadius = if (isLandscape) 8.dp else 10.dp
 
             Box(
                 modifier = Modifier
@@ -707,270 +708,301 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 // === 1. MODE (Manual / BPM) ===
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (scrollMode == "MANUAL") Color(0xFF4A4A4A) else Color(0xFF2A2A2A))
-                            .clickable { scrollMode = "MANUAL" },
-                        contentAlignment = Alignment.Center
+                    Text(
+                        "Mode",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "Manual",
-                            fontSize = compactFontSize,
-                            color = Color(0xFFAAAAAA),
-                            fontWeight = FontWeight.Normal,
-                            modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (scrollMode == "BPM") Color(0xFF4A4A4A) else Color(0xFF2A2A2A))
-                            .clickable {
-                                if (currentSong?.tempo != null) {
-                                    scrollMode = "BPM"
-                                    manualBPM = currentSong.tempo
-                                } else {
-                                    showBPMDialog = true
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "BPM",
-                            fontSize = compactFontSize,
-                            color = Color(0xFFAAAAAA),
-                            fontWeight = FontWeight.Normal,
-                            modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
+                                .clickable { scrollMode = "MANUAL" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Manual",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (currentSong?.tempo != null) {
+                                        scrollMode = "BPM"
+                                        manualBPM = currentSong.tempo
+                                    } else {
+                                        showBPMDialog = true
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "BPM",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
                     }
                 }
 
 
                 // === 2. KEY (Transpose) ===
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         "KEY",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF666666),
-                        modifier = Modifier.padding(end = 2.dp)
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .clickable {
-                                transposeSemitones--
-                                showTransposeChange()
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("−", fontSize = compactValueSize, color = Color(0xFFAAAAAA), fontWeight = FontWeight.Bold)
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones--
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
 
-                    Text(
-                        text = currentSong?.key?.let { key ->
-                            transposeEngine.transpose(key, transposeSemitones)
-                        } ?: "?",
-                        fontSize = compactValueSize,
-                        color = Color(0xFFCCCCCC),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        Text(
+                            text = currentSong?.key?.let { key ->
+                                transposeEngine.transpose(key, transposeSemitones)
+                            } ?: "?",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 28.dp),
+                            textAlign = TextAlign.Center
+                        )
 
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .clickable {
-                                transposeSemitones++
-                                showTransposeChange()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", fontSize = compactValueSize, color = Color(0xFFAAAAAA), fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones++
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 
 
                 // === 3. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         "BPM",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF666666),
-                        modifier = Modifier.padding(end = 2.dp)
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
-                            .clickable(enabled = bpmEnabled) {
-                                if (bpmEnabled) {
-                                    manualBPM = (manualBPM - 5).coerceAtLeast(40)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "−",
-                            fontSize = compactValueSize,
-                            color = if (bpmEnabled) Color(0xFFAAAAAA) else Color(0xFF555555),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
 
-                    Text(
-                        text = if (bpmEnabled) manualBPM.toString() else "—",
-                        fontSize = compactValueSize,
-                        color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
-                            .clickable(enabled = bpmEnabled) {
-                                if (bpmEnabled) {
-                                    manualBPM = (manualBPM + 5).coerceAtMost(300)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
                         Text(
-                            "+",
+                            text = if (bpmEnabled) manualBPM.toString() else "—",
                             fontSize = compactValueSize,
-                            color = if (bpmEnabled) Color(0xFFAAAAAA) else Color(0xFF555555),
-                            fontWeight = FontWeight.Bold
+                            color = if (bpmEnabled) Color.White else Color(0xFF555555),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 40.dp),
+                            textAlign = TextAlign.Center
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
 
                 // === 4. SAVE SCROLL SPEED ===
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         "Speed",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF666666),
-                        modifier = Modifier.padding(end = 2.dp)
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .clickable {
-                                scrollSpeed = 1.0f
-                                scrollMode = "MANUAL"
-                                if (songId != null && viewModel != null) {
-                                    viewModel.clearScrollSpeed(songId)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "Reset",
-                            fontSize = compactFontSize,
-                            color = Color(0xFFAAAAAA),
-                            fontWeight = FontWeight.Normal,
-                            modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
-                        )
-                    }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    scrollSpeed = 1.0f
+                                    scrollMode = "MANUAL"
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.clearScrollSpeed(songId)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Reset",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .clickable {
-                                if (songId != null && viewModel != null) {
-                                    viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            "Save",
-                            fontSize = compactFontSize,
-                            color = Color(0xFFAAAAAA),
-                            fontWeight = FontWeight.Normal,
-                            modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Save",
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
                     }
                 }
 
 
                 // === 5. FONT SIZE ===
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         "Font",
                         fontSize = compactLabelSize,
-                        color = Color(0xFF666666),
-                        modifier = Modifier.padding(end = 2.dp)
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .clickable {
-                                if (fontSize > 10) {
-                                    fontSize--
-                                    showFontChange()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("−", fontSize = compactValueSize, color = Color(0xFFAAAAAA), fontWeight = FontWeight.Bold)
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (fontSize > 10) {
+                                        fontSize--
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
 
-                    Text(
-                        text = "${fontSize}sp",
-                        fontSize = compactValueSize,
-                        color = Color(0xFFCCCCCC),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 36.dp),
+                            textAlign = TextAlign.Center
+                        )
 
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(Color(0xFF2A2A2A))
-                            .clickable {
-                                if (fontSize < 32) {
-                                    fontSize++
-                                    showFontChange()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", fontSize = compactValueSize, color = Color(0xFFAAAAAA), fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    if (fontSize < 32) {
+                                        fontSize++
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 
