@@ -682,9 +682,8 @@ fun PlayerScreen(
                     .fillMaxWidth()
                     .height(compactBarHeight)
                     .background(Color(0xFF1E1E1E))
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // === 1. TOGGLE MODE: Manual / BPM ===
@@ -797,72 +796,7 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 3. FONT SIZE ===
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "Font",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF9E9E9E)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonSize)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    if (fontSize > 10) {
-                                        fontSize--
-                                        showFontChange()
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-
-                        Text(
-                            text = "${fontSize}sp",
-                            fontSize = compactValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 32.dp),
-                            textAlign = TextAlign.Center
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonSize)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Color(0xFF1976D2))
-                                .clickable {
-                                    if (fontSize < 32) {
-                                        fontSize++
-                                        showFontChange()
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                // Divider
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(compactButtonSize * 0.7f)
-                        .background(Color(0xFF424242))
-                )
-
-                // === 4. BPM (disabled in MANUAL mode) ===
+                // === 3. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -924,6 +858,129 @@ fun PlayerScreen(
                                 color = if (bpmEnabled) Color.White else Color(0xFF757575),
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                    }
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonSize * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
+                // === 4. SAVE SCROLL SPEED ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Scroll",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    scrollSpeed = 1.0f
+                                    scrollMode = "MANUAL"
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.clearScrollSpeed(songId)
+                                    }
+                                }
+                                .padding(horizontal = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Reset", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .height(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                    }
+                                }
+                                .padding(horizontal = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Save", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonSize * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
+                // === 5. FONT SIZE ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Font",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF9E9E9E)
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (fontSize > 10) {
+                                        fontSize--
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 32.dp),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (fontSize < 32) {
+                                        fontSize++
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
