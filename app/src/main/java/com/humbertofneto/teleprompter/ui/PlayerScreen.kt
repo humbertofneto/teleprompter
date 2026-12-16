@@ -683,11 +683,11 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            val compactBarHeight = if (isLandscape) 44.dp else 48.dp
-            val compactButtonHeight = if (isLandscape) 26.dp else 30.dp
-            val compactFontSize = if (isLandscape) 9.sp else 10.sp
-            val compactLabelSize = if (isLandscape) 7.sp else 8.sp
-            val compactValueSize = if (isLandscape) 10.sp else 11.sp
+            val compactBarHeight = if (isLandscape) 56.dp else 64.dp
+            val compactButtonHeight = if (isLandscape) 40.dp else 48.dp
+            val compactFontSize = if (isLandscape) 12.sp else 14.sp
+            val compactLabelSize = if (isLandscape) 10.sp else 11.sp
+            val compactValueSize = if (isLandscape) 13.sp else 15.sp
 
             Box(
                 modifier = Modifier
@@ -719,24 +719,22 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .widthIn(min = 50.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF1976D2) else Color(0xFF424242))
-                                .clickable { scrollMode = "MANUAL" },
+                                .clickable { scrollMode = "MANUAL" }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "Manual",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .widthIn(min = 45.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "BPM") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable {
@@ -746,15 +744,15 @@ fun PlayerScreen(
                                     } else {
                                         showBPMDialog = true
                                     }
-                                },
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "BPM",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -784,8 +782,7 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
-                                .widthIn(min = compactButtonHeight)
+                                .size(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -794,7 +791,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("−", fontSize = compactValueSize, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         Text(
@@ -810,8 +807,7 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
-                                .widthIn(min = compactButtonHeight)
+                                .size(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -820,7 +816,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("+", fontSize = compactValueSize, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -850,8 +846,7 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
-                                .widthIn(min = compactButtonHeight)
+                                .size(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable(enabled = bpmEnabled) {
@@ -880,8 +875,7 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
-                                .widthIn(min = compactButtonHeight)
+                                .size(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable(enabled = bpmEnabled) {
@@ -926,7 +920,6 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .widthIn(min = 50.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -935,37 +928,36 @@ fun PlayerScreen(
                                     if (songId != null && viewModel != null) {
                                         viewModel.clearScrollSpeed(songId)
                                     }
-                                },
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "Reset",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                fontWeight = FontWeight.Medium
                             )
                         }
 
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .widthIn(min = 45.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
                                     if (songId != null && viewModel != null) {
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
                                     }
-                                },
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "Save",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -995,8 +987,7 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
-                                .widthIn(min = compactButtonHeight)
+                                .size(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -1007,7 +998,7 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("−", fontSize = compactValueSize, color = Color.White, fontWeight = FontWeight.Bold)
                         }
 
                         Text(
@@ -1021,8 +1012,7 @@ fun PlayerScreen(
 
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
-                                .widthIn(min = compactButtonHeight)
+                                .size(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
