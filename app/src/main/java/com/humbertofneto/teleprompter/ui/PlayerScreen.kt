@@ -683,7 +683,6 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            val compactBarHeight = if (isLandscape) 56.dp else 64.dp
             val compactButtonHeight = if (isLandscape) 40.dp else 48.dp
             val compactFontSize = if (isLandscape) 12.sp else 14.sp
             val compactLabelSize = if (isLandscape) 10.sp else 11.sp
@@ -692,9 +691,8 @@ fun PlayerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(compactBarHeight)
                     .background(Color(0xFF1E1E1E))
-                    .padding(horizontal = 6.dp, vertical = 3.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -718,7 +716,6 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable { scrollMode = "MANUAL" },
@@ -729,12 +726,11 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             )
                         }
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "BPM") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable {
@@ -752,7 +748,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             )
                         }
                     }
@@ -919,7 +915,6 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -936,13 +931,12 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             )
                         }
 
                         Box(
                             modifier = Modifier
-                                .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -957,7 +951,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             )
                         }
                     }
