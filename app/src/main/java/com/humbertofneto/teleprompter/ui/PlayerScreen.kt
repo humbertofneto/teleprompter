@@ -1010,7 +1010,7 @@ fun PlayerScreen(
                         }
                     }
                 }
-            }
+                }
             }
 
             // Small space between compact bar and main controls bar
