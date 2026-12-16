@@ -683,21 +683,27 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            val compactButtonHeight = if (isLandscape) 40.dp else 48.dp
-            val compactFontSize = if (isLandscape) 12.sp else 14.sp
-            val compactLabelSize = if (isLandscape) 10.sp else 11.sp
-            val compactValueSize = if (isLandscape) 13.sp else 15.sp
+            val compactButtonHeight = if (isLandscape) 48.dp else 48.dp
+            val compactFontSize = if (isLandscape) 14.sp else 14.sp
+            val compactLabelSize = if (isLandscape) 11.sp else 11.sp
+            val compactValueSize = if (isLandscape) 15.sp else 15.sp
+            val compactPaddingH = if (isLandscape) 16.dp else 16.dp
+            val compactPaddingV = if (isLandscape) 10.dp else 10.dp
+            val compactSpacing = if (isLandscape) 12.dp else 12.dp
+            val compactBarPadding = if (isLandscape) 6.dp else 6.dp
+            val compactButtonSpacing = if (isLandscape) 4.dp else 4.dp
+            val compactLabelSpacing = if (isLandscape) 2.dp else 2.dp
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF1E1E1E))
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
+                    .padding(horizontal = compactBarPadding, vertical = compactBarPadding)
             ) {
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(compactSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 // === 1. MODE (Manual / BPM) ===
@@ -709,9 +715,9 @@ fun PlayerScreen(
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(compactLabelSpacing))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -726,7 +732,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
                             )
                         }
                         Box(
@@ -748,7 +754,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
                             )
                         }
                     }
@@ -771,9 +777,9 @@ fun PlayerScreen(
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(compactLabelSpacing))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -835,9 +841,9 @@ fun PlayerScreen(
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(compactLabelSpacing))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -908,9 +914,9 @@ fun PlayerScreen(
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(compactLabelSpacing))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -931,7 +937,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
                             )
                         }
 
@@ -951,7 +957,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
                             )
                         }
                     }
@@ -974,9 +980,9 @@ fun PlayerScreen(
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(compactLabelSpacing))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
