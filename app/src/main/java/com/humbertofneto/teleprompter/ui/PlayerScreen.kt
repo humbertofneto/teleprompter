@@ -703,8 +703,9 @@ fun PlayerScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(compactSpacing),
+                        .fillMaxWidth()
+                        .then(if (!isLandscape) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+                    horizontalArrangement = if (isLandscape) Arrangement.SpaceEvenly else Arrangement.spacedBy(compactSpacing),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 // === 1. MODE (Manual / BPM) ===
