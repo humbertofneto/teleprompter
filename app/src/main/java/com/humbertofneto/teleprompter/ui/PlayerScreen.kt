@@ -1360,6 +1360,7 @@ fun PlayerScreen(
 
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
+            @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints {
                 val isSmallScreen = maxWidth < 360.dp
                 val titleSize = if (isSmallScreen) 16.sp else 18.sp
