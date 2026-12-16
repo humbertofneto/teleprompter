@@ -309,6 +309,7 @@ fun PlayerScreen(
     var songTitle by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(songId != null) }
     var baseSong by remember { mutableStateOf<com.humbertofneto.teleprompter.model.ChordProSong?>(null) }
+    var dbSong by remember { mutableStateOf<com.humbertofneto.teleprompter.database.Song?>(null) }  // Song from database
 
     val parser = remember { ChordProParser() }
     val transposeEngine = remember { TransposeEngine() }
@@ -336,6 +337,7 @@ fun PlayerScreen(
 
         if (songId != null && viewModel != null) {
             val song = viewModel.getSongById(songId)
+            dbSong = song  // Store in state variable for access throughout the composable
             if (song != null) {
                 // Load preferred scroll speed (or default 1.0x)
                 scrollSpeed = song.preferredScrollSpeed ?: 1.0f
@@ -746,9 +748,9 @@ fun PlayerScreen(
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable {
-                                    if (currentSong?.tempo != null) {
+                                    if (dbSong?.tempo != null) {
                                         scrollMode = "BPM"
-                                        manualBPM = currentSong.tempo
+                                        manualBPM = dbSong.tempo!!
                                     } else {
                                         showBPMDialog = true
                                     }
@@ -1383,6 +1385,8 @@ fun PlayerScreen(
                                 if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
                                     // Save BPM to database
                                     viewModel.updateSongTempo(songId, bpm)
+                                    // Update dbSong state to reflect the new BPM
+                                    dbSong = dbSong?.copy(tempo = bpm)
                                     // Activate BPM mode
                                     manualBPM = bpm
                                     scrollMode = "BPM"
