@@ -683,26 +683,30 @@ fun PlayerScreen(
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
             // ===== COMPACT BAR WITH ALL CONTROLS =====
-            // Sizes - LANDSCAPE = PORTRAIT (uniform sizes)
-            val compactButtonSize = 40.dp
-            val compactFontSize = 12.sp
-            val compactLabelSize = 10.sp
-            val compactValueSize = 14.sp
-            val compactPaddingH = 14.dp
-            val compactPaddingV = 8.dp
-            val compactSpacing = 12.dp
-            val compactBarPadding = 8.dp
-            val compactButtonSpacing = 6.dp
-            val compactBorderRadius = 10.dp
-
             @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF000000))  // Pure black like reference
-                    .padding(horizontal = compactBarPadding, vertical = compactBarPadding)
+                    .background(Color(0xFF000000))
             ) {
+                // Calculate sizes based on screen width (responsive)
                 val screenWidth = maxWidth
+                val baseSize = (screenWidth.value / 20).dp.coerceIn(32.dp, 48.dp)
+
+                val compactButtonSize = baseSize
+                val compactFontSize = (baseSize.value / 3.5f).sp.coerceIn(10.sp, 14.sp)
+                val compactLabelSize = (baseSize.value / 4.5f).sp.coerceIn(8.sp, 11.sp)
+                val compactValueSize = (baseSize.value / 3f).sp.coerceIn(12.sp, 16.sp)
+                val compactPaddingH = (baseSize.value / 3f).dp.coerceIn(10.dp, 16.dp)
+                val compactPaddingV = (baseSize.value / 5f).dp.coerceIn(6.dp, 10.dp)
+                val compactSpacing = (baseSize.value / 3.5f).dp.coerceIn(8.dp, 14.dp)
+                val compactBarPadding = (baseSize.value / 5f).dp.coerceIn(6.dp, 10.dp)
+                val compactButtonSpacing = (baseSize.value / 7f).dp.coerceIn(4.dp, 8.dp)
+                val compactBorderRadius = (baseSize.value / 4f).dp.coerceIn(8.dp, 12.dp)
+
+                Box(
+                    modifier = Modifier.padding(horizontal = compactBarPadding, vertical = compactBarPadding)
+                ) {
                 Row(
                     modifier = Modifier
                         .widthIn(min = if (isLandscape) screenWidth else 0.dp)
@@ -1239,7 +1243,10 @@ fun PlayerScreen(
                         }
                     }
                 }
-            }
+
+                }  // End Row
+                }  // End Box (padding)
+            }  // End BoxWithConstraints
         }  // End Column with controls
         }  // End main Column (back button + content + controls)
 
