@@ -734,54 +734,58 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 2. KEY (Transpose) - Inline format ===
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // === 2. KEY (Transpose) ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Key:",
+                        "KEY",
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF424242))
-                            .clickable {
-                                transposeSemitones--
-                                showTransposeChange()
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    transposeSemitones--
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
 
-                    Text(
-                        text = currentSong?.key?.let { key ->
-                            transposeEngine.transpose(key, transposeSemitones)
-                        } ?: "?",
-                        fontSize = compactValueSize,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.widthIn(min = 24.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        Text(
+                            text = currentSong?.key?.let { key ->
+                                transposeEngine.transpose(key, transposeSemitones)
+                            } ?: "?",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 24.dp),
+                            textAlign = TextAlign.Center
+                        )
 
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF424242))
-                            .clickable {
-                                transposeSemitones++
-                                showTransposeChange()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    transposeSemitones++
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 
@@ -793,56 +797,60 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 3. FONT SIZE - Inline format ===
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // === 3. FONT SIZE ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Font:",
+                        "Font",
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF424242))
-                            .clickable {
-                                if (fontSize > 10) {
-                                    fontSize--
-                                    showFontChange()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (fontSize > 10) {
+                                        fontSize--
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
 
-                    Text(
-                        text = "${fontSize}sp",
-                        fontSize = compactValueSize,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.widthIn(min = 32.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 32.dp),
+                            textAlign = TextAlign.Center
+                        )
 
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF424242))
-                            .clickable {
-                                if (fontSize < 32) {
-                                    fontSize++
-                                    showFontChange()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (fontSize < 32) {
+                                        fontSize++
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 
@@ -854,65 +862,69 @@ fun PlayerScreen(
                         .background(Color(0xFF424242))
                 )
 
-                // === 4. BPM (disabled in MANUAL mode) - Inline format ===
+                // === 4. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "BPM:",
+                        "BPM",
                         fontSize = compactLabelSize,
                         color = Color(0xFF9E9E9E)
                     )
-
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF424242))
-                            .clickable(enabled = bpmEnabled) {
-                                if (bpmEnabled) {
-                                    manualBPM = (manualBPM - 5).coerceAtLeast(40)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "−",
-                            fontSize = compactFontSize,
-                            color = if (bpmEnabled) Color.White else Color(0xFF757575),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "−",
+                                fontSize = compactFontSize,
+                                color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
 
-                    Text(
-                        text = if (bpmEnabled) manualBPM.toString() else "—",
-                        fontSize = compactValueSize,
-                        color = if (bpmEnabled) Color.White else Color(0xFF757575),
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.widthIn(min = 36.dp),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(compactButtonSize)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF424242))
-                            .clickable(enabled = bpmEnabled) {
-                                if (bpmEnabled) {
-                                    manualBPM = (manualBPM + 5).coerceAtMost(300)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
                         Text(
-                            "+",
-                            fontSize = compactFontSize,
+                            text = if (bpmEnabled) manualBPM.toString() else "—",
+                            fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF757575),
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 36.dp),
+                            textAlign = TextAlign.Center
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonSize)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "+",
+                                fontSize = compactFontSize,
+                                color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
