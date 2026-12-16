@@ -9,7 +9,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -701,7 +700,6 @@ fun PlayerScreen(
                 val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 17f).sp
                 val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 18f).dp
                 val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 11f).dp
-                val compactSpacing = (baseSizePx / 3.5f).coerceIn(8f, 16f).dp
                 val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 11f).dp
                 val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 9f).dp
                 val compactBorderRadius = (baseSizePx / 4f).coerceIn(8f, 13f).dp
