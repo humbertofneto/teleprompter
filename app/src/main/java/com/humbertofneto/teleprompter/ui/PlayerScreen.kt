@@ -313,6 +313,8 @@ fun PlayerScreen(
     var transposeSemitones by remember { mutableIntStateOf(0) }
     var fontSize by remember { mutableIntStateOf(16) }
     var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
+    var scrollMode by remember { mutableStateOf("MANUAL") }  // "MANUAL" or "BPM"
+    var manualBPM by remember { mutableIntStateOf(120) }  // User-adjustable BPM
     var isPlaying by remember { mutableStateOf(false) }
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
@@ -646,7 +648,6 @@ fun PlayerScreen(
         }
 
         // Control bar - Clean layout with essential controls
-        var showMenu by remember { mutableStateOf(false) }
 
         Column(
             modifier = Modifier
@@ -654,6 +655,333 @@ fun PlayerScreen(
                 .background(Color(0xFF121212))
                 .padding(bottom = 4.dp, top = 4.dp)
         ) {
+            // ===== NOVA BARRA COMPACTA COM TODOS OS CONTROLES =====
+            val compactBarHeight = if (isLandscape) 34.dp else 38.dp
+            val compactButtonHeight = if (isLandscape) 28.dp else 32.dp
+            val compactFontSize = if (isLandscape) 10.sp else 11.sp
+            val compactLabelSize = if (isLandscape) 8.sp else 9.sp
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(compactBarHeight)
+                    .background(Color(0xFF1E1E1E))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // === 1. TOGGLE MODE: Manual / BPM ===
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .height(compactButtonHeight)
+                            .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp))
+                            .background(if (scrollMode == "MANUAL") Color(0xFF43A047) else Color(0xFF424242))
+                            .clickable { scrollMode = "MANUAL" }
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Manual", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .height(compactButtonHeight)
+                            .clip(RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp))
+                            .background(if (scrollMode == "BPM") Color(0xFF43A047) else Color(0xFF424242))
+                            .clickable {
+                                if (currentSong?.tempo != null) {
+                                    scrollMode = "BPM"
+                                    manualBPM = currentSong.tempo
+                                }
+                            }
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "BPM",
+                            fontSize = compactFontSize,
+                            color = if (currentSong?.tempo != null) Color.White else Color(0xFF757575),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonHeight * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
+                // === 2. KEY (Transpose) ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "KEY",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    transposeSemitones--
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+
+                        Text(
+                            text = currentSong?.key?.let { key ->
+                                transposeEngine.transpose(key, transposeSemitones)
+                            } ?: "?",
+                            fontSize = compactFontSize + 1.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 20.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    transposeSemitones++
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonHeight * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
+                // === 3. FONT SIZE ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "Font",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (fontSize > 10) {
+                                        fontSize--
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("−", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+
+                        Text(
+                            text = "${fontSize}sp",
+                            fontSize = compactFontSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 28.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (fontSize < 32) {
+                                        fontSize++
+                                        showFontChange()
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("+", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonHeight * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
+                // === 4. BPM (desabilitado em modo MANUAL) ===
+                val bpmEnabled = scrollMode == "BPM"
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "BPM",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "−",
+                                fontSize = compactFontSize,
+                                color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Text(
+                            text = if (bpmEnabled) manualBPM.toString() else "—",
+                            fontSize = compactFontSize,
+                            color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 32.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .size(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(if (bpmEnabled) Color(0xFF1976D2) else Color(0xFF424242))
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "+",
+                                fontSize = compactFontSize,
+                                color = if (bpmEnabled) Color.White else Color(0xFF757575),
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonHeight * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
+                // === 5. SCROLL SPEED (Save/Reset) ===
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        "Scroll",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF9E9E9E),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    scrollSpeed = 1.0f
+                                    scrollMode = "MANUAL"
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.clearScrollSpeed(songId)
+                                    }
+                                }
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Reset", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .height(compactButtonHeight)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color(0xFF1976D2))
+                                .clickable {
+                                    if (songId != null && viewModel != null) {
+                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                    }
+                                }
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Save", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+
+            // Pequeno espaço entre barra compacta e barra de controles principal
+            Spacer(modifier = Modifier.height(2.dp))
+
             @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth()
@@ -877,212 +1205,6 @@ fun PlayerScreen(
                             Text("+", fontSize = if (isLandscape) 14.sp else 18.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
-
-                    // FAR RIGHT: Menu button (Gray - Responsive, smaller than others)
-                    Box {
-                        Box(
-                            modifier = Modifier
-                                .width(buttonHeight)  // Square button, much smaller than weight(1f)
-                                .height(buttonHeight)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF424242))
-                                .pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            showMenu = true
-                                        }
-                                    )
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("⋮", fontSize = if (isLandscape) 16.sp else 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-
-                        val menuWidth = if (isLandscape) 240.dp else 280.dp
-                        val menuPadding = if (isLandscape) 12.dp else 16.dp
-                        val menuLabelSize = if (isLandscape) 11.sp else 12.sp
-                        val menuButtonTextSize = if (isLandscape) 13.sp else 14.sp
-                        val menuValueSize = if (isLandscape) 14.sp else 16.sp
-                        val menuSpacerHeight = if (isLandscape) 6.dp else 8.dp
-
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false },
-                            modifier = Modifier
-                                .width(menuWidth)
-                                .background(Color(0xFF2E2E2E))
-                        ) {
-                // Transpose controls
-                Column(
-                    modifier = Modifier.padding(menuPadding)
-                ) {
-                    Text(
-                        "Transpose",
-                        fontSize = menuLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Button(
-                            onClick = {
-                                transposeSemitones--
-                                showTransposeChange()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("♭", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                        Text(
-                            text = if (transposeSemitones > 0) "+$transposeSemitones" else "$transposeSemitones",
-                            fontSize = menuValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        Button(
-                            onClick = {
-                                transposeSemitones++
-                                showTransposeChange()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("♯", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                    }
-                }
-
-                // Font Size controls
-                Column(
-                    modifier = Modifier.padding(menuPadding)
-                ) {
-                    Text(
-                        "Font Size",
-                        fontSize = menuLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Button(
-                            onClick = {
-                                if (fontSize > 10) {
-                                    fontSize--
-                                    showFontChange()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("A−", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                        Text(
-                            text = "${fontSize}sp",
-                            fontSize = menuValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        Button(
-                            onClick = {
-                                if (fontSize < 32) {
-                                    fontSize++
-                                    showFontChange()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("A+", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                    }
-                }
-
-                // Scroll Speed controls
-                Column(
-                    modifier = Modifier.padding(menuPadding)
-                ) {
-                    Text(
-                        "Scroll Speed",
-                        fontSize = menuLabelSize,
-                        color = Color(0xFF9E9E9E),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-
-                    // Current speed display
-                    Text(
-                        text = "Current: ${String.format(java.util.Locale.US, "%.1fx", scrollSpeed)}",
-                        fontSize = menuValueSize,
-                        color = Color.White,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(menuSpacerHeight))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Reset button (back to default 1.0x)
-                        Button(
-                            onClick = {
-                                scrollSpeed = 1.0f
-                                if (songId != null && viewModel != null) {
-                                    viewModel.clearScrollSpeed(songId)
-                                }
-                                showMenu = false
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Reset", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-
-                        // Save button
-                        Button(
-                            onClick = {
-                                if (songId != null && viewModel != null) {
-                                    viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                }
-                                showMenu = false
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF1976D2)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Save", fontSize = menuButtonTextSize, color = Color.White)
-                        }
-                    }
-                }
-            }
-                    }
-                }
-            }
-                }
-            }
 
         val overlayPadding = if (isLandscape) 16.dp else 32.dp
         val overlayTextSize = if (isLandscape) 18.sp else 24.sp
