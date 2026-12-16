@@ -748,10 +748,10 @@ fun PlayerScreen(
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable {
-                                    if (dbSong?.tempo != null) {
+                                    dbSong?.tempo?.let { bpm ->
                                         scrollMode = "BPM"
-                                        manualBPM = dbSong.tempo!!
-                                    } else {
+                                        manualBPM = bpm
+                                    } ?: run {
                                         showBPMDialog = true
                                     }
                                 },
