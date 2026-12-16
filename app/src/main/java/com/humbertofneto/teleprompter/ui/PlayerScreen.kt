@@ -748,6 +748,14 @@ fun PlayerScreen(
                     }
                 }
 
+                // Divider
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(compactButtonHeight * 0.7f)
+                        .background(Color(0xFF424242))
+                )
+
                 // === 2. KEY (Transpose) ===
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
