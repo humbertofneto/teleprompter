@@ -695,6 +695,7 @@ fun PlayerScreen(
             val compactButtonSpacing = 6.dp
             val compactBorderRadius = 10.dp
 
+            @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
