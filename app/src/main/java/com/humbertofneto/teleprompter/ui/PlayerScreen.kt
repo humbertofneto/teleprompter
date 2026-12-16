@@ -719,11 +719,10 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .wrapContentWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable { scrollMode = "MANUAL" }
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("Manual", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
@@ -731,7 +730,6 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .wrapContentWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "BPM") Color(0xFF1976D2) else Color(0xFF424242))
                                 .clickable {
@@ -742,7 +740,7 @@ fun PlayerScreen(
                                         showBPMDialog = true
                                     }
                                 }
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("BPM", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
@@ -916,7 +914,6 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .wrapContentWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -926,7 +923,7 @@ fun PlayerScreen(
                                         viewModel.clearScrollSpeed(songId)
                                     }
                                 }
-                                .padding(horizontal = 6.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("Reset", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
@@ -935,7 +932,6 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .height(compactButtonHeight)
-                                .wrapContentWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF1976D2))
                                 .clickable {
@@ -943,7 +939,7 @@ fun PlayerScreen(
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
                                     }
                                 }
-                                .padding(horizontal = 6.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("Save", fontSize = compactFontSize, color = Color.White, fontWeight = FontWeight.Medium)
