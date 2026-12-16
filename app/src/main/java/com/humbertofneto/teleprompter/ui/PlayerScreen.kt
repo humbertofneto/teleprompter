@@ -721,15 +721,15 @@ fun PlayerScreen(
                                 .height(compactButtonHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF1976D2) else Color(0xFF424242))
-                                .clickable { scrollMode = "MANUAL" }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .clickable { scrollMode = "MANUAL" },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "Manual",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                         Box(
@@ -744,15 +744,15 @@ fun PlayerScreen(
                                     } else {
                                         showBPMDialog = true
                                     }
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "BPM",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -928,15 +928,15 @@ fun PlayerScreen(
                                     if (songId != null && viewModel != null) {
                                         viewModel.clearScrollSpeed(songId)
                                     }
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "Reset",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
 
@@ -949,15 +949,15 @@ fun PlayerScreen(
                                     if (songId != null && viewModel != null) {
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
                                     }
-                                }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "Save",
                                 fontSize = compactFontSize,
                                 color = Color.White,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                     }
