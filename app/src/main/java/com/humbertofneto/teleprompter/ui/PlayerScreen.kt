@@ -694,7 +694,7 @@ fun PlayerScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .height(compactButtonHeight)
+                            .height(compactButtonSize)
                             .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp))
                             .background(if (scrollMode == "MANUAL") Color(0xFF43A047) else Color(0xFF424242))
                             .clickable { scrollMode = "MANUAL" }
@@ -705,7 +705,7 @@ fun PlayerScreen(
                     }
                     Box(
                         modifier = Modifier
-                            .height(compactButtonHeight)
+                            .height(compactButtonSize)
                             .clip(RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp))
                             .background(if (scrollMode == "BPM") Color(0xFF43A047) else Color(0xFF424242))
                             .clickable {
@@ -730,7 +730,7 @@ fun PlayerScreen(
                 Box(
                     modifier = Modifier
                         .width(1.dp)
-                        .height(compactButtonHeight * 0.7f)
+                        .height(compactButtonSize * 0.7f)
                         .background(Color(0xFF424242))
                 )
 
@@ -789,7 +789,7 @@ fun PlayerScreen(
                 Box(
                     modifier = Modifier
                         .width(1.dp)
-                        .height(compactButtonHeight * 0.7f)
+                        .height(compactButtonSize * 0.7f)
                         .background(Color(0xFF424242))
                 )
 
@@ -850,7 +850,7 @@ fun PlayerScreen(
                 Box(
                     modifier = Modifier
                         .width(1.dp)
-                        .height(compactButtonHeight * 0.7f)
+                        .height(compactButtonSize * 0.7f)
                         .background(Color(0xFF424242))
                 )
 
