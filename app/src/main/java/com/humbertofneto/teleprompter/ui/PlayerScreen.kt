@@ -419,7 +419,7 @@ fun PlayerScreen(
                     // BPM mode: calculate speed to finish scroll when song ends
 
                     // 1. Estimate song duration based on content
-                    val totalLines = currentSong?.lines?.size ?: 100
+                    val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
                     val beatsPerLine = 2.0f  // Average: 2 beats per line (adjustable)
                     val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
 
