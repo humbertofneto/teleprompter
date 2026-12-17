@@ -870,16 +870,8 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.then(
-                                if (isLargeScreen) {
-                                    Modifier.weight(0.5f, fill = false).widthIn(min = 32.dp)
-                                } else {
-                                    Modifier.widthIn(min = 32.dp)
-                                }
-                            ),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            modifier = Modifier.widthIn(min = 40.dp),
+                            textAlign = TextAlign.Center
                         )
 
                         Box(
@@ -961,16 +953,8 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.then(
-                                if (isLargeScreen) {
-                                    Modifier.weight(0.6f, fill = false).widthIn(min = 48.dp)
-                                } else {
-                                    Modifier.widthIn(min = 48.dp)
-                                }
-                            ),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            modifier = Modifier.widthIn(min = 50.dp),
+                            textAlign = TextAlign.Center
                         )
 
                         Box(
@@ -1129,16 +1113,8 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.then(
-                                if (isLargeScreen) {
-                                    Modifier.weight(0.6f, fill = false).widthIn(min = 50.dp)
-                                } else {
-                                    Modifier.widthIn(min = 50.dp)
-                                }
-                            ),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            modifier = Modifier.widthIn(min = 55.dp),
+                            textAlign = TextAlign.Center
                         )
 
                         Box(
