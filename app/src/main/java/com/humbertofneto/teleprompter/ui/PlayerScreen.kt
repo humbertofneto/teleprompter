@@ -771,7 +771,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 70.dp)
+                                        Modifier.widthIn(min = 70.dp).heightIn(min = 44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -793,7 +793,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 55.dp)
+                                        Modifier.widthIn(min = 55.dp).heightIn(min = 44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -927,7 +927,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 65.dp)
+                                        Modifier.widthIn(min = 65.dp).heightIn(min = 44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -956,7 +956,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 60.dp)
+                                        Modifier.widthIn(min = 60.dp).heightIn(min = 44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
