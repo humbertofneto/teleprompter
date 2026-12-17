@@ -724,9 +724,9 @@ fun PlayerScreen(
 
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = compactBarPadding, vertical = compactBarPadding),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 // === 1. MODE (Manual / BPM) ===
