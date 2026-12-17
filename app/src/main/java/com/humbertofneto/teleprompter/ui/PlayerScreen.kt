@@ -854,7 +854,13 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
                         }
 
                         Text(
@@ -891,7 +897,13 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
                         }
                     }
                 }
@@ -937,7 +949,8 @@ fun PlayerScreen(
                                 "−",
                                 fontSize = compactValueSize,
                                 color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
                             )
                         }
 
@@ -978,7 +991,8 @@ fun PlayerScreen(
                                 "+",
                                 fontSize = compactValueSize,
                                 color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
                             )
                         }
                     }
@@ -1097,7 +1111,13 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
                         }
 
                         Text(
@@ -1134,7 +1154,13 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
                         }
                     }
                 }
