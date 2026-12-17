@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
@@ -46,10 +47,22 @@ fun PlaylistDetailScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val headerPadding = if (isLandscape) 8.dp else 16.dp
-    val backButtonSize = if (isLandscape) 14.sp else 16.sp
-    val titleSize = if (isLandscape) 18.sp else 24.sp
-    val countSize = if (isLandscape) 12.sp else 14.sp
+    // RESPONSIVE SIZING - Calculate based on actual screen width
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val screenWidth = maxWidth
+
+        // Base size calculation - similar to LibraryScreen
+        val baseFontPx = (screenWidth.value / 25).coerceIn(14f, 20f)
+
+        // Responsive sizes
+        val headerPadding = if (isLandscape) 8.dp else 16.dp
+        val backButtonSize = (baseFontPx * 0.85f).sp
+        val titleSize = (baseFontPx * 1.3f).sp
+        val countSize = (baseFontPx * 0.7f).sp
+
+        // Song item responsive sizes
+        val songTitleSize = baseFontPx.sp
+        val songSubtitleSize = (baseFontPx * 0.75f).sp
 
     Column(
         modifier = Modifier
@@ -186,7 +199,9 @@ fun PlaylistDetailScreen(
                                     }
                                 } else null,
                                 isSmallScreen = isSmallScreen,
-                                isLandscape = isLandscape
+                                isLandscape = isLandscape,
+                                titleSize = songTitleSize,
+                                subtitleSize = songSubtitleSize
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
@@ -288,6 +303,7 @@ fun PlaylistDetailScreen(
             onAddMultipleSongs = onAddMultipleSongs
         )
     }
+    } // Close BoxWithConstraints
 }
 
 @Composable
@@ -299,11 +315,11 @@ fun PlaylistSongItem(
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
     isSmallScreen: Boolean = false,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
+    titleSize: TextUnit,
+    subtitleSize: TextUnit
 ) {
     val cardPadding = if (isSmallScreen || isLandscape) 8.dp else 16.dp
-    val titleSize = if (isSmallScreen || isLandscape) 13.sp else 16.sp
-    val subtitleSize = if (isSmallScreen || isLandscape) 11.sp else 12.sp
     val positionWidth = if (isSmallScreen || isLandscape) 24.dp else 32.dp
     val iconSize = if (isSmallScreen || isLandscape) 26.dp else 32.dp
     val iconFontSize = if (isSmallScreen || isLandscape) 14.sp else 18.sp
