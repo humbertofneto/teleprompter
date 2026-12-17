@@ -771,9 +771,10 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 70.dp).height(44.dp)
+                                        Modifier.widthIn(min = 70.dp)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable { scrollMode = "MANUAL" },
@@ -792,9 +793,10 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 55.dp).height(44.dp)
+                                        Modifier.widthIn(min = 55.dp)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable {
@@ -845,6 +847,7 @@ fun PlayerScreen(
                                         Modifier.size(compactButtonSize)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
@@ -881,6 +884,7 @@ fun PlayerScreen(
                                         Modifier.size(compactButtonSize)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
@@ -925,9 +929,10 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 65.dp).height(44.dp)
+                                        Modifier.widthIn(min = 65.dp)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -953,9 +958,10 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 60.dp).height(44.dp)
+                                        Modifier.widthIn(min = 60.dp)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -1002,6 +1008,7 @@ fun PlayerScreen(
                                         Modifier.size(compactButtonSize)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -1037,6 +1044,7 @@ fun PlayerScreen(
                                         Modifier.size(compactButtonSize)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -1083,6 +1091,7 @@ fun PlayerScreen(
                                         Modifier.size(compactButtonSize)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -1120,6 +1129,7 @@ fun PlayerScreen(
                                         Modifier.size(compactButtonSize)
                                     }
                                 )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
