@@ -719,7 +719,7 @@ fun PlayerScreen(
                 // Calculate sizes based on screen width (responsive - balanced growth)
                 val screenWidth = maxWidth
                 val isLargeScreen = screenWidth >= 700.dp  // Tablet threshold (safer for small tablets)
-                val baseSizePx = (screenWidth.value / 17).coerceIn(32f, 52f)  // Balanced: grows but not excessive
+                val baseSizePx = (screenWidth.value / 17).coerceIn(44f, 52f)  // Min 44dp for comfortable touch targets
 
                 val compactButtonSize = baseSizePx.dp
                 val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 15f).sp
@@ -771,7 +771,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier
+                                        Modifier.widthIn(min = 70.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -793,7 +793,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier
+                                        Modifier.widthIn(min = 55.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -927,7 +927,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier
+                                        Modifier.widthIn(min = 65.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -956,7 +956,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier
+                                        Modifier.widthIn(min = 60.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
