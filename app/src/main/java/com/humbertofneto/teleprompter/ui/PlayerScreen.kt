@@ -870,7 +870,7 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 28.dp).then(
+                            modifier = Modifier.widthIn(min = 32.dp).then(
                                 if (isLargeScreen) {
                                     Modifier.weight(0.5f, fill = false)
                                 } else {
@@ -961,7 +961,7 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 40.dp).then(
+                            modifier = Modifier.widthIn(min = 48.dp).then(
                                 if (isLargeScreen) {
                                     Modifier.weight(0.6f, fill = false)
                                 } else {
@@ -1129,7 +1129,7 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 36.dp).then(
+                            modifier = Modifier.widthIn(min = 50.dp).then(
                                 if (isLargeScreen) {
                                     Modifier.weight(0.6f, fill = false)
                                 } else {
