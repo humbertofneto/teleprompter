@@ -857,7 +857,13 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 28.dp).weight(if (isLargeScreen) 0.5f else 0f, fill = false),
+                            modifier = Modifier.widthIn(min = 28.dp).then(
+                                if (isLargeScreen) {
+                                    Modifier.weight(0.5f, fill = false)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                             textAlign = TextAlign.Center
                         )
 
@@ -933,7 +939,13 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 40.dp).weight(if (isLargeScreen) 0.6f else 0f, fill = false),
+                            modifier = Modifier.widthIn(min = 40.dp).then(
+                                if (isLargeScreen) {
+                                    Modifier.weight(0.6f, fill = false)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                             textAlign = TextAlign.Center
                         )
 
@@ -1086,7 +1098,13 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 36.dp).weight(if (isLargeScreen) 0.6f else 0f, fill = false),
+                            modifier = Modifier.widthIn(min = 36.dp).then(
+                                if (isLargeScreen) {
+                                    Modifier.weight(0.6f, fill = false)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                             textAlign = TextAlign.Center
                         )
 
