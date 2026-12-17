@@ -877,7 +877,9 @@ fun PlayerScreen(
                                     Modifier
                                 }
                             ),
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         Box(
@@ -966,7 +968,9 @@ fun PlayerScreen(
                                     Modifier
                                 }
                             ),
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         Box(
@@ -1132,7 +1136,9 @@ fun PlayerScreen(
                                     Modifier
                                 }
                             ),
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
 
                         Box(
