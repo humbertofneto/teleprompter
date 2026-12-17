@@ -711,6 +711,7 @@ fun PlayerScreen(
             ) {
                 // Calculate sizes based on screen width (responsive - balanced growth)
                 val screenWidth = maxWidth
+                val isLargeScreen = screenWidth >= 600.dp  // Tablet threshold
                 val baseSizePx = (screenWidth.value / 17).coerceIn(32f, 52f)  // Balanced: grows but not excessive
 
                 val compactButtonSize = baseSizePx.dp
@@ -725,13 +726,24 @@ fun PlayerScreen(
 
                 Row(
                     modifier = Modifier
-                        .horizontalScroll(rememberScrollState())
+                        .then(
+                            if (isLargeScreen) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier.horizontalScroll(rememberScrollState())
+                            }
+                        )
                         .padding(horizontal = compactBarPadding, vertical = compactBarPadding),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = if (isLargeScreen) {
+                        Arrangement.SpaceEvenly
+                    } else {
+                        Arrangement.spacedBy(16.dp)
+                    },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 // === 1. MODE (Manual / BPM) ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -788,6 +800,7 @@ fun PlayerScreen(
 
                 // === 2. KEY (Transpose) ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -846,6 +859,7 @@ fun PlayerScreen(
                 // === 3. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -913,6 +927,7 @@ fun PlayerScreen(
 
                 // === 4. SAVE SCROLL SPEED ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -973,6 +988,7 @@ fun PlayerScreen(
 
                 // === 5. FONT SIZE ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
