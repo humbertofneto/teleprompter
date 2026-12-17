@@ -820,90 +820,7 @@ fun PlayerScreen(
                 }
 
 
-                // === 2. KEY (Transpose) ===
-                Column(
-                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "KEY",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF888888),
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 60.dp)
-                                    } else {
-                                        Modifier.size(compactButtonSize)
-                                    }
-                                )
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    transposeSemitones--
-                                    showTransposeChange()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "−",
-                                fontSize = compactValueSize,
-                                color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = compactPaddingV)
-                            )
-                        }
-
-                        Text(
-                            text = currentSong?.key?.let { key ->
-                                transposeEngine.transpose(key, transposeSemitones)
-                            } ?: "?",
-                            fontSize = compactValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 40.dp),
-                            textAlign = TextAlign.Center
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 60.dp)
-                                    } else {
-                                        Modifier.size(compactButtonSize)
-                                    }
-                                )
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    transposeSemitones++
-                                    showTransposeChange()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "+",
-                                fontSize = compactValueSize,
-                                color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = compactPaddingV)
-                            )
-                        }
-                    }
-                }
-
-
-                // === 3. BPM (disabled in MANUAL mode) ===
+                // === 2. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
@@ -987,7 +904,7 @@ fun PlayerScreen(
                 }
 
 
-                // === 4. SAVE SCROLL SPEED ===
+                // === 3. SAVE SCROLL SPEED ===
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1057,6 +974,89 @@ fun PlayerScreen(
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
+                            )
+                        }
+                    }
+                }
+
+
+                // === 4. KEY (Transpose) ===
+                Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "KEY",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones--
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
+                        }
+
+                        Text(
+                            text = currentSong?.key?.let { key ->
+                                transposeEngine.transpose(key, transposeSemitones)
+                            } ?: "?",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 40.dp),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones++
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
                             )
                         }
                     }
