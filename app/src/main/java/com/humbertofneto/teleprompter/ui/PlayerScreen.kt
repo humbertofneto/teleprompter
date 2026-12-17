@@ -1024,9 +1024,7 @@ fun PlayerScreen(
                         }
 
                         Text(
-                            text = currentSong?.key?.let { key ->
-                                transposeEngine.transpose(key, transposeSemitones)
-                            } ?: "?",
+                            text = currentSong?.key ?: "?",
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
