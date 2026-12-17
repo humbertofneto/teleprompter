@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextOverflow
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.database.Playlist
 import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
@@ -383,6 +384,7 @@ fun SongItem(
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -405,14 +407,18 @@ fun SongItem(
                         },
                         fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (song.artist != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = song.artist,
                             fontSize = metadataSize,
-                            color = Color(0xFF9E9E9E)
+                            color = Color(0xFF9E9E9E),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

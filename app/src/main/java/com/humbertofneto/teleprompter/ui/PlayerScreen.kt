@@ -32,6 +32,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -549,7 +550,9 @@ fun PlayerScreen(
                     fontSize = (fontSize + 4).sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 currentSong.artist?.let {
@@ -557,7 +560,9 @@ fun PlayerScreen(
                         text = it,
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA)
+                        color = Color(0xFFAAAAAA),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -566,7 +571,9 @@ fun PlayerScreen(
                         text = "Key: $it",
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA)
+                        color = Color(0xFFAAAAAA),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextOverflow
 import com.humbertofneto.teleprompter.database.Song
 
 @Composable
@@ -98,7 +99,8 @@ fun PlaylistDetailScreen(
                         fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "- ${songs.size} songs",
@@ -357,6 +359,7 @@ fun PlaylistSongItem(
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -366,14 +369,18 @@ fun PlaylistSongItem(
                         text = song.title,
                         fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (!song.artist.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = song.artist,
                             fontSize = subtitleSize,
-                            color = Color(0xFF9E9E9E)
+                            color = Color(0xFF9E9E9E),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
