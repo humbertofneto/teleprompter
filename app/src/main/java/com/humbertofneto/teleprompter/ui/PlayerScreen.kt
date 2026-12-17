@@ -725,7 +725,6 @@ fun PlayerScreen(
                 val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 15f).sp
                 val compactLabelSize = (baseSizePx / 4.5f).coerceIn(8f, 12f).sp
                 val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 17f).sp
-                val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 18f).dp
                 val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 11f).dp
                 val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 11f).dp
                 val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 9f).dp
