@@ -771,7 +771,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 70.dp).heightIn(min = 44.dp)
+                                        Modifier.widthIn(min = 70.dp).height(44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -783,8 +783,7 @@ fun PlayerScreen(
                                 "Manual",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         Box(
@@ -793,7 +792,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 55.dp).heightIn(min = 44.dp)
+                                        Modifier.widthIn(min = 55.dp).height(44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -812,8 +811,7 @@ fun PlayerScreen(
                                 "BPM",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -927,7 +925,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 65.dp).heightIn(min = 44.dp)
+                                        Modifier.widthIn(min = 65.dp).height(44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -945,8 +943,7 @@ fun PlayerScreen(
                                 "Reset",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
 
@@ -956,7 +953,7 @@ fun PlayerScreen(
                                     if (isLargeScreen) {
                                         Modifier.weight(1f).widthIn(min = 80.dp)
                                     } else {
-                                        Modifier.widthIn(min = 60.dp).heightIn(min = 44.dp)
+                                        Modifier.widthIn(min = 60.dp).height(44.dp)
                                     }
                                 )
                                 .clip(RoundedCornerShape(compactBorderRadius))
@@ -972,8 +969,7 @@ fun PlayerScreen(
                                 "Save",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
