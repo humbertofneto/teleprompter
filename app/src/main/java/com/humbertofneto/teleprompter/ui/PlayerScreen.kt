@@ -834,7 +834,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .then(
                                     if (isLargeScreen) {
-                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
                                     } else {
                                         Modifier.size(compactButtonSize)
                                     }
@@ -871,7 +871,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .then(
                                     if (isLargeScreen) {
-                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
                                     } else {
                                         Modifier.size(compactButtonSize)
                                     }
@@ -912,7 +912,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .then(
                                     if (isLargeScreen) {
-                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
                                     } else {
                                         Modifier.size(compactButtonSize)
                                     }
@@ -953,7 +953,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .then(
                                     if (isLargeScreen) {
-                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
                                     } else {
                                         Modifier.size(compactButtonSize)
                                     }
@@ -1075,7 +1075,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .then(
                                     if (isLargeScreen) {
-                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
                                     } else {
                                         Modifier.size(compactButtonSize)
                                     }
@@ -1112,7 +1112,7 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .then(
                                     if (isLargeScreen) {
-                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
                                     } else {
                                         Modifier.size(compactButtonSize)
                                     }
