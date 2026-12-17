@@ -711,7 +711,7 @@ fun PlayerScreen(
             ) {
                 // Calculate sizes based on screen width (responsive - balanced growth)
                 val screenWidth = maxWidth
-                val isLargeScreen = screenWidth >= 600.dp  // Tablet threshold
+                val isLargeScreen = screenWidth >= 700.dp  // Tablet threshold (safer for small tablets)
                 val baseSizePx = (screenWidth.value / 17).coerceIn(32f, 52f)  // Balanced: grows but not excessive
 
                 val compactButtonSize = baseSizePx.dp
@@ -754,11 +754,19 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable { scrollMode = "MANUAL" },
@@ -769,11 +777,18 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
                             )
                         }
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable {
@@ -791,7 +806,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
                             )
                         }
                     }
@@ -811,12 +826,19 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -835,13 +857,19 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 28.dp),
+                            modifier = Modifier.widthIn(min = 28.dp).weight(if (isLargeScreen) 0.5f else 0f, fill = false),
                             textAlign = TextAlign.Center
                         )
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -870,12 +898,19 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
@@ -898,13 +933,19 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 40.dp),
+                            modifier = Modifier.widthIn(min = 40.dp).weight(if (isLargeScreen) 0.6f else 0f, fill = false),
                             textAlign = TextAlign.Center
                         )
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
@@ -938,11 +979,19 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -959,12 +1008,19 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
                             )
                         }
 
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -979,7 +1035,7 @@ fun PlayerScreen(
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                modifier = Modifier.padding(horizontal = if (isLargeScreen) 12.dp else compactPaddingH, vertical = compactPaddingV)
                             )
                         }
                     }
@@ -999,12 +1055,19 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -1023,13 +1086,19 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 36.dp),
+                            modifier = Modifier.widthIn(min = 36.dp).weight(if (isLargeScreen) 0.6f else 0f, fill = false),
                             textAlign = TextAlign.Center
                         )
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).aspectRatio(1f).widthIn(min = 40.dp, max = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
