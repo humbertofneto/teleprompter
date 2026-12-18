@@ -351,7 +351,7 @@ fun PlaylistSongItem(
 
             // Song info
             if (isLandscape) {
-                // LANDSCAPE: Single line - "Title - Artist - Key: G" (Key in green)
+                // LANDSCAPE: Single line - "Title - Artist - G" (Key in green)
                 Text(
                     text = buildAnnotatedString {
                         // Title
@@ -367,7 +367,7 @@ fun PlaylistSongItem(
                         if (!song.key.isNullOrBlank()) {
                             append(" - ")
                             withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
-                                append("Key: ${song.key}")
+                                append("${song.key}")
                             }
                         }
                     },
@@ -484,7 +484,7 @@ fun AddSongsDialog(
 
         AlertDialog(
             onDismissRequest = onDismiss,
-            containerColor = Color(0xE643A047),
+            containerColor = Color(0xE61E1E1E),
             shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,

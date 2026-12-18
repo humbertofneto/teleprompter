@@ -380,7 +380,7 @@ fun SongItem(
         ) {
             if (isLandscape) {
                 // LANDSCAPE: Single line layout
-                // Format: "Title - Artist - Key: G" (Key in green)
+                // Format: "Title - Artist - G" (Key in green)
                 Text(
                     text = buildAnnotatedString {
                         // Title
@@ -396,7 +396,7 @@ fun SongItem(
                         if (song.key != null) {
                             append(" - ")
                             withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
-                                append("Key: ${song.key}")
+                                append("${song.key}")
                             }
                         }
                     },
@@ -421,7 +421,7 @@ fun SongItem(
                             if (song.key != null) {
                                 append(" - ")
                                 withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
-                                    append("Key: ${song.key}")
+                                    append("${song.key}")
                                 }
                             }
                         },
@@ -478,7 +478,7 @@ fun AddToPlaylistDialog(
         val titleSize = if (isSmallScreen) 16.sp else 18.sp
         val textSize = if (isSmallScreen) 12.sp else 14.sp
         val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
-        val dialogHeight = minOf(maxHeight * 0.7f, 400.dp)
+        val maxDialogHeight = minOf(maxHeight * 0.7f, 400.dp)
         val cardPadding = if (isSmallScreen) 10.dp else 12.dp
 
         AlertDialog(
@@ -486,12 +486,12 @@ fun AddToPlaylistDialog(
             title = {
                 Text("Add \"${song.title}\"", fontSize = titleSize, color = Color.White, maxLines = 1)
             },
-            containerColor = Color(0xE643A047),
+            containerColor = Color(0xE61E1E1E),
             shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             text = {
-                Column(modifier = Modifier.height(dialogHeight).fillMaxWidth()) {
+                Column(modifier = Modifier.heightIn(max = maxDialogHeight).fillMaxWidth()) {
                     if (playlists.isEmpty()) {
                         // No playlists - show only create field
                         Text(

@@ -190,7 +190,7 @@ fun RecentSongItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isLandscape) {
-                // LANDSCAPE: Single line - "Title - Artist - Key: G" (Key in green)
+                // LANDSCAPE: Single line - "Title - Artist - G" (Key in green)
                 Text(
                     text = buildAnnotatedString {
                         // Title
@@ -206,7 +206,7 @@ fun RecentSongItem(
                         if (song.key != null) {
                             append(" - ")
                             withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
-                                append("Key: ${song.key}")
+                                append("${song.key}")
                             }
                         }
                     },

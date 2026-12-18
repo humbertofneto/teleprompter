@@ -376,7 +376,7 @@ fun CreatePlaylistDialog(
 
         AlertDialog(
             onDismissRequest = onDismiss,
-            containerColor = Color(0xE643A047),
+            containerColor = Color(0xE61E1E1E),
             shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,
