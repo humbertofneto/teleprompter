@@ -375,6 +375,7 @@ fun PlayerScreen(
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
+    var showBPMIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
     var bpmError by remember { mutableStateOf<String?>(null) }
@@ -465,6 +466,15 @@ fun PlayerScreen(
         }
     }
 
+    // Helper function to show BPM indicator
+    fun showBPMChange() {
+        scope.launch {
+            showBPMIndicator = true
+            delay(1000.milliseconds)
+            showBPMIndicator = false
+        }
+    }
+
     // Calculate effective speed OUTSIDE the LaunchedEffect
     // This ensures it recalculates immediately when dependencies change
     val effectiveSpeed by derivedStateOf {
@@ -479,17 +489,6 @@ fun PlayerScreen(
         } else {
             // Manual mode: use user-defined speed
             scrollSpeed
-        }
-    }
-
-    // Debug: Show toast when effectiveSpeed changes in BPM mode
-    LaunchedEffect(effectiveSpeed, scrollMode) {
-        if (scrollMode == "BPM") {
-            Toast.makeText(
-                context,
-                "BPM Speed: ${String.format(Locale.US, "%.2f", effectiveSpeed)}x (BPM: $manualBPM)",
-                Toast.LENGTH_SHORT
-            ).show()
         }
     }
 
@@ -981,6 +980,7 @@ fun PlayerScreen(
                                             viewModel.updateSongTempo(songId, manualBPM)
                                             dbSong = dbSong?.copy(tempo = manualBPM)
                                         }
+                                        showBPMChange()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -1023,6 +1023,7 @@ fun PlayerScreen(
                                             viewModel.updateSongTempo(songId, manualBPM)
                                             dbSong = dbSong?.copy(tempo = manualBPM)
                                         }
+                                        showBPMChange()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -1609,6 +1610,33 @@ fun PlayerScreen(
             }
         }
         }  // End Box for transpose indicator
+
+        // BPM indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = showBPMIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .padding(overlayPadding)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x66F57C00),  // Transparent orange (40% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
+            ) {
+                Text(
+                    text = "BPM: $manualBPM",
+                    fontSize = overlayTextSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+        }  // End Box for BPM indicator
 
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
