@@ -29,8 +29,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import android.widget.Toast
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -328,12 +326,12 @@ fun PlayerScreen(
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
     var showBPMIndicator by remember { mutableStateOf(false) }
+    var showSaveSpeedIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
     var bpmError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     val scrollState = rememberScrollState()
 
@@ -424,6 +422,15 @@ fun PlayerScreen(
             showBPMIndicator = true
             delay(1000.milliseconds)
             showBPMIndicator = false
+        }
+    }
+
+    // Helper function to show Save Speed indicator
+    fun showSaveSpeedChange() {
+        scope.launch {
+            showSaveSpeedIndicator = true
+            delay(1000.milliseconds)
+            showSaveSpeedIndicator = false
         }
     }
 
@@ -1056,11 +1063,7 @@ fun PlayerScreen(
                                 .clickable {
                                     if (songId != null && viewModel != null) {
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                        Toast.makeText(
-                                            context,
-                                            "Scroll speed saved: ${scrollSpeed}x",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        showSaveSpeedChange()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -1592,6 +1595,33 @@ fun PlayerScreen(
             }
         }
         }  // End Box for BPM indicator
+
+        // Save Speed indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = showSaveSpeedIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .padding(overlayPadding)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x66388E3C),  // Transparent green (40% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
+            ) {
+                Text(
+                    text = String.format(Locale.US, "Speed Saved: %.1fx", scrollSpeed),
+                    fontSize = overlayTextSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+        }  // End Box for Save Speed indicator
 
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {

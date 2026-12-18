@@ -259,40 +259,29 @@ class MainActivity : ComponentActivity() {
                     },
                     snackbarHost = {
                         // Center the custom-styled Snackbar on screen
-                        @Suppress("UnusedBoxWithConstraintsScope")
-                        BoxWithConstraints(
+                        Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Responsive font sizes - smaller screens get smaller text
-                            val messageSize = when {
-                                maxWidth < 360.dp -> 14.sp  // Very small screens
-                                maxWidth < 400.dp -> 16.sp  // Small screens
-                                maxWidth < 600.dp -> 18.sp  // Medium screens
-                                else -> 20.sp               // Large screens
-                            }
-                            val horizontalPadding = if (maxWidth < 400.dp) 16.dp else 24.dp
-                            val verticalPadding = if (maxWidth < 400.dp) 10.dp else 14.dp
-                            @Suppress("SpellCheckingInspection")
-                            val snackbarMaxWidth = maxWidth * 0.92f  // 92% of screen width (responsive)
+                            // Use same values as PlayerScreen overlays for consistency
+                            val overlayTextSize = if (isLandscape) 18.sp else 24.sp
+                            val overlayPaddingHorizontal = if (isLandscape) 24.dp else 32.dp
+                            val overlayPaddingVertical = if (isLandscape) 12.dp else 16.dp
 
                             SnackbarHost(hostState = snackbarHostState) { data ->
-                                // Custom notification with responsive width
                                 Box(
                                     modifier = Modifier
-                                        .widthIn(max = snackbarMaxWidth)
                                         .background(
                                             color = Color(0x6643A047),  // Transparent green (40% opacity)
                                             shape = RoundedCornerShape(16.dp)
                                         )
-                                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                                        .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
                                 ) {
                                     Text(
                                         text = data.visuals.message,
-                                        fontSize = messageSize,
+                                        fontSize = overlayTextSize,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        maxLines = 1  // Force single line
+                                        color = Color.White
                                     )
                                 }
                             }
