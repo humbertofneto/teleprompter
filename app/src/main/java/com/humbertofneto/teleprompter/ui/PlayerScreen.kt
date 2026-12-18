@@ -1,6 +1,7 @@
 package com.humbertofneto.teleprompter.ui
 
 import android.content.res.Configuration
+import java.util.Locale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -28,6 +29,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -324,10 +327,13 @@ fun PlayerScreen(
     var showSpeedIndicator by remember { mutableStateOf(false) }
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
+    var showBPMIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
+    var bpmError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val scrollState = rememberScrollState()
 
@@ -346,7 +352,10 @@ fun PlayerScreen(
                 // Load BPM from database (or default 120)
                 manualBPM = song.tempo ?: 120
 
-                // If song has no BPM, reset to MANUAL mode
+                // Load preferred scroll mode (or default MANUAL)
+                scrollMode = song.preferredScrollMode ?: "MANUAL"
+
+                // If song has no BPM, force MANUAL mode
                 if (song.tempo == null) {
                     scrollMode = "MANUAL"
                 }
@@ -409,34 +418,63 @@ fun PlayerScreen(
         }
     }
 
+    // Helper function to show BPM indicator
+    fun showBPMChange() {
+        scope.launch {
+            showBPMIndicator = true
+            delay(1000.milliseconds)
+            showBPMIndicator = false
+        }
+    }
+
     // Auto-scroll effect using coroutine scope - smooth scrolling
-    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollState.maxValue) {
+    // Calculate effectiveSpeed INSIDE the loop for guaranteed reactivity
+    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
+            var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
+            var previousMaxValue = scrollState.maxValue  // Track maxValue changes
+
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
-                // Calculate effective speed based on mode
+                // Detect content size change (transpose, font change, etc.)
+                if (scrollState.maxValue != previousMaxValue) {
+                    fractionalAccumulator = 0f  // Reset accumulator to prevent artifacts
+                    previousMaxValue = scrollState.maxValue
+
+                    // Adjust scroll position if beyond new maxValue
+                    if (lastScrollValue > scrollState.maxValue) {
+                        lastScrollValue = scrollState.maxValue
+                        scrollState.scrollTo(lastScrollValue)
+                    }
+                }
+
+                // Calculate effective speed based on mode (INSIDE loop for guaranteed reactivity)
                 val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
                     // BPM mode: calculate speed to finish scroll when song ends
-
-                    // 1. Estimate song duration based on content
                     val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-                    val beatsPerLine = 2.0f  // Average: 2 beats per line (adjustable)
+                    val beatsPerLine = 2.0f  // Fixed: 2 beats per line (balanced for most songs)
                     val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
-
-                    // 2. Calculate pixels per second to finish on time
                     val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
-
-                    // 3. Convert to speed factor (60fps, baseline is ~1.67 pixels/frame)
-                    // Speed factor = (pixels/second) / (60 fps * 1.67 baseline)
-                    pixelsPerSecond / (60f * 1.67f)
+                    val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+                    calculatedSpeed.coerceIn(0.1f, 10.0f)
                 } else {
                     // Manual mode: use user-defined speed
                     scrollSpeed
                 }
 
-                val scrollIncrement = (effectiveSpeed * 1.67f).toInt() // Smooth increment per frame
+                // Calculate scroll increment as Float (preserves fractional values)
+                val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)  // Safety bounds (supports up to 10x)
+
+                // Accumulate fractional pixels (enables smooth scrolling at all speeds)
+                fractionalAccumulator += scrollIncrementFloat
+                fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 20f)  // Safety: prevent overflow
+
+                // Extract integer part for actual scrolling
+                val scrollIncrement = fractionalAccumulator.toInt()
+                fractionalAccumulator -= scrollIncrement  // Keep fractional remainder
+
                 val expectedScroll = lastScrollValue + scrollIncrement
 
                 // Try to scroll, handle edge cases
@@ -448,8 +486,9 @@ fun PlayerScreen(
                         scrollState.scrollTo(safeScroll)
                         lastScrollValue = scrollState.value
                     } else {
-                        // User scrolled manually, update tracking
+                        // User scrolled manually, update tracking and reset accumulator
                         lastScrollValue = scrollState.value
+                        fractionalAccumulator = 0f  // Reset to prevent jump when resuming
                     }
                 } catch (_: Exception) {
                     // Reached end of scroll or other edge case, update tracking
@@ -461,6 +500,14 @@ fun PlayerScreen(
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val screenWidth = configuration.screenWidthDp.dp
+
+    // Responsive topbar font size based on screen width
+    val topBarFontSize = when {
+        screenWidth < 360.dp -> if (isLandscape) 12.sp else 14.sp  // Small screens
+        screenWidth < 600.dp -> if (isLandscape) 14.sp else 16.sp  // Normal phones
+        else -> if (isLandscape) 16.sp else 18.sp  // Tablets/large screens
+    }
 
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
@@ -507,14 +554,23 @@ fun PlayerScreen(
                     )
                 }
 
-                // Playlist name (if in playlist)
-                if (playlistName != null) {
+                // Header text: Playlist - Song or just Song
+                val headerText = when {
+                    playlistName != null && songTitle.isNotEmpty() -> "$playlistName - $songTitle"
+                    playlistName != null -> playlistName
+                    songTitle.isNotEmpty() -> songTitle
+                    else -> ""
+                }
+
+                if (headerText.isNotEmpty()) {
                     Text(
-                        text = playlistName,
-                        fontSize = if (isLandscape) 14.sp else 16.sp,
+                        text = headerText,
+                        fontSize = topBarFontSize,
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f) // Fill available space
                     )
                 }
             }
@@ -569,6 +625,18 @@ fun PlayerScreen(
                 currentSong.key?.let {
                     Text(
                         text = "Key: $it",
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFAAAAAA),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Display BPM if present (from database tempo)
+                dbSong?.tempo?.let { tempo ->
+                    Text(
+                        text = "BPM: $tempo",
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFAAAAAA),
@@ -776,7 +844,10 @@ fun PlayerScreen(
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
-                                .clickable { scrollMode = "MANUAL" },
+                                .clickable {
+                                    scrollMode = "MANUAL"
+                                    songId?.let { viewModel?.updateScrollMode(it, "MANUAL") }
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -802,6 +873,7 @@ fun PlayerScreen(
                                     dbSong?.tempo?.let { bpm ->
                                         scrollMode = "BPM"
                                         manualBPM = bpm
+                                        songId?.let { viewModel?.updateScrollMode(it, "BPM") }
                                     } ?: run {
                                         showBPMDialog = true
                                     }
@@ -851,7 +923,13 @@ fun PlayerScreen(
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
-                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                        manualBPM = (manualBPM - 1).coerceAtLeast(10)
+                                        // Auto-save BPM adjustment to database
+                                        if (songId != null && viewModel != null) {
+                                            viewModel.updateSongTempo(songId, manualBPM)
+                                            dbSong = dbSong?.copy(tempo = manualBPM)
+                                        }
+                                        showBPMChange()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -888,7 +966,13 @@ fun PlayerScreen(
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
-                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                        manualBPM = (manualBPM + 1).coerceAtMost(300)
+                                        // Auto-save BPM adjustment to database
+                                        if (songId != null && viewModel != null) {
+                                            viewModel.updateSongTempo(songId, manualBPM)
+                                            dbSong = dbSong?.copy(tempo = manualBPM)
+                                        }
+                                        showBPMChange()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -966,6 +1050,11 @@ fun PlayerScreen(
                                 .clickable {
                                     if (songId != null && viewModel != null) {
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                        Toast.makeText(
+                                            context,
+                                            "Scroll speed saved: ${scrollSpeed}x",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -1273,7 +1362,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            scrollSpeed = (scrollSpeed - 0.2f).coerceAtLeast(0.1f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1292,7 +1381,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                            scrollSpeed = (scrollSpeed + 0.2f).coerceAtMost(10f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1313,7 +1402,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            scrollSpeed = (scrollSpeed - 0.2f).coerceAtLeast(0.1f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1368,7 +1457,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                            scrollSpeed = (scrollSpeed + 0.2f).coerceAtMost(10f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1408,7 +1497,7 @@ fun PlayerScreen(
                     .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
-                    text = String.format(java.util.Locale.US, "Speed: %.1fx", scrollSpeed),
+                    text = String.format(Locale.US, "Speed: %.1fx", scrollSpeed),
                     fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -1471,6 +1560,33 @@ fun PlayerScreen(
         }
         }  // End Box for transpose indicator
 
+        // BPM indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = showBPMIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .padding(overlayPadding)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x66F57C00),  // Transparent orange (40% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
+            ) {
+                Text(
+                    text = "BPM: $manualBPM",
+                    fontSize = overlayTextSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+        }  // End Box for BPM indicator
+
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
             @Suppress("UnusedBoxWithConstraintsScope")
@@ -1493,44 +1609,92 @@ fun PlayerScreen(
                                 fontSize = textSize,
                                 color = Color.White
                             )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Helper text with valid range
+                            Text(
+                                "Valid range: 40-300 BPM",
+                                fontSize = (textSize.value * 0.85f).sp,
+                                color = Color(0xFF888888)
+                            )
+
                             Spacer(modifier = Modifier.height(8.dp))
+
                             TextField(
                                 value = bpmInputText,
                                 onValueChange = {
                                     if (it.all { char -> char.isDigit() } && it.length <= 3) {
                                         bpmInputText = it
+                                        bpmError = null  // Clear error on change
                                     }
                                 },
                                 placeholder = { Text("e.g., 120", fontSize = textSize, color = Color(0xFF757575)) },
                                 singleLine = true,
+                                isError = bpmError != null,
                                 colors = TextFieldDefaults.colors(
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White,
                                     focusedContainerColor = Color(0xFF2E2E2E),
                                     unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    errorContainerColor = Color(0xFF3E2E2E),
                                     cursorColor = Color(0xFF43A047),
                                     focusedIndicatorColor = Color(0xFF43A047),
-                                    unfocusedIndicatorColor = Color(0xFF616161)
+                                    unfocusedIndicatorColor = Color(0xFF616161),
+                                    errorIndicatorColor = Color(0xFFE53935)
                                 ),
                                 textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
                             )
+
+                            // Error message
+                            if (bpmError != null) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = bpmError!!,
+                                    fontSize = (textSize.value * 0.85f).sp,
+                                    color = Color(0xFFE53935),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     },
                     confirmButton = {
                         Button(
                             onClick = {
                                 val bpm = bpmInputText.toIntOrNull()
-                                if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
-                                    // Save BPM to database
-                                    viewModel.updateSongTempo(songId, bpm)
-                                    // Update dbSong state to reflect the new BPM
-                                    dbSong = dbSong?.copy(tempo = bpm)
-                                    // Activate BPM mode
-                                    manualBPM = bpm
-                                    scrollMode = "BPM"
+
+                                // Validate input with specific error messages
+                                when {
+                                    bpm == null -> {
+                                        bpmError = "Please enter a valid number"
+                                        return@Button  // Don't close dialog
+                                    }
+                                    bpm < 10 -> {
+                                        bpmError = "BPM too low (minimum 10)"
+                                        return@Button
+                                    }
+                                    bpm > 300 -> {
+                                        bpmError = "BPM too high (maximum 300)"
+                                        return@Button
+                                    }
+                                    songId == null || viewModel == null -> {
+                                        bpmError = "Cannot save BPM"
+                                        return@Button
+                                    }
+                                    else -> {
+                                        // Valid input, proceed
+                                        viewModel.updateSongTempo(songId, bpm)
+                                        dbSong = dbSong?.copy(tempo = bpm)
+                                        manualBPM = bpm
+                                        scrollMode = "BPM"
+                                        // Save scroll mode preference
+                                        viewModel.updateScrollMode(songId, "BPM")
+
+                                        showBPMDialog = false
+                                        bpmInputText = "120"
+                                        bpmError = null
+                                    }
                                 }
-                                showBPMDialog = false
-                                bpmInputText = "120"  // Reset for next time
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF43A047)
@@ -1543,7 +1707,8 @@ fun PlayerScreen(
                         TextButton(
                             onClick = {
                                 showBPMDialog = false
-                                bpmInputText = "120"  // Reset for next time
+                                bpmInputText = "120"
+                                bpmError = null
                             }
                         ) {
                             Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))

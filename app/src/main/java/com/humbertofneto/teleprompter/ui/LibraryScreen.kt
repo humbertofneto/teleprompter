@@ -69,7 +69,8 @@ fun LibraryScreen(
         val screenWidth = maxWidth
 
         // Base size calculation - similar to PlayerScreen
-        val baseFontPx = (screenWidth.value / 25).coerceIn(14f, 20f)
+        // Minimum reduced to 12f to prevent text truncation on small screens
+        val baseFontPx = (screenWidth.value / 25).coerceIn(12f, 20f)
 
         // Responsive sizes based on screen width
         val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
