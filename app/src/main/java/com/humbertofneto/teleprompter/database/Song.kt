@@ -22,5 +22,6 @@ data class Song(
     val capo: Int? = null,
     val time: String? = null,  // Time signature (e.g., "4/4")
     // User preferences
-    val preferredScrollSpeed: Float? = null  // Auto-scroll speed preference (default 1.0x if null)
+    val preferredScrollSpeed: Float? = null,  // Auto-scroll speed preference (default 1.0x if null)
+    val preferredScrollMode: String? = null   // Scroll mode preference: "MANUAL" or "BPM" (default MANUAL if null)
 )

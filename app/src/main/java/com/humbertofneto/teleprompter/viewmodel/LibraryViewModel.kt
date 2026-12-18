@@ -164,6 +164,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateScrollMode(songId: Int, mode: String) {
+        viewModelScope.launch {
+            try {
+                repository.updateScrollMode(songId, mode)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun addSampleSong() {
         val sampleChordPro = """
 {title: Amazing Grace}

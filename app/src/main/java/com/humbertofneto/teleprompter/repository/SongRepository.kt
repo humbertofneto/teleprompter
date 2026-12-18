@@ -45,4 +45,8 @@ class SongRepository(private val songDao: SongDao) {
     suspend fun updateTempo(songId: Int, tempo: Int) {
         songDao.updateTempo(songId, tempo)
     }
+
+    suspend fun updateScrollMode(songId: Int, mode: String) {
+        songDao.updateScrollMode(songId, mode)
+    }
 }
