@@ -606,6 +606,7 @@ fun PlayerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(Color(0xFF0E0E0E))
                     .verticalScroll(scrollState)
                     .padding(contentPadding)
             ) {
@@ -735,7 +736,7 @@ fun PlayerScreen(
                                 .padding(top = circleSize / 2),
                             border = BorderStroke(2.dp, borderColor),
                             colors = CardDefaults.cardColors(
-                                containerColor = Color(0xFF1A1A1A)
+                                containerColor = Color(0xFF0E0E0E)
                             )
                         ) {
                             Column(
@@ -793,7 +794,7 @@ fun PlayerScreen(
                                     .width(circleWidth)
                                     .height(circleSize)
                                     .clip(RoundedCornerShape(50))
-                                    .background(Color(0xFF1A1A1A))
+                                    .background(Color(0xFF0E0E0E))
                                     .border(2.dp, borderColor, RoundedCornerShape(50)),
                                 contentAlignment = Alignment.Center
                             ) {
