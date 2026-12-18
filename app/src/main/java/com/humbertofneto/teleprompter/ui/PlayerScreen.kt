@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -542,6 +544,7 @@ fun PlayerScreen(
     }
 
     val configuration = LocalConfiguration.current
+    val context = LocalContext.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
@@ -651,6 +654,18 @@ fun PlayerScreen(
                 currentSong.key?.let {
                     Text(
                         text = "Key: $it",
+                        fontSize = (fontSize - 2).sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFFAAAAAA),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Display BPM if present (from database tempo)
+                dbSong?.tempo?.let { tempo ->
+                    Text(
+                        text = "BPM: $tempo",
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFAAAAAA),
@@ -937,7 +952,7 @@ fun PlayerScreen(
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
-                                        manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                        manualBPM = (manualBPM - 1).coerceAtLeast(10)
                                         // Auto-save BPM adjustment to database
                                         if (songId != null && viewModel != null) {
                                             viewModel.updateSongTempo(songId, manualBPM)
@@ -979,7 +994,7 @@ fun PlayerScreen(
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
-                                        manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                        manualBPM = (manualBPM + 1).coerceAtMost(300)
                                         // Auto-save BPM adjustment to database
                                         if (songId != null && viewModel != null) {
                                             viewModel.updateSongTempo(songId, manualBPM)
@@ -1062,6 +1077,11 @@ fun PlayerScreen(
                                 .clickable {
                                     if (songId != null && viewModel != null) {
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
+                                        Toast.makeText(
+                                            context,
+                                            "Scroll speed saved: ${scrollSpeed}x",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -1649,8 +1669,8 @@ fun PlayerScreen(
                                         bpmError = "Please enter a valid number"
                                         return@Button  // Don't close dialog
                                     }
-                                    bpm < 40 -> {
-                                        bpmError = "BPM too low (minimum 40)"
+                                    bpm < 10 -> {
+                                        bpmError = "BPM too low (minimum 10)"
                                         return@Button
                                     }
                                     bpm > 300 -> {
@@ -1667,6 +1687,8 @@ fun PlayerScreen(
                                         dbSong = dbSong?.copy(tempo = bpm)
                                         manualBPM = bpm
                                         scrollMode = "BPM"
+                                        // Save scroll mode preference
+                                        songId?.let { viewModel?.updateScrollMode(it, "BPM") }
 
                                         showBPMDialog = false
                                         bpmInputText = "120"
