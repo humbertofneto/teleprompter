@@ -275,7 +275,7 @@ private fun inferBeatsPerLine(chordProContent: String): Float {
     // Parse content line by line
     chordProContent.lines().forEach { line ->
         // Count chords in this line (format: [ChordName])
-        val chordPattern = "\\[([^\\]]+)\\]".toRegex()
+        val chordPattern = """\[([^\]]+)\]""".toRegex()
         val chordsInLine = chordPattern.findAll(line).count()
 
         if (chordsInLine > 0) {
@@ -859,7 +859,7 @@ fun PlayerScreen(
                                 .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable {
                                     scrollMode = "MANUAL"
-                                    songId?.let { viewModel.updateScrollMode(it, "MANUAL") }
+                                    songId?.let { viewModel?.updateScrollMode(it, "MANUAL") }
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -886,7 +886,7 @@ fun PlayerScreen(
                                     dbSong?.tempo?.let { bpm ->
                                         scrollMode = "BPM"
                                         manualBPM = bpm
-                                        songId?.let { viewModel.updateScrollMode(it, "BPM") }
+                                        songId?.let { viewModel?.updateScrollMode(it, "BPM") }
                                     } ?: run {
                                         showBPMDialog = true
                                     }
