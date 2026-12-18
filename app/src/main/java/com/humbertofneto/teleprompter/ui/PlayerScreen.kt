@@ -29,8 +29,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import android.widget.Toast
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -328,12 +326,13 @@ fun PlayerScreen(
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
     var showBPMIndicator by remember { mutableStateOf(false) }
+    var showSaveSpeedIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
+    var isEditingExistingBPM by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
     var bpmError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     val scrollState = rememberScrollState()
 
@@ -424,6 +423,15 @@ fun PlayerScreen(
             showBPMIndicator = true
             delay(1000.milliseconds)
             showBPMIndicator = false
+        }
+    }
+
+    // Helper function to show Save Speed indicator
+    fun showSaveSpeedChange() {
+        scope.launch {
+            showSaveSpeedIndicator = true
+            delay(1000.milliseconds)
+            showSaveSpeedIndicator = false
         }
     }
 
@@ -624,7 +632,7 @@ fun PlayerScreen(
 
                 currentSong.key?.let {
                     Text(
-                        text = "Key: $it",
+                        text = "$it",
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFAAAAAA),
@@ -875,6 +883,7 @@ fun PlayerScreen(
                                         manualBPM = bpm
                                         songId?.let { viewModel?.updateScrollMode(it, "BPM") }
                                     } ?: run {
+                                        isEditingExistingBPM = false
                                         showBPMDialog = true
                                     }
                                 },
@@ -948,7 +957,15 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 50.dp),
+                            modifier = Modifier
+                                .widthIn(min = 50.dp)
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        bpmInputText = manualBPM.toString()
+                                        isEditingExistingBPM = true
+                                        showBPMDialog = true
+                                    }
+                                },
                             textAlign = TextAlign.Center
                         )
 
@@ -1050,11 +1067,7 @@ fun PlayerScreen(
                                 .clickable {
                                     if (songId != null && viewModel != null) {
                                         viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                        Toast.makeText(
-                                            context,
-                                            "Scroll speed saved: ${scrollSpeed}x",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        showSaveSpeedChange()
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -1587,6 +1600,33 @@ fun PlayerScreen(
         }
         }  // End Box for BPM indicator
 
+        // Save Speed indicator overlay
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AnimatedVisibility(
+            visible = showSaveSpeedIndicator,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .padding(overlayPadding)
+        ) {
+            Box(
+                modifier = Modifier
+                    .background(
+                        color = Color(0x66388E3C),  // Transparent green (40% opacity)
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
+            ) {
+                Text(
+                    text = String.format(Locale.US, "Speed Saved: %.1fx", scrollSpeed),
+                    fontSize = overlayTextSize,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+        }  // End Box for Save Speed indicator
+
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
             @Suppress("UnusedBoxWithConstraintsScope")
@@ -1597,15 +1637,31 @@ fun PlayerScreen(
                 val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
 
                 AlertDialog(
-                    onDismissRequest = { showBPMDialog = false },
-                    containerColor = Color(0xFF1E1E1E),
+                    onDismissRequest = {
+                        showBPMDialog = false
+                        isEditingExistingBPM = false
+                        bpmError = null
+                    },
+                    modifier = Modifier.widthIn(max = 320.dp),
+                    containerColor = Color(0xE61E1E1E),
+                    shape = RoundedCornerShape(16.dp),
                     titleContentColor = Color.White,
                     textContentColor = Color.White,
-                    title = { Text("Set BPM", fontSize = titleSize, color = Color.White) },
+                    title = {
+                        Text(
+                            if (isEditingExistingBPM) "Edit BPM" else "Set BPM",
+                            fontSize = titleSize,
+                            color = Color.White
+                        )
+                    },
                     text = {
                         Column {
                             Text(
-                                "This song doesn't have a BPM defined. Enter BPM value:",
+                                if (isEditingExistingBPM) {
+                                    "Enter new BPM value:"
+                                } else {
+                                    "This song doesn't have a BPM defined. Enter BPM value:"
+                                },
                                 fontSize = textSize,
                                 color = Color.White
                             )
@@ -1632,6 +1688,7 @@ fun PlayerScreen(
                                 placeholder = { Text("e.g., 120", fontSize = textSize, color = Color(0xFF757575)) },
                                 singleLine = true,
                                 isError = bpmError != null,
+                                modifier = Modifier.fillMaxWidth(),
                                 colors = TextFieldDefaults.colors(
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White,
@@ -1643,7 +1700,10 @@ fun PlayerScreen(
                                     unfocusedIndicatorColor = Color(0xFF616161),
                                     errorIndicatorColor = Color(0xFFE53935)
                                 ),
-                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = textSize,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
                             )
 
                             // Error message
@@ -1691,8 +1751,12 @@ fun PlayerScreen(
                                         viewModel.updateScrollMode(songId, "BPM")
 
                                         showBPMDialog = false
+                                        isEditingExistingBPM = false
                                         bpmInputText = "120"
                                         bpmError = null
+
+                                        // Show BPM indicator popup
+                                        showBPMChange()
                                     }
                                 }
                             },
@@ -1700,13 +1764,17 @@ fun PlayerScreen(
                                 containerColor = Color(0xFF43A047)
                             )
                         ) {
-                            Text("Create", fontSize = buttonTextSize)
+                            Text(
+                                if (isEditingExistingBPM) "Save" else "Create",
+                                fontSize = buttonTextSize
+                            )
                         }
                     },
                     dismissButton = {
                         TextButton(
                             onClick = {
                                 showBPMDialog = false
+                                isEditingExistingBPM = false
                                 bpmInputText = "120"
                                 bpmError = null
                             }

@@ -5,9 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -256,40 +259,29 @@ class MainActivity : ComponentActivity() {
                     },
                     snackbarHost = {
                         // Center the custom-styled Snackbar on screen
-                        @Suppress("UnusedBoxWithConstraintsScope")
-                        BoxWithConstraints(
+                        Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Responsive font sizes - smaller screens get smaller text
-                            val messageSize = when {
-                                maxWidth < 360.dp -> 14.sp  // Very small screens
-                                maxWidth < 400.dp -> 16.sp  // Small screens
-                                maxWidth < 600.dp -> 18.sp  // Medium screens
-                                else -> 20.sp               // Large screens
-                            }
-                            val horizontalPadding = if (maxWidth < 400.dp) 16.dp else 24.dp
-                            val verticalPadding = if (maxWidth < 400.dp) 10.dp else 14.dp
-                            @Suppress("SpellCheckingInspection")
-                            val snackbarMaxWidth = maxWidth * 0.92f  // 92% of screen width (responsive)
+                            // Use same values as PlayerScreen overlays for consistency
+                            val overlayTextSize = if (isLandscape) 18.sp else 24.sp
+                            val overlayPaddingHorizontal = if (isLandscape) 24.dp else 32.dp
+                            val overlayPaddingVertical = if (isLandscape) 12.dp else 16.dp
 
                             SnackbarHost(hostState = snackbarHostState) { data ->
-                                // Custom notification with responsive width
                                 Box(
                                     modifier = Modifier
-                                        .widthIn(max = snackbarMaxWidth)
                                         .background(
                                             color = Color(0x6643A047),  // Transparent green (40% opacity)
                                             shape = RoundedCornerShape(16.dp)
                                         )
-                                        .padding(horizontal = horizontalPadding, vertical = verticalPadding)
+                                        .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
                                 ) {
                                     Text(
                                         text = data.visuals.message,
-                                        fontSize = messageSize,
+                                        fontSize = overlayTextSize,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        maxLines = 1  // Force single line
+                                        color = Color.White
                                     )
                                 }
                             }
@@ -304,9 +296,34 @@ class MainActivity : ComponentActivity() {
                             startDestination = "tabs"
                         ) {
                             // Rota de tabs
+                            @OptIn(ExperimentalFoundationApi::class)
                             composable("tabs") {
-                                // Tab content
-                                when (selectedTab) {
+                                // HorizontalPager for swipe navigation between tabs
+                                val pagerState = rememberPagerState(
+                                    initialPage = selectedTab,
+                                    pageCount = { 4 }
+                                )
+
+                                // Sync selectedTab changes (from bottom nav clicks) to pagerState
+                                LaunchedEffect(selectedTab) {
+                                    if (pagerState.currentPage != selectedTab) {
+                                        pagerState.animateScrollToPage(selectedTab)
+                                    }
+                                }
+
+                                // Sync pagerState changes (from swipes) to selectedTab
+                                LaunchedEffect(pagerState.currentPage) {
+                                    if (selectedTab != pagerState.currentPage) {
+                                        selectedTab = pagerState.currentPage
+                                    }
+                                }
+
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    userScrollEnabled = true  // Enable swipe gestures
+                                ) { page ->
+                                    when (page) {
                                     0 -> HomeScreen(
                                         onImportClick = {
                                             filePickerLauncher.launch("*/*")
@@ -360,7 +377,8 @@ class MainActivity : ComponentActivity() {
                                         selectedTab = selectedTab,
                                         onTabChange = { newTab -> selectedTab = newTab }
                                     )
-                                    3 -> ConfigScreen()
+                                        3 -> ConfigScreen()
+                                    }
                                 }
                             }
 
