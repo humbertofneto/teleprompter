@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -548,7 +550,9 @@ fun PlayerScreen(
                     fontSize = (fontSize + 4).sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = Color.White
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 currentSong.artist?.let {
@@ -556,7 +560,9 @@ fun PlayerScreen(
                         text = it,
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA)
+                        color = Color(0xFFAAAAAA),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -565,7 +571,9 @@ fun PlayerScreen(
                         text = "Key: $it",
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA)
+                        color = Color(0xFFAAAAAA),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -710,13 +718,13 @@ fun PlayerScreen(
             ) {
                 // Calculate sizes based on screen width (responsive - balanced growth)
                 val screenWidth = maxWidth
-                val baseSizePx = (screenWidth.value / 17).coerceIn(32f, 52f)  // Balanced: grows but not excessive
+                val isLargeScreen = screenWidth >= 700.dp  // Tablet threshold (safer for small tablets)
+                val baseSizePx = (screenWidth.value / 17).coerceIn(44f, 52f)  // Min 44dp for comfortable touch targets
 
                 val compactButtonSize = baseSizePx.dp
                 val compactFontSize = (baseSizePx / 3.5f).coerceIn(10f, 15f).sp
                 val compactLabelSize = (baseSizePx / 4.5f).coerceIn(8f, 12f).sp
                 val compactValueSize = (baseSizePx / 3f).coerceIn(12f, 17f).sp
-                val compactPaddingH = (baseSizePx / 3f).coerceIn(10f, 18f).dp
                 val compactPaddingV = (baseSizePx / 5f).coerceIn(6f, 11f).dp
                 val compactBarPadding = (baseSizePx / 5f).coerceIn(6f, 11f).dp
                 val compactButtonSpacing = (baseSizePx / 7f).coerceIn(4f, 9f).dp
@@ -724,13 +732,24 @@ fun PlayerScreen(
 
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .then(
+                            if (isLargeScreen) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier.horizontalScroll(rememberScrollState())
+                            }
+                        )
                         .padding(horizontal = compactBarPadding, vertical = compactBarPadding),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = if (isLargeScreen) {
+                        Arrangement.SpaceEvenly
+                    } else {
+                        Arrangement.spacedBy(16.dp)
+                    },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                 // === 1. MODE (Manual / BPM) ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -741,11 +760,20 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.widthIn(min = 70.dp)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "MANUAL") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable { scrollMode = "MANUAL" },
@@ -755,12 +783,19 @@ fun PlayerScreen(
                                 "Manual",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.widthIn(min = 55.dp)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (scrollMode == "BPM") Color(0xFF3A3A3A) else Color(0xFF2A2A2A))
                                 .clickable {
@@ -777,74 +812,17 @@ fun PlayerScreen(
                                 "BPM",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
                 }
 
 
-                // === 2. KEY (Transpose) ===
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "KEY",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF888888),
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonSize)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    transposeSemitones--
-                                    showTransposeChange()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
-                        }
-
-                        Text(
-                            text = currentSong?.key?.let { key ->
-                                transposeEngine.transpose(key, transposeSemitones)
-                            } ?: "?",
-                            fontSize = compactValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 28.dp),
-                            textAlign = TextAlign.Center
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .size(compactButtonSize)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    transposeSemitones++
-                                    showTransposeChange()
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-
-                // === 3. BPM (disabled in MANUAL mode) ===
+                // === 2. BPM (disabled in MANUAL mode) ===
                 val bpmEnabled = scrollMode == "BPM"
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -855,12 +833,20 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
@@ -874,7 +860,8 @@ fun PlayerScreen(
                                 "−",
                                 fontSize = compactValueSize,
                                 color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
                             )
                         }
 
@@ -883,13 +870,20 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 40.dp),
+                            modifier = Modifier.widthIn(min = 50.dp),
                             textAlign = TextAlign.Center
                         )
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(if (bpmEnabled) Color(0xFF2A2A2A) else Color(0xFF1A1A1A))
                                 .clickable(enabled = bpmEnabled) {
@@ -903,15 +897,17 @@ fun PlayerScreen(
                                 "+",
                                 fontSize = compactValueSize,
                                 color = if (bpmEnabled) Color(0xFFCCCCCC) else Color(0xFF555555),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
                             )
                         }
                     }
                 }
 
 
-                // === 4. SAVE SCROLL SPEED ===
+                // === 3. SAVE SCROLL SPEED ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -922,11 +918,20 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.widthIn(min = 65.dp)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -942,13 +947,20 @@ fun PlayerScreen(
                                 "Reset",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
                             )
                         }
 
                         Box(
                             modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.widthIn(min = 60.dp)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -962,8 +974,90 @@ fun PlayerScreen(
                                 "Save",
                                 fontSize = compactFontSize,
                                 color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = compactPaddingH, vertical = compactPaddingV)
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+
+                // === 4. KEY (Transpose) ===
+                Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "KEY",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones--
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
+                        }
+
+                        Text(
+                            text = currentSong?.key ?: "?",
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.widthIn(min = 40.dp),
+                            textAlign = TextAlign.Center
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    transposeSemitones++
+                                    showTransposeChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
                             )
                         }
                     }
@@ -972,6 +1066,7 @@ fun PlayerScreen(
 
                 // === 5. FONT SIZE ===
                 Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -982,12 +1077,20 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing),
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -998,7 +1101,13 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("−", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                            Text(
+                                "−",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
                         }
 
                         Text(
@@ -1006,13 +1115,20 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 36.dp),
+                            modifier = Modifier.widthIn(min = 55.dp),
                             textAlign = TextAlign.Center
                         )
 
                         Box(
                             modifier = Modifier
-                                .size(compactButtonSize)
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 60.dp)
+                                    } else {
+                                        Modifier.size(compactButtonSize)
+                                    }
+                                )
+                                .height(44.dp)
                                 .clip(RoundedCornerShape(compactBorderRadius))
                                 .background(Color(0xFF2A2A2A))
                                 .clickable {
@@ -1023,7 +1139,13 @@ fun PlayerScreen(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("+", fontSize = compactValueSize, color = Color(0xFFCCCCCC), fontWeight = FontWeight.Bold)
+                            Text(
+                                "+",
+                                fontSize = compactValueSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
                         }
                     }
                 }

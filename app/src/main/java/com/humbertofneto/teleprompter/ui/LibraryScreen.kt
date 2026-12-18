@@ -19,9 +19,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextOverflow
 import com.humbertofneto.teleprompter.database.Song
 import com.humbertofneto.teleprompter.database.Playlist
 import com.humbertofneto.teleprompter.ui.components.LandscapeTabRow
@@ -62,11 +64,24 @@ fun LibraryScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
-    val appHeaderSize = if (isLandscape) 20.sp else 28.sp
-    val headerPadding = if (isLandscape) 8.dp else 16.dp
-    val titleSize = if (isLandscape) 16.sp else 20.sp
-    val countSize = if (isLandscape) 12.sp else 14.sp
+    // RESPONSIVE SIZING - Calculate based on actual screen width
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val screenWidth = maxWidth
+
+        // Base size calculation - similar to PlayerScreen
+        val baseFontPx = (screenWidth.value / 25).coerceIn(14f, 20f)
+
+        // Responsive sizes based on screen width
+        val appHeaderPadding = if (isLandscape) 8.dp else 16.dp
+        val appHeaderSize = (baseFontPx * 1.4f).sp
+        val headerPadding = if (isLandscape) 8.dp else 16.dp
+        val titleSize = (baseFontPx * 1.0f).sp
+        val countSize = (baseFontPx * 0.7f).sp
+
+        // Song item responsive sizes
+        val songTitleSize = baseFontPx.sp
+        val songMetadataSize = (baseFontPx * 0.8f).sp
+        val songKeySize = (baseFontPx * 0.7f).sp
 
     Column(
         modifier = Modifier
@@ -246,7 +261,10 @@ fun LibraryScreen(
                                 showAddToPlaylistDialog = true
                             },
                             onDeleteClick = { handleDeleteClick(song) },
-                            isLandscape = isLandscape
+                            isLandscape = isLandscape,
+                            titleSize = songTitleSize,
+                            metadataSize = songMetadataSize,
+                            keySize = songKeySize
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                     }
@@ -321,6 +339,7 @@ fun LibraryScreen(
             )
         }
     }
+    } // Close BoxWithConstraints
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -330,12 +349,12 @@ fun SongItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     onDeleteClick: () -> Unit,
-    isLandscape: Boolean = false
+    isLandscape: Boolean = false,
+    titleSize: TextUnit,
+    metadataSize: TextUnit,
+    keySize: TextUnit
 ) {
     val cardPadding = if (isLandscape) 10.dp else 16.dp
-    val titleSize = if (isLandscape) 14.sp else 18.sp
-    val metadataSize = if (isLandscape) 12.sp else 14.sp
-    val keySize = if (isLandscape) 11.sp else 12.sp
     val deleteIconSize = if (isLandscape) 28.dp else 32.dp
     val deleteTextSize = if (isLandscape) 14.sp else 18.sp
 
@@ -383,6 +402,7 @@ fun SongItem(
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -405,14 +425,18 @@ fun SongItem(
                         },
                         fontSize = titleSize,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (song.artist != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = song.artist,
                             fontSize = metadataSize,
-                            color = Color(0xFF9E9E9E)
+                            color = Color(0xFF9E9E9E),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
