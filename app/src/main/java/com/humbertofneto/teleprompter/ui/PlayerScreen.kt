@@ -681,6 +681,12 @@ fun PlayerScreen(
                         if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
+
+                        // Special case: at song start, always show first section active
+                        if (currentScroll < 100f) {
+                            return@derivedStateOf 0
+                        }
+
                         val viewportTop = currentScroll
                         val viewportBottom = currentScroll + viewportHeight
 
