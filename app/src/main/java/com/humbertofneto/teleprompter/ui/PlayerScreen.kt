@@ -705,10 +705,7 @@ fun PlayerScreen(
                     }
                     val sectionLabel = section.label ?: defaultLabel
 
-                    // Determine if this section is active
-                    val isActive = (index == activeSectionIndex)
-
-                    // Section color (used when active)
+                    // Section color (original color for each type)
                     val sectionColor = when (section.type) {
                         com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
                         com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
@@ -720,11 +717,26 @@ fun PlayerScreen(
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
-                    // Border color: active = section color, inactive = gray
-                    val borderColor = if (isActive) sectionColor else Color(0xFF757575)
+                    // Color logic based on isPlaying state:
+                    // - NOT playing: ALL sections show original colors
+                    // - Playing: active/inactive system works
+                    val borderColor = if (!isPlaying) {
+                        // Paused/stopped: all sections with original colors
+                        sectionColor
+                    } else {
+                        // Playing: active = colored, inactive = gray
+                        val isActive = (index == activeSectionIndex)
+                        if (isActive) sectionColor else Color(0xFF757575)
+                    }
 
-                    // Badge color: active = section color, inactive = beige
-                    val badgeColor = if (isActive) sectionColor else Color(0xFFC8B895)
+                    val badgeColor = if (!isPlaying) {
+                        // Paused/stopped: all sections with original colors
+                        sectionColor
+                    } else {
+                        // Playing: active = colored, inactive = beige
+                        val isActive = (index == activeSectionIndex)
+                        if (isActive) sectionColor else Color(0xFFC8B895)
+                    }
 
                     // Circle identifier label (V1, C, B, I, O, INST, T)
                     val circleLabel = when (section.type) {
