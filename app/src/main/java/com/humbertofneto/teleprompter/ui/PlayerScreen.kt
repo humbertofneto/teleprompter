@@ -1,6 +1,7 @@
 package com.humbertofneto.teleprompter.ui
 
 import android.content.res.Configuration
+import java.util.Locale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -379,6 +380,7 @@ fun PlayerScreen(
     var bpmError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val scrollState = rememberScrollState()
 
@@ -487,7 +489,7 @@ fun PlayerScreen(
         if (scrollMode == "BPM") {
             Toast.makeText(
                 context,
-                "BPM Speed: ${String.format("%.2f", effectiveSpeed)}x (BPM: $manualBPM)",
+                "BPM Speed: ${String.format(Locale.US, "%.2f", effectiveSpeed)}x (BPM: $manualBPM)",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -551,7 +553,6 @@ fun PlayerScreen(
     }
 
     val configuration = LocalConfiguration.current
-    val context = LocalContext.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
