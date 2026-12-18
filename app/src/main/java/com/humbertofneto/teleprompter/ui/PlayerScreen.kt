@@ -463,8 +463,38 @@ fun PlayerScreen(
         }
     }
 
+    // Calculate effective speed OUTSIDE the LaunchedEffect
+    // This ensures it recalculates immediately when dependencies change
+    val effectiveSpeed by remember {
+        derivedStateOf {
+            if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                // BPM mode: calculate speed to finish scroll when song ends
+                val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
+                val beatsPerLine = inferBeatsPerLine(chordProContent)
+                val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+                val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+                val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+                calculatedSpeed.coerceIn(0.1f, 10.0f)
+            } else {
+                // Manual mode: use user-defined speed
+                scrollSpeed
+            }
+        }
+    }
+
+    // Debug: Show toast when effectiveSpeed changes in BPM mode
+    LaunchedEffect(effectiveSpeed, scrollMode) {
+        if (scrollMode == "BPM") {
+            Toast.makeText(
+                context,
+                "BPM Speed: ${String.format("%.2f", effectiveSpeed)}x (BPM: $manualBPM)",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     // Auto-scroll effect using coroutine scope - smooth scrolling
-    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollState.maxValue) {
+    LaunchedEffect(isPlaying, effectiveSpeed, scrollState.maxValue) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
@@ -485,30 +515,7 @@ fun PlayerScreen(
                     }
                 }
 
-                // Calculate effective speed based on mode
-                val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
-                    // BPM mode: calculate speed to finish scroll when song ends
-
-                    // 1. Estimate song duration based on content
-                    val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-                    // Automatically infer beatsPerLine based on chord density
-                    val beatsPerLine = inferBeatsPerLine(chordProContent)
-                    val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
-
-                    // 2. Calculate pixels per second to finish on time
-                    val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
-
-                    // 3. Convert to speed factor (60fps, baseline is ~1.67 pixels/frame)
-                    // Speed factor = (pixels/second) / (60 fps * 1.67 baseline)
-                    val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
-
-                    // Clamp to reasonable bounds to prevent extreme edge cases
-                    calculatedSpeed.coerceIn(0.1f, 10.0f)
-                } else {
-                    // Manual mode: use user-defined speed
-                    scrollSpeed
-                }
-
+                // Use effectiveSpeed calculated outside the loop (automatically updates)
                 // Calculate scroll increment as Float (preserves fractional values)
                 val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 50f)  // Safety bounds
 
@@ -592,14 +599,23 @@ fun PlayerScreen(
                     )
                 }
 
-                // Playlist name (if in playlist)
-                if (playlistName != null) {
+                // Header text: Playlist - Song or just Song
+                val headerText = when {
+                    playlistName != null && songTitle.isNotEmpty() -> "$playlistName - $songTitle"
+                    playlistName != null -> playlistName
+                    songTitle.isNotEmpty() -> songTitle
+                    else -> ""
+                }
+
+                if (headerText.isNotEmpty()) {
                     Text(
-                        text = playlistName,
+                        text = headerText,
                         fontSize = if (isLandscape) 14.sp else 16.sp,
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f) // Fill available space
                     )
                 }
             }
