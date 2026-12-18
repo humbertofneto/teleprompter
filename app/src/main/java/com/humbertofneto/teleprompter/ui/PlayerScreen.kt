@@ -413,6 +413,8 @@ fun PlayerScreen(
     LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollState.maxValue) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
+            var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
+
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
@@ -436,7 +438,17 @@ fun PlayerScreen(
                     scrollSpeed
                 }
 
-                val scrollIncrement = (effectiveSpeed * 1.67f).toInt() // Smooth increment per frame
+                // Calculate scroll increment as Float (preserves fractional values)
+                val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 50f)  // Safety bounds
+
+                // Accumulate fractional pixels (enables smooth scrolling at speeds < 0.6x)
+                fractionalAccumulator += scrollIncrementFloat
+                fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 2f)  // Safety: prevent overflow
+
+                // Extract integer part for actual scrolling
+                val scrollIncrement = fractionalAccumulator.toInt()
+                fractionalAccumulator -= scrollIncrement  // Keep fractional remainder
+
                 val expectedScroll = lastScrollValue + scrollIncrement
 
                 // Try to scroll, handle edge cases
@@ -448,8 +460,9 @@ fun PlayerScreen(
                         scrollState.scrollTo(safeScroll)
                         lastScrollValue = scrollState.value
                     } else {
-                        // User scrolled manually, update tracking
+                        // User scrolled manually, update tracking and reset accumulator
                         lastScrollValue = scrollState.value
+                        fractionalAccumulator = 0f  // Reset to prevent jump when resuming
                     }
                 } catch (_: Exception) {
                     // Reached end of scroll or other edge case, update tracking
