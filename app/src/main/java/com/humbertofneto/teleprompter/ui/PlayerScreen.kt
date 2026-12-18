@@ -605,6 +605,9 @@ fun PlayerScreen(
                 val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
+                // Viewport height for visible area calculation
+                val viewportHeight = with(density) { this@BoxWithConstraints.maxHeight.toPx() }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -670,30 +673,34 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
-                // Sections with cards - track positions for active state
+                // Sections with cards - track positions and heights for active state
                 val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
-                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
+                        if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
+                        val viewportTop = currentScroll
+                        val viewportBottom = currentScroll + viewportHeight
 
-                        // Special case: at song start, always show first section active
-                        // Prevents 450px reading line from capturing multiple sections at once
-                        if (currentScroll < 100f) {
-                            return@derivedStateOf 0
-                        }
-
-                        // Reading line: 450px below viewport top (activate while section is still lower on screen)
-                        val readingLineY = currentScroll + 450f
-
-                        // Active section = most advanced section that has reached/passed the reading line
+                        // Calculate visible area for each section
+                        // Active section = section with most pixels visible in viewport
                         sectionPositions.entries
-                            .filter { entry ->
-                                // Section has reached the reading line (is at or above it in viewport)
-                                entry.value <= readingLineY
+                            .mapNotNull { entry ->
+                                val sectionIndex = entry.key
+                                val sectionTop = entry.value
+                                val sectionHeight = sectionHeights[sectionIndex] ?: return@mapNotNull null
+                                val sectionBottom = sectionTop + sectionHeight
+
+                                // Calculate overlap between section and viewport
+                                val visibleTop = maxOf(sectionTop, viewportTop)
+                                val visibleBottom = minOf(sectionBottom, viewportBottom)
+                                val visibleHeight = maxOf(0f, visibleBottom - visibleTop)
+
+                                sectionIndex to visibleHeight
                             }
-                            .maxByOrNull { it.key }?.key ?: 0  // Pick most advanced section (highest index)
+                            .maxByOrNull { it.second }?.first ?: 0  // Section with most visible pixels
                     }
                 }
 
@@ -780,6 +787,7 @@ fun PlayerScreen(
                             .padding(vertical = 8.dp)
                             .onGloballyPositioned { coordinates ->
                                 sectionPositions[index] = coordinates.positionInParent().y
+                                sectionHeights[index] = coordinates.size.height.toFloat()
                             }
                     ) {
                         // Card with section content
