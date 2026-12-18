@@ -476,19 +476,21 @@ fun PlayerScreen(
     }
 
     // Calculate effective speed OUTSIDE the LaunchedEffect
-    // This ensures it recalculates immediately when dependencies change
-    val effectiveSpeed by derivedStateOf {
-        if (scrollMode == "BPM" && scrollState.maxValue > 0) {
-            // BPM mode: calculate speed to finish scroll when song ends
-            val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-            val beatsPerLine = inferBeatsPerLine(chordProContent)
-            val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
-            val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
-            val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
-            calculatedSpeed.coerceIn(0.1f, 10.0f)
-        } else {
-            // Manual mode: use user-defined speed
-            scrollSpeed
+    // derivedStateOf automatically tracks dependencies and recalculates when they change
+    val effectiveSpeed by remember {
+        derivedStateOf {
+            if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                // BPM mode: calculate speed to finish scroll when song ends
+                val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
+                val beatsPerLine = inferBeatsPerLine(chordProContent)
+                val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+                val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+                val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+                calculatedSpeed.coerceIn(0.1f, 10.0f)
+            } else {
+                // Manual mode: use user-defined speed
+                scrollSpeed
+            }
         }
     }
 
