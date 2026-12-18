@@ -677,14 +677,20 @@ fun PlayerScreen(
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
-                        // Activation line slightly above viewport top: activates next section just before current one scrolls out
-                        // Negative offset = activate BEFORE section reaches top (more responsive feel)
-                        val activationLine = currentScroll - 150f
+                        // Reading line: 200px below viewport top (comfortable reading position)
+                        val readingLineY = currentScroll + 200f
 
-                        // Get the section closest to but not past the activation line
+                        // Active section = most advanced section that has reached/passed the reading line
+                        // Distance from top = sectionY - currentScroll
+                        //   positive: section is below viewport top
+                        //   negative: section is above viewport top
+                        // We want: section closest to reading line, but already past it (or close to it)
                         sectionPositions.entries
-                            .filter { it.value <= activationLine }
-                            .maxByOrNull { it.value }?.key ?: 0
+                            .filter { entry ->
+                                // Section has reached the reading line (is at or above it in viewport)
+                                entry.value <= readingLineY
+                            }
+                            .maxByOrNull { it.key }?.key ?: 0  // Pick most advanced section (highest index)
                     }
                 }
 
