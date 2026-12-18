@@ -313,6 +313,7 @@ fun LibraryScreen(
                     )
                 },
                 containerColor = Color(0xE61E1E1E),
+                shape = RoundedCornerShape(16.dp),
                 titleContentColor = Color.White,
                 textContentColor = Color.White,
                 confirmButton = {
@@ -486,6 +487,7 @@ fun AddToPlaylistDialog(
                 Text("Add \"${song.title}\"", fontSize = titleSize, color = Color.White, maxLines = 1)
             },
             containerColor = Color(0xE61E1E1E),
+            shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             text = {

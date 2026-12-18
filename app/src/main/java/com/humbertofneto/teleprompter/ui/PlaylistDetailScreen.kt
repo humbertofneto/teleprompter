@@ -485,6 +485,7 @@ fun AddSongsDialog(
         AlertDialog(
             onDismissRequest = onDismiss,
             containerColor = Color(0xE61E1E1E),
+            shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             title = {
