@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -305,8 +307,32 @@ class MainActivity : ComponentActivity() {
                         ) {
                             // Rota de tabs
                             composable("tabs") {
-                                // Tab content
-                                when (selectedTab) {
+                                // HorizontalPager for swipe navigation between tabs
+                                val pagerState = rememberPagerState(
+                                    initialPage = selectedTab,
+                                    pageCount = { 4 }
+                                )
+
+                                // Sync selectedTab changes (from bottom nav clicks) to pagerState
+                                LaunchedEffect(selectedTab) {
+                                    if (pagerState.currentPage != selectedTab) {
+                                        pagerState.animateScrollToPage(selectedTab)
+                                    }
+                                }
+
+                                // Sync pagerState changes (from swipes) to selectedTab
+                                LaunchedEffect(pagerState.currentPage) {
+                                    if (selectedTab != pagerState.currentPage) {
+                                        selectedTab = pagerState.currentPage
+                                    }
+                                }
+
+                                HorizontalPager(
+                                    state = pagerState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    userScrollEnabled = true  // Enable swipe gestures
+                                ) { page ->
+                                    when (page) {
                                     0 -> HomeScreen(
                                         onImportClick = {
                                             filePickerLauncher.launch("*/*")
@@ -360,7 +386,8 @@ class MainActivity : ComponentActivity() {
                                         selectedTab = selectedTab,
                                         onTabChange = { newTab -> selectedTab = newTab }
                                     )
-                                    3 -> ConfigScreen()
+                                        3 -> ConfigScreen()
+                                    }
                                 }
                             }
 
