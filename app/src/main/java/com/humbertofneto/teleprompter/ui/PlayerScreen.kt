@@ -1688,7 +1688,7 @@ fun PlayerScreen(
                                         manualBPM = bpm
                                         scrollMode = "BPM"
                                         // Save scroll mode preference
-                                        songId?.let { viewModel?.updateScrollMode(it, "BPM") }
+                                        viewModel.updateScrollMode(songId, "BPM")
 
                                         showBPMDialog = false
                                         bpmInputText = "120"
