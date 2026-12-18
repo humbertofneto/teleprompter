@@ -102,6 +102,7 @@ class ChordProParser {
                             sectionName.contains("bridge") || sectionName == "sob" -> SectionType.BRIDGE
                             sectionName.contains("intro") -> SectionType.INTRO
                             sectionName.contains("outro") -> SectionType.OUTRO
+                            sectionName.contains("instrumental") -> SectionType.INSTRUMENTAL
                             sectionName.contains("tab") || sectionName == "sot" -> SectionType.TAB
                             else -> SectionType.UNKNOWN
                         }
@@ -150,6 +151,7 @@ class ChordProParser {
                     currentSectionType = when {
                         pendingComment?.contains("intro", ignoreCase = true) == true -> SectionType.INTRO
                         pendingComment?.contains("outro", ignoreCase = true) == true -> SectionType.OUTRO
+                        pendingComment?.contains("instrumental", ignoreCase = true) == true -> SectionType.INSTRUMENTAL
                         else -> SectionType.UNKNOWN
                     }
                     currentSectionLabel = pendingComment

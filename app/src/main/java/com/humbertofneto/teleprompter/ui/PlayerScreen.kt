@@ -682,6 +682,7 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
+                        com.humbertofneto.teleprompter.model.SectionType.INSTRUMENTAL -> "INSTRUMENTAL"
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
@@ -693,17 +694,19 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        com.humbertofneto.teleprompter.model.SectionType.INSTRUMENTAL -> Color(0xFFFFEB3B) // Yellow
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
-                    // Circle identifier label (V1, C, B, Ins, O, T)
+                    // Circle identifier label (V1, C, B, I, O, IT, T)
                     val circleLabel = when (section.type) {
                         com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$verseCount"
                         com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "Ins"
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
+                        com.humbertofneto.teleprompter.model.SectionType.INSTRUMENTAL -> "IT"
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
                         else -> "?"
                     }
