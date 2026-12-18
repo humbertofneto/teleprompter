@@ -240,7 +240,7 @@ fun GigScreen(
                 showDeleteConfirmDialog = false
                 playlistToDelete = null
             },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = Color(0xE61E1E1E),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             title = { Text("Delete Playlist?", color = Color.White) },
@@ -298,7 +298,7 @@ fun PlaylistItem(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1E1E1E)
+            containerColor = Color(0xE61E1E1E)
         ),
         shape = RoundedCornerShape(8.dp)
     ) {
@@ -375,7 +375,7 @@ fun CreatePlaylistDialog(
 
         AlertDialog(
             onDismissRequest = onDismiss,
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = Color(0xE61E1E1E),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             title = { Text("Create Playlist", fontSize = titleSize, color = Color.White) },

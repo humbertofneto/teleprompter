@@ -312,7 +312,7 @@ fun LibraryScreen(
                         color = Color.White
                     )
                 },
-                containerColor = Color(0xFF1E1E1E),
+                containerColor = Color(0xE61E1E1E),
                 titleContentColor = Color.White,
                 textContentColor = Color.White,
                 confirmButton = {
@@ -362,7 +362,7 @@ fun SongItem(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1E1E1E)
+            containerColor = Color(0xE61E1E1E)
         ),
         shape = RoundedCornerShape(8.dp)
     ) {
@@ -485,7 +485,7 @@ fun AddToPlaylistDialog(
             title = {
                 Text("Add \"${song.title}\"", fontSize = titleSize, color = Color.White, maxLines = 1)
             },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = Color(0xE61E1E1E),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             text = {

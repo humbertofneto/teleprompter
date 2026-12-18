@@ -1642,7 +1642,7 @@ fun PlayerScreen(
                         isEditingExistingBPM = false
                         bpmError = null
                     },
-                    containerColor = Color(0xFF1E1E1E),
+                    containerColor = Color(0xE61E1E1E),
                     titleContentColor = Color.White,
                     textContentColor = Color.White,
                     title = {
