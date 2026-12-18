@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -306,6 +307,7 @@ class MainActivity : ComponentActivity() {
                             startDestination = "tabs"
                         ) {
                             // Rota de tabs
+                            @OptIn(ExperimentalFoundationApi::class)
                             composable("tabs") {
                                 // HorizontalPager for swipe navigation between tabs
                                 val pagerState = rememberPagerState(
