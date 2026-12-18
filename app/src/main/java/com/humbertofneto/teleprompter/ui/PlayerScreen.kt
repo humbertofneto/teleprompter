@@ -697,19 +697,48 @@ fun PlayerScreen(
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        border = BorderStroke(2.dp, borderColor),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF1A1A1A) // Dark background like example
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(cardInnerPadding)
+                    // Circle identifier label (V1, C, B, Ins, O, T)
+                    val circleLabel = when (section.type) {
+                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$verseCount"
+                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
+                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "Ins"
+                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
+                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
+                        else -> "?"
+                    }
+
+                    // Responsive sizes for circle
+                    val circleSize = if (isLandscape) 24.dp else 32.dp
+                    val circleFontSize = if (isLandscape) 10.sp else 12.sp
+
+                    // Container for section (header + card)
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        // Section header row - OUTSIDE card, aligned with border
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // Section header
+                            // Circle identifier
+                            Box(
+                                modifier = Modifier
+                                    .size(circleSize)
+                                    .clip(CircleShape)
+                                    .background(borderColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = circleLabel,
+                                    fontSize = circleFontSize,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+
+                            // Section name
                             Text(
                                 text = sectionLabel,
                                 fontSize = (fontSize - 1).sp,
@@ -717,10 +746,22 @@ fun PlayerScreen(
                                 fontFamily = FontFamily.Monospace,
                                 color = borderColor
                             )
+                        }
 
-                            Spacer(modifier = Modifier.height(sectionTitleSpacing))
-
-                            // Section lines - with intelligent wrapping
+                        // Card with section content (without header inside)
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            border = BorderStroke(2.dp, borderColor),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFF1A1A1A)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(cardInnerPadding)
+                            ) {
+                                // Section lines - with intelligent wrapping
                             section.lines.forEach { line ->
                                 // Break line into visual chunks that fit screen width
                                 val wrappedLines = breakLineIntoChunks(line, maxCharsPerLine)
@@ -756,6 +797,9 @@ fun PlayerScreen(
                             }
                         }
                     }
+                    } // End Column container for section (header + card)
+
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
             }  // End BoxWithConstraints
