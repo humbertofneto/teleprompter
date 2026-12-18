@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -721,48 +722,17 @@ fun PlayerScreen(
                     }
                     val circleFontSize = if (isLandscape) 9.sp else 11.sp
 
-                    // Container for section (header + card)
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        // Section header row - OUTSIDE card, aligned with border
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // Circle/Badge identifier
-                            Box(
-                                modifier = Modifier
-                                    .width(circleWidth)
-                                    .height(circleSize)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(borderColor),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = circleLabel,
-                                    fontSize = circleFontSize,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-
-                            // Section name
-                            Text(
-                                text = sectionLabel,
-                                fontSize = (fontSize - 1).sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = borderColor
-                            )
-                        }
-
-                        // Card with section content (without header inside)
+                    // Container for section - Box to overlay header on card border
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                    ) {
+                        // Card with section content
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(top = circleSize / 2),
                             border = BorderStroke(2.dp, borderColor),
                             colors = CardDefaults.cardColors(
                                 containerColor = Color(0xFF1A1A1A)
@@ -807,9 +777,50 @@ fun PlayerScreen(
                             }
                         }
                     }
-                    } // End Column container for section (header + card)
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                        // Header row overlay - ON THE BORDER LINE
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(start = 12.dp)
+                                .background(Color(0xFF0E0E0E)),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // Circle/Badge identifier - border only, no solid background
+                            Box(
+                                modifier = Modifier
+                                    .width(circleWidth)
+                                    .height(circleSize)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color(0xFF1A1A1A))
+                                    .border(2.dp, borderColor, RoundedCornerShape(50)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = circleLabel,
+                                    fontSize = circleFontSize,
+                                    fontWeight = FontWeight.Bold,
+                                    color = borderColor
+                                )
+                            }
+
+                            // Section name with background
+                            Box(
+                                modifier = Modifier
+                                    .background(Color(0xFF0E0E0E))
+                                    .padding(end = 8.dp)
+                            ) {
+                                Text(
+                                    text = sectionLabel,
+                                    fontSize = (fontSize - 1).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = borderColor
+                                )
+                            }
+                        }
+                    } // End Box container for section (card + header overlay)
                 }
             }
             }  // End BoxWithConstraints
