@@ -119,7 +119,7 @@ fun ConfigScreen() {
                         color = Color(0xFF9E9E9E)
                     )
                     Text(
-                        text = "1.0.0",
+                        text = "1.5.0",
                         fontSize = valueSize,
                         color = Color.White
                     )
@@ -132,7 +132,7 @@ fun ConfigScreen() {
                         color = Color(0xFF9E9E9E)
                     )
                     Text(
-                        text = "Tesouro",
+                        text = "HFTECH",
                         fontSize = valueSize,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF43A047)

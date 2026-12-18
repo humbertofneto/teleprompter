@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
@@ -603,6 +605,9 @@ fun PlayerScreen(
                 val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
+                // Viewport height for visible area calculation
+                val viewportHeight = with(density) { this@BoxWithConstraints.maxHeight.toPx() }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -668,9 +673,33 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
-                // Sections with cards
+                // Sections with cards - track positions and heights for active state
+                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
+                val activeSectionIndex by remember {
+                    derivedStateOf {
+                        if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
+
+                        val currentScroll = scrollState.value.toFloat()
+
+                        // Special case: at song start, always show first section active
+                        if (currentScroll < 100f) {
+                            return@derivedStateOf 0
+                        }
+
+                        // Simple reading line approach: 400px below viewport top
+                        // Activates next section while still comfortably lower on screen
+                        val readingLineY = currentScroll + 400f
+
+                        // Active section = most advanced section that has reached the reading line
+                        sectionPositions.entries
+                            .filter { it.value <= readingLineY }
+                            .maxByOrNull { it.key }?.key ?: 0
+                    }
+                }
+
                 var verseCount = 0
-                currentSong.sections.forEach { section ->
+                currentSong.sections.forEachIndexed { index, section ->
                     // Count verses for numbering
                     if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
                         verseCount++
@@ -690,7 +719,8 @@ fun PlayerScreen(
                     }
                     val sectionLabel = section.label ?: defaultLabel
 
-                    val borderColor = when (section.type) {
+                    // Section color (original color for each type)
+                    val sectionColor = when (section.type) {
                         com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
                         com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
@@ -699,6 +729,27 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
+                    }
+
+                    // Color logic based on isPlaying state:
+                    // - NOT playing: ALL sections show original colors
+                    // - Playing: active/inactive system works
+                    val borderColor = if (!isPlaying) {
+                        // Paused/stopped: all sections with original colors
+                        sectionColor
+                    } else {
+                        // Playing: active = colored, inactive = gray
+                        val isActive = (index == activeSectionIndex)
+                        if (isActive) sectionColor else Color(0xFF757575)
+                    }
+
+                    val badgeColor = if (!isPlaying) {
+                        // Paused/stopped: all sections with original colors
+                        sectionColor
+                    } else {
+                        // Playing: active = colored, inactive = beige
+                        val isActive = (index == activeSectionIndex)
+                        if (isActive) sectionColor else Color(0xFFC8B895)
                     }
 
                     // Circle identifier label (V1, C, B, I, O, INST, T)
@@ -728,6 +779,10 @@ fun PlayerScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
+                            .onGloballyPositioned { coordinates ->
+                                sectionPositions[index] = coordinates.positionInParent().y
+                                sectionHeights[index] = coordinates.size.height.toFloat()
+                            }
                     ) {
                         // Card with section content
                         Card(
@@ -795,18 +850,18 @@ fun PlayerScreen(
                                     .height(circleSize)
                                     .clip(RoundedCornerShape(50))
                                     .background(Color(0xFF0E0E0E))
-                                    .border(2.dp, borderColor, RoundedCornerShape(50)),
+                                    .border(2.dp, badgeColor, RoundedCornerShape(50)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = circleLabel,
                                     fontSize = circleFontSize,
                                     fontWeight = FontWeight.Bold,
-                                    color = borderColor
+                                    color = badgeColor
                                 )
                             }
 
-                            // Section name with background
+                            // Section name with background - ALWAYS WHITE
                             Box(
                                 modifier = Modifier
                                     .background(Color(0xFF0E0E0E))
@@ -817,7 +872,7 @@ fun PlayerScreen(
                                     fontSize = (fontSize - 1).sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
-                                    color = borderColor
+                                    color = Color.White
                                 )
                             }
                         }
