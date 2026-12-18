@@ -326,6 +326,7 @@ fun PlayerScreen(
     var showTransposeIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
+    var bpmError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
 
@@ -1532,44 +1533,90 @@ fun PlayerScreen(
                                 fontSize = textSize,
                                 color = Color.White
                             )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Helper text with valid range
+                            Text(
+                                "Valid range: 40-300 BPM",
+                                fontSize = (textSize.value * 0.85f).sp,
+                                color = Color(0xFF888888)
+                            )
+
                             Spacer(modifier = Modifier.height(8.dp))
+
                             TextField(
                                 value = bpmInputText,
                                 onValueChange = {
                                     if (it.all { char -> char.isDigit() } && it.length <= 3) {
                                         bpmInputText = it
+                                        bpmError = null  // Clear error on change
                                     }
                                 },
                                 placeholder = { Text("e.g., 120", fontSize = textSize, color = Color(0xFF757575)) },
                                 singleLine = true,
+                                isError = bpmError != null,
                                 colors = TextFieldDefaults.colors(
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White,
                                     focusedContainerColor = Color(0xFF2E2E2E),
                                     unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    errorContainerColor = Color(0xFF3E2E2E),
                                     cursorColor = Color(0xFF43A047),
                                     focusedIndicatorColor = Color(0xFF43A047),
-                                    unfocusedIndicatorColor = Color(0xFF616161)
+                                    unfocusedIndicatorColor = Color(0xFF616161),
+                                    errorIndicatorColor = Color(0xFFE53935)
                                 ),
                                 textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
                             )
+
+                            // Error message
+                            if (bpmError != null) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = bpmError!!,
+                                    fontSize = (textSize.value * 0.85f).sp,
+                                    color = Color(0xFFE53935),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     },
                     confirmButton = {
                         Button(
                             onClick = {
                                 val bpm = bpmInputText.toIntOrNull()
-                                if (bpm != null && bpm in 40..300 && songId != null && viewModel != null) {
-                                    // Save BPM to database
-                                    viewModel.updateSongTempo(songId, bpm)
-                                    // Update dbSong state to reflect the new BPM
-                                    dbSong = dbSong?.copy(tempo = bpm)
-                                    // Activate BPM mode
-                                    manualBPM = bpm
-                                    scrollMode = "BPM"
+
+                                // Validate input with specific error messages
+                                when {
+                                    bpm == null -> {
+                                        bpmError = "Please enter a valid number"
+                                        return@Button  // Don't close dialog
+                                    }
+                                    bpm < 40 -> {
+                                        bpmError = "BPM too low (minimum 40)"
+                                        return@Button
+                                    }
+                                    bpm > 300 -> {
+                                        bpmError = "BPM too high (maximum 300)"
+                                        return@Button
+                                    }
+                                    songId == null || viewModel == null -> {
+                                        bpmError = "Cannot save BPM"
+                                        return@Button
+                                    }
+                                    else -> {
+                                        // Valid input, proceed
+                                        viewModel.updateSongTempo(songId, bpm)
+                                        dbSong = dbSong?.copy(tempo = bpm)
+                                        manualBPM = bpm
+                                        scrollMode = "BPM"
+
+                                        showBPMDialog = false
+                                        bpmInputText = "120"
+                                        bpmError = null
+                                    }
                                 }
-                                showBPMDialog = false
-                                bpmInputText = "120"  // Reset for next time
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFF43A047)
@@ -1582,7 +1629,8 @@ fun PlayerScreen(
                         TextButton(
                             onClick = {
                                 showBPMDialog = false
-                                bpmInputText = "120"  // Reset for next time
+                                bpmInputText = "120"
+                                bpmError = null
                             }
                         ) {
                             Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
