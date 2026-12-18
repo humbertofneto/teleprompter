@@ -475,27 +475,9 @@ fun PlayerScreen(
         }
     }
 
-    // Calculate effective speed OUTSIDE the LaunchedEffect
-    // derivedStateOf automatically tracks dependencies and recalculates when they change
-    val effectiveSpeed by remember {
-        derivedStateOf {
-            if (scrollMode == "BPM" && scrollState.maxValue > 0) {
-                // BPM mode: calculate speed to finish scroll when song ends
-                val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-                val beatsPerLine = inferBeatsPerLine(chordProContent)
-                val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
-                val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
-                val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
-                calculatedSpeed.coerceIn(0.1f, 10.0f)
-            } else {
-                // Manual mode: use user-defined speed
-                scrollSpeed
-            }
-        }
-    }
-
     // Auto-scroll effect using coroutine scope - smooth scrolling
-    LaunchedEffect(isPlaying, effectiveSpeed, scrollState.maxValue) {
+    // Calculate effectiveSpeed INSIDE the loop for guaranteed reactivity
+    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
@@ -516,7 +498,20 @@ fun PlayerScreen(
                     }
                 }
 
-                // Use effectiveSpeed calculated outside the loop (automatically updates)
+                // Calculate effective speed based on mode (INSIDE loop for guaranteed reactivity)
+                val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                    // BPM mode: calculate speed to finish scroll when song ends
+                    val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
+                    val beatsPerLine = inferBeatsPerLine(chordProContent)
+                    val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+                    val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+                    val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+                    calculatedSpeed.coerceIn(0.1f, 10.0f)
+                } else {
+                    // Manual mode: use user-defined speed
+                    scrollSpeed
+                }
+
                 // Calculate scroll increment as Float (preserves fractional values)
                 val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)  // Safety bounds (supports up to 10x)
 
