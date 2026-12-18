@@ -674,12 +674,15 @@ fun PlayerScreen(
                 val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
-                        // Activate section much earlier: large offset so it activates soon after appearing
-                        val currentScroll = scrollState.value.toFloat()
-                        val earlyActivationOffset = 600f // Large offset = activate much sooner
+                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
+                        val currentScroll = scrollState.value.toFloat()
+                        // Activation line 200px from top: early enough to react, not so early it activates wrong section at start
+                        val activationLine = currentScroll + 200f
+
+                        // Get the section closest to but not past the activation line
                         sectionPositions.entries
-                            .filter { it.value <= currentScroll + earlyActivationOffset }
+                            .filter { it.value <= activationLine }
                             .maxByOrNull { it.value }?.key ?: 0
                     }
                 }
