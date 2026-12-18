@@ -687,9 +687,9 @@ fun PlayerScreen(
                             return@derivedStateOf 0
                         }
 
-                        // Simple reading line approach: 300px below viewport top
-                        // Balance between too early (450px) and too late (200px)
-                        val readingLineY = currentScroll + 300f
+                        // Simple reading line approach: 400px below viewport top
+                        // Activates next section while still comfortably lower on screen
+                        val readingLineY = currentScroll + 400f
 
                         // Active section = most advanced section that has reached the reading line
                         sectionPositions.entries
