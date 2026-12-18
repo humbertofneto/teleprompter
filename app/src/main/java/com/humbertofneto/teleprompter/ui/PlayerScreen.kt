@@ -1541,7 +1541,7 @@ fun PlayerScreen(
                     .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
             ) {
                 Text(
-                    text = String.format(java.util.Locale.US, "Speed: %.1fx", scrollSpeed),
+                    text = String.format(Locale.US, "Speed: %.1fx", scrollSpeed),
                     fontSize = overlayTextSize,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
