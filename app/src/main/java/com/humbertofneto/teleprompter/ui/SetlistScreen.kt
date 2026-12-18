@@ -376,13 +376,13 @@ fun CreatePlaylistDialog(
 
         AlertDialog(
             onDismissRequest = onDismiss,
-            containerColor = Color(0xE61E1E1E),
+            containerColor = Color(0xE643A047),
             shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             title = { Text("Create Playlist", fontSize = titleSize, color = Color.White) },
             text = {
-                Column {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text("Enter playlist name:", fontSize = textSize, color = Color.White)
                     Spacer(modifier = Modifier.height(8.dp))
                     TextField(
@@ -390,6 +390,7 @@ fun CreatePlaylistDialog(
                         onValueChange = { playlistName = it },
                         placeholder = { Text(placeholderText, fontSize = textSize, color = Color(0xFF757575)) },
                         singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
                         colors = TextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,

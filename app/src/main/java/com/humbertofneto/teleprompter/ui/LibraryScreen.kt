@@ -486,12 +486,12 @@ fun AddToPlaylistDialog(
             title = {
                 Text("Add \"${song.title}\"", fontSize = titleSize, color = Color.White, maxLines = 1)
             },
-            containerColor = Color(0xE61E1E1E),
+            containerColor = Color(0xE643A047),
             shape = RoundedCornerShape(16.dp),
             titleContentColor = Color.White,
             textContentColor = Color.White,
             text = {
-                Column(modifier = Modifier.height(dialogHeight)) {
+                Column(modifier = Modifier.height(dialogHeight).fillMaxWidth()) {
                     if (playlists.isEmpty()) {
                         // No playlists - show only create field
                         Text(

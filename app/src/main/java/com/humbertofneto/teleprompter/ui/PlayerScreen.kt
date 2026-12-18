@@ -1642,7 +1642,7 @@ fun PlayerScreen(
                         isEditingExistingBPM = false
                         bpmError = null
                     },
-                    containerColor = Color(0xE61E1E1E),
+                    containerColor = Color(0xE643A047),
                     shape = RoundedCornerShape(16.dp),
                     titleContentColor = Color.White,
                     textContentColor = Color.White,
@@ -1687,6 +1687,7 @@ fun PlayerScreen(
                                 placeholder = { Text("e.g., 120", fontSize = textSize, color = Color(0xFF757575)) },
                                 singleLine = true,
                                 isError = bpmError != null,
+                                modifier = Modifier.fillMaxWidth(),
                                 colors = TextFieldDefaults.colors(
                                     focusedTextColor = Color.White,
                                     unfocusedTextColor = Color.White,
@@ -1698,7 +1699,10 @@ fun PlayerScreen(
                                     unfocusedIndicatorColor = Color(0xFF616161),
                                     errorIndicatorColor = Color(0xFFE53935)
                                 ),
-                                textStyle = androidx.compose.ui.text.TextStyle(fontSize = textSize)
+                                textStyle = androidx.compose.ui.text.TextStyle(
+                                    fontSize = textSize,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
                             )
 
                             // Error message
