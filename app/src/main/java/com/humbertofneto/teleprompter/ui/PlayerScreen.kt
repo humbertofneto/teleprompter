@@ -677,8 +677,8 @@ fun PlayerScreen(
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
-                        // Reading line: 200px below viewport top (comfortable reading position)
-                        val readingLineY = currentScroll + 200f
+                        // Reading line: 450px below viewport top (activate while section is still lower on screen)
+                        val readingLineY = currentScroll + 450f
 
                         // Active section = most advanced section that has reached/passed the reading line
                         // Distance from top = sectionY - currentScroll
