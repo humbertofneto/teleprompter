@@ -517,11 +517,11 @@ fun PlayerScreen(
 
                 // Use effectiveSpeed calculated outside the loop (automatically updates)
                 // Calculate scroll increment as Float (preserves fractional values)
-                val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 50f)  // Safety bounds
+                val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)  // Safety bounds (supports up to 10x)
 
-                // Accumulate fractional pixels (enables smooth scrolling at speeds < 0.6x)
+                // Accumulate fractional pixels (enables smooth scrolling at all speeds)
                 fractionalAccumulator += scrollIncrementFloat
-                fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 2f)  // Safety: prevent overflow
+                fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 20f)  // Safety: prevent overflow
 
                 // Extract integer part for actual scrolling
                 val scrollIncrement = fractionalAccumulator.toInt()
@@ -552,6 +552,14 @@ fun PlayerScreen(
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val screenWidth = configuration.screenWidthDp.dp
+
+    // Responsive topbar font size based on screen width
+    val topBarFontSize = when {
+        screenWidth < 360.dp -> if (isLandscape) 12.sp else 14.sp  // Small screens
+        screenWidth < 600.dp -> if (isLandscape) 14.sp else 16.sp  // Normal phones
+        else -> if (isLandscape) 16.sp else 18.sp  // Tablets/large screens
+    }
 
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
@@ -609,7 +617,7 @@ fun PlayerScreen(
                 if (headerText.isNotEmpty()) {
                     Text(
                         text = headerText,
-                        fontSize = if (isLandscape) 14.sp else 16.sp,
+                        fontSize = topBarFontSize,
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -1404,7 +1412,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            scrollSpeed = (scrollSpeed - 0.5f).coerceAtLeast(0.1f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1423,7 +1431,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                            scrollSpeed = (scrollSpeed + 0.5f).coerceAtMost(10f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1444,7 +1452,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.1f).coerceAtLeast(0.1f)
+                                            scrollSpeed = (scrollSpeed - 0.5f).coerceAtLeast(0.1f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1499,7 +1507,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed + 0.1f).coerceAtMost(5f)
+                                            scrollSpeed = (scrollSpeed + 0.5f).coerceAtMost(10f)
                                             showSpeedChange()
                                         }
                                     )
