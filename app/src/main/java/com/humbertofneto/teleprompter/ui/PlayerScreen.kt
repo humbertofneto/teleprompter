@@ -328,6 +328,7 @@ fun PlayerScreen(
     var showBPMIndicator by remember { mutableStateOf(false) }
     var showSaveSpeedIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
+    var isEditingExistingBPM by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
     var bpmError by remember { mutableStateOf<String?>(null) }
 
@@ -882,6 +883,7 @@ fun PlayerScreen(
                                         manualBPM = bpm
                                         songId?.let { viewModel?.updateScrollMode(it, "BPM") }
                                     } ?: run {
+                                        isEditingExistingBPM = false
                                         showBPMDialog = true
                                     }
                                 },
@@ -959,6 +961,8 @@ fun PlayerScreen(
                                 .widthIn(min = 50.dp)
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
+                                        bpmInputText = manualBPM.toString()
+                                        isEditingExistingBPM = true
                                         showBPMDialog = true
                                     }
                                 },
@@ -1633,15 +1637,29 @@ fun PlayerScreen(
                 val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
 
                 AlertDialog(
-                    onDismissRequest = { showBPMDialog = false },
+                    onDismissRequest = {
+                        showBPMDialog = false
+                        isEditingExistingBPM = false
+                        bpmError = null
+                    },
                     containerColor = Color(0xFF1E1E1E),
                     titleContentColor = Color.White,
                     textContentColor = Color.White,
-                    title = { Text("Set BPM", fontSize = titleSize, color = Color.White) },
+                    title = {
+                        Text(
+                            if (isEditingExistingBPM) "Edit BPM" else "Set BPM",
+                            fontSize = titleSize,
+                            color = Color.White
+                        )
+                    },
                     text = {
                         Column {
                             Text(
-                                "This song doesn't have a BPM defined. Enter BPM value:",
+                                if (isEditingExistingBPM) {
+                                    "Enter new BPM value:"
+                                } else {
+                                    "This song doesn't have a BPM defined. Enter BPM value:"
+                                },
                                 fontSize = textSize,
                                 color = Color.White
                             )
@@ -1727,6 +1745,7 @@ fun PlayerScreen(
                                         viewModel.updateScrollMode(songId, "BPM")
 
                                         showBPMDialog = false
+                                        isEditingExistingBPM = false
                                         bpmInputText = "120"
                                         bpmError = null
                                     }
@@ -1736,13 +1755,17 @@ fun PlayerScreen(
                                 containerColor = Color(0xFF43A047)
                             )
                         ) {
-                            Text("Create", fontSize = buttonTextSize)
+                            Text(
+                                if (isEditingExistingBPM) "Save" else "Create",
+                                fontSize = buttonTextSize
+                            )
                         }
                     },
                     dismissButton = {
                         TextButton(
                             onClick = {
                                 showBPMDialog = false
+                                isEditingExistingBPM = false
                                 bpmInputText = "120"
                                 bpmError = null
                             }
