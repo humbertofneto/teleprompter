@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
@@ -668,9 +670,20 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
-                // Sections with cards
+                // Sections with cards - track positions for active state
+                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
+                val activeSectionIndex by remember {
+                    derivedStateOf {
+                        // Find section whose top is closest to current scroll position
+                        val currentScroll = scrollState.value.toFloat()
+                        sectionPositions.entries
+                            .filter { it.value <= currentScroll + 100f } // 100px threshold
+                            .maxByOrNull { it.value }?.key ?: 0
+                    }
+                }
+
                 var verseCount = 0
-                currentSong.sections.forEach { section ->
+                currentSong.sections.forEachIndexed { index, section ->
                     // Count verses for numbering
                     if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
                         verseCount++
@@ -690,7 +703,11 @@ fun PlayerScreen(
                     }
                     val sectionLabel = section.label ?: defaultLabel
 
-                    val borderColor = when (section.type) {
+                    // Determine if this section is active
+                    val isActive = (index == activeSectionIndex)
+
+                    // Section color (used when active)
+                    val sectionColor = when (section.type) {
                         com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
                         com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
@@ -700,6 +717,12 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
                     }
+
+                    // Border color: active = section color, inactive = gray
+                    val borderColor = if (isActive) sectionColor else Color(0xFF757575)
+
+                    // Badge color: active = section color, inactive = beige
+                    val badgeColor = if (isActive) sectionColor else Color(0xFFC8B895)
 
                     // Circle identifier label (V1, C, B, I, O, INST, T)
                     val circleLabel = when (section.type) {
@@ -728,6 +751,9 @@ fun PlayerScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
+                            .onGloballyPositioned { coordinates ->
+                                sectionPositions[index] = coordinates.positionInParent().y
+                            }
                     ) {
                         // Card with section content
                         Card(
@@ -795,18 +821,18 @@ fun PlayerScreen(
                                     .height(circleSize)
                                     .clip(RoundedCornerShape(50))
                                     .background(Color(0xFF0E0E0E))
-                                    .border(2.dp, borderColor, RoundedCornerShape(50)),
+                                    .border(2.dp, badgeColor, RoundedCornerShape(50)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = circleLabel,
                                     fontSize = circleFontSize,
                                     fontWeight = FontWeight.Bold,
-                                    color = borderColor
+                                    color = badgeColor
                                 )
                             }
 
-                            // Section name with background
+                            // Section name with background - ALWAYS WHITE
                             Box(
                                 modifier = Modifier
                                     .background(Color(0xFF0E0E0E))
@@ -817,7 +843,7 @@ fun PlayerScreen(
                                     fontSize = (fontSize - 1).sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
-                                    color = borderColor
+                                    color = Color.White
                                 )
                             }
                         }
