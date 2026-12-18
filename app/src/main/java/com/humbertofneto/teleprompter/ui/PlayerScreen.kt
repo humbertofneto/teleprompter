@@ -677,8 +677,9 @@ fun PlayerScreen(
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
-                        // Activation line 200px from top: early enough to react, not so early it activates wrong section at start
-                        val activationLine = currentScroll + 200f
+                        // Activation line slightly above viewport top: activates next section just before current one scrolls out
+                        // Negative offset = activate BEFORE section reaches top (more responsive feel)
+                        val activationLine = currentScroll - 150f
 
                         // Get the section closest to but not past the activation line
                         sectionPositions.entries
