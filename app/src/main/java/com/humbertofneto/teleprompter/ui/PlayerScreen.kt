@@ -259,54 +259,6 @@ private fun breakLineIntoChunks(line: Line, maxCharsPerLine: Int): List<VisualCh
     }
 }
 
-/**
- * Infer beatsPerLine automatically based on chord density in the song.
- *
- * Logic:
- * - Count total chords and lines with chords
- * - Calculate average chords per line
- * - Map density to reasonable beatsPerLine estimate:
- *   * Very sparse (< 0.5 chords/line): 1 beat per line
- *   * Sparse (0.5-1.5 chords/line): 2 beats per line
- *   * Medium (1.5-2.5 chords/line): 3 beats per line
- *   * Dense (2.5-4 chords/line): 4 beats per line
- *   * Very dense (> 4 chords/line): 6 beats per line
- */
-private fun inferBeatsPerLine(chordProContent: String): Float {
-    var totalChords = 0
-    var linesWithChords = 0
-
-    // Parse content line by line
-    chordProContent.lines().forEach { line ->
-        // Count chords in this line (format: [ChordName])
-        @Suppress("RegExpRedundantEscape")
-        val chordPattern = """\[(.+?)\]""".toRegex()
-        val chordsInLine = chordPattern.findAll(line).count()
-
-        if (chordsInLine > 0) {
-            totalChords += chordsInLine
-            linesWithChords++
-        }
-    }
-
-    // Handle edge cases
-    if (linesWithChords == 0) {
-        return 2.0f  // Default fallback for songs with no chords
-    }
-
-    // Calculate average chords per line (only counting lines with chords)
-    val avgChordsPerLine = totalChords.toFloat() / linesWithChords.toFloat()
-
-    // Map density to beatsPerLine estimate
-    return when {
-        avgChordsPerLine < 0.5f -> 1.0f   // Very sparse
-        avgChordsPerLine < 1.5f -> 2.0f   // Sparse (most common)
-        avgChordsPerLine < 2.5f -> 3.0f   // Medium
-        avgChordsPerLine < 4.0f -> 4.0f   // Dense
-        else -> 6.0f                       // Very dense
-    }
-}
-
 @Composable
 fun PlayerScreen(
     songId: Int? = null,
@@ -504,7 +456,7 @@ fun PlayerScreen(
                 val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
                     // BPM mode: calculate speed to finish scroll when song ends
                     val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-                    val beatsPerLine = inferBeatsPerLine(chordProContent)
+                    val beatsPerLine = 2.0f  // Fixed: 2 beats per line (balanced for most songs)
                     val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
                     val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
                     val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
