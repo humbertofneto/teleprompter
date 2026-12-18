@@ -1642,6 +1642,7 @@ fun PlayerScreen(
                         isEditingExistingBPM = false
                         bpmError = null
                     },
+                    modifier = Modifier.widthIn(max = 320.dp),
                     containerColor = Color(0xE61E1E1E),
                     shape = RoundedCornerShape(16.dp),
                     titleContentColor = Color.White,
@@ -1753,6 +1754,9 @@ fun PlayerScreen(
                                         isEditingExistingBPM = false
                                         bpmInputText = "120"
                                         bpmError = null
+
+                                        // Show BPM indicator popup
+                                        showBPMChange()
                                     }
                                 }
                             },

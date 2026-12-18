@@ -304,6 +304,7 @@ fun LibraryScreen(
                     showDeleteConfirmDialog = false
                     deleteCandidate = null
                 },
+                modifier = Modifier.widthIn(max = 320.dp),
                 title = { Text("Delete Song?", color = Color.White) },
                 text = {
                     Text(
