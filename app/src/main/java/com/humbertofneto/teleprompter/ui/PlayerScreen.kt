@@ -1,6 +1,7 @@
 package com.humbertofneto.teleprompter.ui
 
 import android.content.res.Configuration
+import android.util.Log
 import java.util.Locale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
@@ -482,6 +483,7 @@ fun PlayerScreen(
             var lastScrollValue = scrollState.value
             var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
             var previousMaxValue = scrollState.maxValue  // Track maxValue changes
+            var lastLoggedBPM = 0  // Track last logged BPM to avoid spam
 
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
@@ -506,9 +508,30 @@ fun PlayerScreen(
                     val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
                     val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
                     val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
-                    calculatedSpeed.coerceIn(0.1f, 10.0f)
+                    val finalSpeed = calculatedSpeed.coerceIn(0.1f, 10.0f)
+
+                    // DEBUG: Log only when BPM changes
+                    if (manualBPM != lastLoggedBPM) {
+                        lastLoggedBPM = manualBPM
+                        Log.d("BPM_DEBUG", "=== BPM MODE CALCULATION ===")
+                        Log.d("BPM_DEBUG", "manualBPM: $manualBPM")
+                        Log.d("BPM_DEBUG", "totalLines: $totalLines")
+                        Log.d("BPM_DEBUG", "beatsPerLine: $beatsPerLine")
+                        Log.d("BPM_DEBUG", "songDuration: ${String.format(Locale.US, "%.2f", songDurationSeconds)}s")
+                        Log.d("BPM_DEBUG", "maxValue: ${scrollState.maxValue}")
+                        Log.d("BPM_DEBUG", "pixelsPerSecond: ${String.format(Locale.US, "%.2f", pixelsPerSecond)}")
+                        Log.d("BPM_DEBUG", "calculatedSpeed: ${String.format(Locale.US, "%.2f", calculatedSpeed)}")
+                        Log.d("BPM_DEBUG", "finalSpeed (clamped): ${String.format(Locale.US, "%.2f", finalSpeed)}")
+                        Log.d("BPM_DEBUG", "========================")
+                    }
+
+                    finalSpeed
                 } else {
                     // Manual mode: use user-defined speed
+                    if (scrollMode != "BPM" && lastLoggedBPM != 0) {
+                        Log.d("BPM_DEBUG", "MANUAL MODE: using scrollSpeed = $scrollSpeed")
+                        lastLoggedBPM = 0
+                    }
                     scrollSpeed
                 }
 
