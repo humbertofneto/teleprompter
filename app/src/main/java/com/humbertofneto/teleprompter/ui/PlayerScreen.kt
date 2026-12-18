@@ -414,9 +414,22 @@ fun PlayerScreen(
         if (isPlaying) {
             var lastScrollValue = scrollState.value
             var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
+            var previousMaxValue = scrollState.maxValue  // Track maxValue changes
 
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
+
+                // Detect content size change (transpose, font change, etc.)
+                if (scrollState.maxValue != previousMaxValue) {
+                    fractionalAccumulator = 0f  // Reset accumulator to prevent artifacts
+                    previousMaxValue = scrollState.maxValue
+
+                    // Adjust scroll position if beyond new maxValue
+                    if (lastScrollValue > scrollState.maxValue) {
+                        lastScrollValue = scrollState.maxValue
+                        scrollState.scrollTo(lastScrollValue)
+                    }
+                }
 
                 // Calculate effective speed based on mode
                 val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
@@ -432,7 +445,10 @@ fun PlayerScreen(
 
                     // 3. Convert to speed factor (60fps, baseline is ~1.67 pixels/frame)
                     // Speed factor = (pixels/second) / (60 fps * 1.67 baseline)
-                    pixelsPerSecond / (60f * 1.67f)
+                    val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+
+                    // Clamp to reasonable bounds to prevent extreme edge cases
+                    calculatedSpeed.coerceIn(0.1f, 10.0f)
                 } else {
                     // Manual mode: use user-defined speed
                     scrollSpeed
@@ -865,6 +881,11 @@ fun PlayerScreen(
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
                                         manualBPM = (manualBPM - 5).coerceAtLeast(40)
+                                        // Auto-save BPM adjustment to database
+                                        if (songId != null && viewModel != null) {
+                                            viewModel.updateSongTempo(songId, manualBPM)
+                                            dbSong = dbSong?.copy(tempo = manualBPM)
+                                        }
                                     }
                                 },
                             contentAlignment = Alignment.Center
@@ -902,6 +923,11 @@ fun PlayerScreen(
                                 .clickable(enabled = bpmEnabled) {
                                     if (bpmEnabled) {
                                         manualBPM = (manualBPM + 5).coerceAtMost(300)
+                                        // Auto-save BPM adjustment to database
+                                        if (songId != null && viewModel != null) {
+                                            viewModel.updateSongTempo(songId, manualBPM)
+                                            dbSong = dbSong?.copy(tempo = manualBPM)
+                                        }
                                     }
                                 },
                             contentAlignment = Alignment.Center
