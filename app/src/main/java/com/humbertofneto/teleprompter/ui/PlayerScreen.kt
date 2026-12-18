@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -605,6 +606,7 @@ fun PlayerScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(Color(0xFF0E0E0E))
                     .verticalScroll(scrollState)
                     .padding(contentPadding)
             ) {
@@ -682,6 +684,7 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
+                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
@@ -693,34 +696,53 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
-                    Card(
+                    // Circle identifier label (V1, C, B, I, O, INST, T)
+                    val circleLabel = when (section.type) {
+                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$verseCount"
+                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
+                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
+                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
+                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
+                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
+                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
+                        else -> "?"
+                    }
+
+                    // Responsive sizes for circle (INST needs more width for 4 letters)
+                    val isInstSection = section.type == com.humbertofneto.teleprompter.model.SectionType.INST
+                    val circleSize = if (isLandscape) 24.dp else 32.dp
+                    val circleWidth = if (isInstSection) {
+                        if (isLandscape) 36.dp else 48.dp
+                    } else {
+                        circleSize
+                    }
+                    val circleFontSize = if (isLandscape) 9.sp else 11.sp
+
+                    // Container for section - Box to overlay header on card border
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        border = BorderStroke(2.dp, borderColor),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF1A1A1A) // Dark background like example
-                        )
+                            .padding(vertical = 8.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(cardInnerPadding)
-                        ) {
-                            // Section header
-                            Text(
-                                text = sectionLabel,
-                                fontSize = (fontSize - 1).sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = borderColor
+                        // Card with section content
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = circleSize / 2),
+                            border = BorderStroke(2.dp, borderColor),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFF0E0E0E)
                             )
-
-                            Spacer(modifier = Modifier.height(sectionTitleSpacing))
-
-                            // Section lines - with intelligent wrapping
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(cardInnerPadding)
+                            ) {
+                                // Section lines - with intelligent wrapping
                             section.lines.forEach { line ->
                                 // Break line into visual chunks that fit screen width
                                 val wrappedLines = breakLineIntoChunks(line, maxCharsPerLine)
@@ -756,6 +778,50 @@ fun PlayerScreen(
                             }
                         }
                     }
+
+                        // Header row overlay - ON THE BORDER LINE
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(start = 12.dp)
+                                .background(Color(0xFF0E0E0E)),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // Circle/Badge identifier - border only, no solid background
+                            Box(
+                                modifier = Modifier
+                                    .width(circleWidth)
+                                    .height(circleSize)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color(0xFF0E0E0E))
+                                    .border(2.dp, borderColor, RoundedCornerShape(50)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = circleLabel,
+                                    fontSize = circleFontSize,
+                                    fontWeight = FontWeight.Bold,
+                                    color = borderColor
+                                )
+                            }
+
+                            // Section name with background
+                            Box(
+                                modifier = Modifier
+                                    .background(Color(0xFF0E0E0E))
+                                    .padding(end = 8.dp)
+                            ) {
+                                Text(
+                                    text = sectionLabel,
+                                    fontSize = (fontSize - 1).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = borderColor
+                                )
+                            }
+                        }
+                    } // End Box container for section (card + header overlay)
                 }
             }
             }  // End BoxWithConstraints
