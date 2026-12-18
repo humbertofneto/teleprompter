@@ -1412,7 +1412,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.5f).coerceAtLeast(0.1f)
+                                            scrollSpeed = (scrollSpeed - 0.2f).coerceAtLeast(0.1f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1431,7 +1431,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed + 0.5f).coerceAtMost(10f)
+                                            scrollSpeed = (scrollSpeed + 0.2f).coerceAtMost(10f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1452,7 +1452,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed - 0.5f).coerceAtLeast(0.1f)
+                                            scrollSpeed = (scrollSpeed - 0.2f).coerceAtLeast(0.1f)
                                             showSpeedChange()
                                         }
                                     )
@@ -1507,7 +1507,7 @@ fun PlayerScreen(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
-                                            scrollSpeed = (scrollSpeed + 0.5f).coerceAtMost(10f)
+                                            scrollSpeed = (scrollSpeed + 0.2f).coerceAtMost(10f)
                                             showSpeedChange()
                                         }
                                     )
