@@ -948,7 +948,13 @@ fun PlayerScreen(
                             fontSize = compactValueSize,
                             color = if (bpmEnabled) Color.White else Color(0xFF555555),
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.widthIn(min = 50.dp),
+                            modifier = Modifier
+                                .widthIn(min = 50.dp)
+                                .clickable(enabled = bpmEnabled) {
+                                    if (bpmEnabled) {
+                                        showBPMDialog = true
+                                    }
+                                },
                             textAlign = TextAlign.Center
                         )
 
