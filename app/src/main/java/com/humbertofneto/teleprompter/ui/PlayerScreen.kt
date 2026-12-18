@@ -682,7 +682,7 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
-                        com.humbertofneto.teleprompter.model.SectionType.INSTRUMENTAL -> "INSTRUMENTAL"
+                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
@@ -694,26 +694,32 @@ fun PlayerScreen(
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
-                        com.humbertofneto.teleprompter.model.SectionType.INSTRUMENTAL -> Color(0xFFFFEB3B) // Yellow
+                        com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
-                    // Circle identifier label (V1, C, B, I, O, IT, T)
+                    // Circle identifier label (V1, C, B, I, O, INST, T)
                     val circleLabel = when (section.type) {
                         com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$verseCount"
                         com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
                         com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
                         com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
                         com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
-                        com.humbertofneto.teleprompter.model.SectionType.INSTRUMENTAL -> "IT"
+                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
                         com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
                         else -> "?"
                     }
 
-                    // Responsive sizes for circle
+                    // Responsive sizes for circle (INST needs more width for 4 letters)
+                    val isInstSection = section.type == com.humbertofneto.teleprompter.model.SectionType.INST
                     val circleSize = if (isLandscape) 24.dp else 32.dp
-                    val circleFontSize = if (isLandscape) 10.sp else 12.sp
+                    val circleWidth = if (isInstSection) {
+                        if (isLandscape) 36.dp else 48.dp
+                    } else {
+                        circleSize
+                    }
+                    val circleFontSize = if (isLandscape) 9.sp else 11.sp
 
                     // Container for section (header + card)
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -725,11 +731,12 @@ fun PlayerScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            // Circle identifier
+                            // Circle/Badge identifier
                             Box(
                                 modifier = Modifier
-                                    .size(circleSize)
-                                    .clip(CircleShape)
+                                    .width(circleWidth)
+                                    .height(circleSize)
+                                    .clip(RoundedCornerShape(50))
                                     .background(borderColor),
                                 contentAlignment = Alignment.Center
                             ) {
