@@ -677,14 +677,17 @@ fun PlayerScreen(
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
+
+                        // Special case: at song start, always show first section active
+                        // Prevents 450px reading line from capturing multiple sections at once
+                        if (currentScroll < 100f) {
+                            return@derivedStateOf 0
+                        }
+
                         // Reading line: 450px below viewport top (activate while section is still lower on screen)
                         val readingLineY = currentScroll + 450f
 
                         // Active section = most advanced section that has reached/passed the reading line
-                        // Distance from top = sectionY - currentScroll
-                        //   positive: section is below viewport top
-                        //   negative: section is above viewport top
-                        // We want: section closest to reading line, but already past it (or close to it)
                         sectionPositions.entries
                             .filter { entry ->
                                 // Section has reached the reading line (is at or above it in viewport)
