@@ -689,9 +689,11 @@ fun PlayerScreen(
 
                         val viewportTop = currentScroll
                         val viewportBottom = currentScroll + viewportHeight
+                        val readingZoneTop = currentScroll
+                        val readingZoneBottom = currentScroll + (viewportHeight * 0.4f)  // Top 40% = reading zone
 
-                        // Calculate visible area for each section
-                        // Active section = section with most pixels visible in viewport
+                        // Calculate WEIGHTED visible area for each section
+                        // Pixels in reading zone (top 40%) count MORE than pixels below
                         sectionPositions.entries
                             .mapNotNull { entry ->
                                 val sectionIndex = entry.key
@@ -699,14 +701,22 @@ fun PlayerScreen(
                                 val sectionHeight = sectionHeights[sectionIndex] ?: return@mapNotNull null
                                 val sectionBottom = sectionTop + sectionHeight
 
-                                // Calculate overlap between section and viewport
-                                val visibleTop = maxOf(sectionTop, viewportTop)
-                                val visibleBottom = minOf(sectionBottom, viewportBottom)
-                                val visibleHeight = maxOf(0f, visibleBottom - visibleTop)
+                                // Calculate visible pixels in reading zone (weighted 3x)
+                                val readingVisibleTop = maxOf(sectionTop, readingZoneTop)
+                                val readingVisibleBottom = minOf(sectionBottom, readingZoneBottom)
+                                val readingVisibleHeight = maxOf(0f, readingVisibleBottom - readingVisibleTop)
 
-                                sectionIndex to visibleHeight
+                                // Calculate visible pixels below reading zone (weighted 1x)
+                                val lowerVisibleTop = maxOf(sectionTop, readingZoneBottom)
+                                val lowerVisibleBottom = minOf(sectionBottom, viewportBottom)
+                                val lowerVisibleHeight = maxOf(0f, lowerVisibleBottom - lowerVisibleTop)
+
+                                // Weighted score: reading zone pixels count 3x more
+                                val weightedScore = (readingVisibleHeight * 3f) + lowerVisibleHeight
+
+                                sectionIndex to weightedScore
                             }
-                            .maxByOrNull { it.second }?.first ?: 0  // Section with most visible pixels
+                            .maxByOrNull { it.second }?.first ?: 0  // Section with highest weighted score
                     }
                 }
 
