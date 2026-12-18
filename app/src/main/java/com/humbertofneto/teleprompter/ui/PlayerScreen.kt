@@ -275,6 +275,7 @@ private fun inferBeatsPerLine(chordProContent: String): Float {
     // Parse content line by line
     chordProContent.lines().forEach { line ->
         // Count chords in this line (format: [ChordName])
+        @Suppress("RegExpRedundantEscape")
         val chordPattern = """\[(.+?)\]""".toRegex()
         val chordsInLine = chordPattern.findAll(line).count()
 
