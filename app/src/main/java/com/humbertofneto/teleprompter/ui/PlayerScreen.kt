@@ -667,10 +667,10 @@ fun PlayerScreen(
                 }
 
                 // Watch for section changes to apply pending navigation
-                // MUST depend on BOTH activeSectionIndex AND pendingSectionIndex!
-                LaunchedEffect(activeSectionIndex, pendingSectionIndex, scrollState.maxValue) {
-                    // If there's a pending section and we're on a DIFFERENT section, navigate
-                    if (pendingSectionIndex != null && isPlaying && activeSectionIndex != pendingSectionIndex) {
+                // Only depends on activeSectionIndex - triggers when auto-scroll changes section
+                LaunchedEffect(activeSectionIndex, scrollState.maxValue) {
+                    // If there's a pending section, navigate to it when auto-scroll changes section
+                    if (pendingSectionIndex != null && isPlaying) {
                         val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         // CRITICAL: Clamp target to maxValue to avoid navigation beyond scrollable area
                         val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
