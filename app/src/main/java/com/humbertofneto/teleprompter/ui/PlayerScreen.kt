@@ -620,7 +620,7 @@ fun PlayerScreen(
                 val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
-                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
+                        if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
 
