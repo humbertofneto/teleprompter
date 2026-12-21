@@ -668,13 +668,15 @@ fun PlayerScreen(
 
                 // Watch for section changes to apply pending navigation
                 // MUST depend on BOTH activeSectionIndex AND pendingSectionIndex!
-                LaunchedEffect(activeSectionIndex, pendingSectionIndex) {
+                LaunchedEffect(activeSectionIndex, pendingSectionIndex, scrollState.maxValue) {
                     // If there's a pending section and we're on a DIFFERENT section, navigate
                     if (pendingSectionIndex != null && isPlaying && activeSectionIndex != pendingSectionIndex) {
-                        val targetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
-                        android.util.Log.d("AUTOSCROLL", "=== NAVIGATION START: pending=$pendingSectionIndex, target=$targetPos, current=${scrollState.value} ===")
+                        val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
+                        // CRITICAL: Clamp target to maxValue to avoid navigation beyond scrollable area
+                        val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
+                        android.util.Log.d("AUTOSCROLL", "=== NAVIGATION START: pending=$pendingSectionIndex, rawTarget=$rawTargetPos, clampedTarget=$targetPos, maxValue=${scrollState.maxValue}, current=${scrollState.value} ===")
 
-                        // Navigate to the pending section
+                        // Navigate to the pending section (clamped to max scrollable position)
                         scrollState.animateScrollTo(targetPos)
 
                         android.util.Log.d("AUTOSCROLL", "=== NAVIGATION COMPLETE: scrollState=${scrollState.value} ===")
@@ -817,11 +819,11 @@ fun PlayerScreen(
                                             pendingSectionIndex = index
                                         } else if (!isPlaying) {
                                             // Not playing: navigate immediately
-                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): Navigate to $index ===")
+                                            val rawTarget = sectionPositions[index]?.toInt() ?: 0
+                                            val clampedTarget = rawTarget.coerceAtMost(scrollState.maxValue)
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): Navigate to $index, rawTarget=$rawTarget, clamped=$clampedTarget, maxValue=${scrollState.maxValue} ===")
                                             scope.launch {
-                                                scrollState.animateScrollTo(
-                                                    sectionPositions[index]?.toInt() ?: 0
-                                                )
+                                                scrollState.animateScrollTo(clampedTarget)
                                             }
                                         }
                                     },
