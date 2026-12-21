@@ -801,8 +801,8 @@ fun PlayerScreen(
 
                             // Determine circle color based on state
                             val circleColor = if (!isPlaying) {
-                                // Not playing: all sections colored
-                                sectionColor
+                                // Not playing: all sections INACTIVE (beige)
+                                Color(0xFFC8B895)
                             } else {
                                 // Playing state logic:
                                 val isActive = (index == activeSectionIndex)
