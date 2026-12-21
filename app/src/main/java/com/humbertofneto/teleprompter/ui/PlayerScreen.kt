@@ -675,9 +675,22 @@ fun PlayerScreen(
                             try {
                                 if (freezeFramesRemaining == 0) {
                                     if (scrollState.value == lastScrollValue) {
-                                        android.util.Log.d("AUTOSCROLL", "SCROLL: scrollState=${scrollState.value}, last=$lastScrollValue, expected=$expectedScroll")
+                                        android.util.Log.d("AUTOSCROLL", "SCROLL: scrollState=${scrollState.value}, last=$lastScrollValue, expected=$expectedScroll, maxValue=${scrollState.maxValue}")
                                         val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
+
+                                        // Try to scroll
+                                        val beforeScroll = scrollState.value
                                         scrollState.scrollTo(safeScroll)
+                                        val afterScroll = scrollState.value
+
+                                        // Check if scroll actually moved
+                                        if (afterScroll == beforeScroll && beforeScroll >= scrollState.maxValue) {
+                                            // Reached end! Stop auto-scroll
+                                            android.util.Log.d("AUTOSCROLL", "=== REACHED END: at $afterScroll, maxValue=${scrollState.maxValue} ===")
+                                            isPlaying = false
+                                            break
+                                        }
+
                                         lastScrollValue = scrollState.value
                                         android.util.Log.d("AUTOSCROLL", "SCROLLED to $lastScrollValue")
                                     } else {
