@@ -524,7 +524,6 @@ fun PlayerScreen(
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
     val cardInnerPadding = if (isLandscape) 12.dp else 16.dp
-    val sectionTitleSpacing = if (isLandscape) 8.dp else 12.dp
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -605,9 +604,6 @@ fun PlayerScreen(
                 }
                 val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
-
-                // Viewport height for visible area calculation
-                val viewportHeight = with(density) { this@BoxWithConstraints.maxHeight.toPx() }
 
                 // Coroutine scope for navigation
                 val scope = rememberCoroutineScope()
