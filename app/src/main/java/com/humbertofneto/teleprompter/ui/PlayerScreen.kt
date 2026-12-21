@@ -447,13 +447,20 @@ fun PlayerScreen(
 
     // Auto-scroll effect using coroutine scope - smooth scrolling
     // Calculate effectiveSpeed INSIDE the loop for guaranteed reactivity
-    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
+    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent, pendingSectionIndex) {
         if (isPlaying) {
+            // If pending navigation exists, exit and wait for it to complete
+            // LaunchedEffect will restart when pendingSectionIndex becomes null
+            if (pendingSectionIndex != null) return@LaunchedEffect
+
             var lastScrollValue = scrollState.value
             var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
             var previousMaxValue = scrollState.maxValue  // Track maxValue changes
 
             while (isPlaying) {
+                // Check again - if pending appears during scroll, exit loop to restart LaunchedEffect
+                if (pendingSectionIndex != null) break
+
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
                 // Detect content size change (transpose, font change, etc.)
@@ -497,9 +504,8 @@ fun PlayerScreen(
 
                 // Try to scroll, handle edge cases
                 try {
-                    if (scrollState.value == lastScrollValue && pendingSectionIndex == null) {
-                        // User didn't scroll manually AND no pending navigation, apply auto-scroll
-                        // Skip auto-scroll when pending to allow navigation to complete
+                    if (scrollState.value == lastScrollValue) {
+                        // User didn't scroll manually, apply auto-scroll
                         // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
                         val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
                         scrollState.scrollTo(safeScroll)
