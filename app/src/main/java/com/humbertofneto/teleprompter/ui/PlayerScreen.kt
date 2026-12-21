@@ -680,13 +680,11 @@ fun PlayerScreen(
                                 tempVerseCount++
                             }
 
-                            // Circle label (same as section badges)
+                            // Circle label (MUST match main section badges exactly - line 902-911)
                             val circleLabel = when (section.type) {
                                 SectionType.VERSE -> "V$tempVerseCount"
                                 SectionType.CHORUS -> "C"
-                                SectionType.PRE_CHORUS -> "PC"
                                 SectionType.BRIDGE -> "B"
-                                SectionType.INTERLUDE -> "IL"
                                 SectionType.INTRO -> "I"
                                 SectionType.OUTRO -> "O"
                                 SectionType.INST -> "INST"
@@ -694,18 +692,16 @@ fun PlayerScreen(
                                 else -> "?"
                             }
 
-                            // Section color
+                            // Section color (MUST match main section badges exactly - line 869-878)
                             val sectionColor = when (section.type) {
-                                SectionType.VERSE -> Color(0xFF43A047)
-                                SectionType.CHORUS -> Color(0xFFFFA726)
-                                SectionType.PRE_CHORUS -> Color(0xFFFF7043)
-                                SectionType.BRIDGE -> Color(0xFFAB47BC)
-                                SectionType.INTERLUDE -> Color(0xFF26C6DA)
-                                SectionType.INTRO -> Color(0xFF42A5F5)
-                                SectionType.OUTRO -> Color(0xFFEF5350)
-                                SectionType.INST -> Color(0xFFFFEB3B)
-                                SectionType.TAB -> Color(0xFF78909C)
-                                else -> Color(0xFF9E9E9E)
+                                SectionType.VERSE -> Color(0xFF43A047) // Green
+                                SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                                SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                                SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                                SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                                SectionType.INST -> Color(0xFFFFEB3B) // Yellow
+                                SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                                else -> Color(0xFF9E9E9E) // Gray
                             }
 
                             // Determine circle color based on state
@@ -723,12 +719,14 @@ fun PlayerScreen(
                                 }
                             }
 
-                            // Circle size (smaller than section badges)
+                            // Circle size (smaller than main section badges - line 915-920)
                             val summaryCircleSize = if (isLandscape) 20.dp else 28.dp
-                            val summaryCircleWidth = when (section.type) {
-                                SectionType.INST -> if (isLandscape) 30.dp else 42.dp  // 4 letters
-                                SectionType.PRE_CHORUS, SectionType.INTERLUDE -> if (isLandscape) 24.dp else 34.dp  // 2 letters
-                                else -> summaryCircleSize  // 1 letter
+                            val summaryCircleWidth = if (section.type == SectionType.INST) {
+                                // INST needs more width for 4 letters
+                                if (isLandscape) 30.dp else 42.dp
+                            } else {
+                                // All other types (single letter or 1 character)
+                                summaryCircleSize
                             }
                             val summaryFontSize = if (isLandscape) 8.sp else 10.sp
 
