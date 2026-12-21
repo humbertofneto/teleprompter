@@ -650,9 +650,23 @@ fun PlayerScreen(
                         scrollState.animateScrollTo(
                             sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         )
-                        // Wait longer for scroll state to fully stabilize before resuming
-                        delay(100.milliseconds)
-                        // Clear pending - auto-scroll loop will resume next frame
+
+                        // CRITICAL: Wait for scrollState.value to fully stabilize
+                        // animateScrollTo() completes but scrollState has micro-changes for several frames
+                        // If we clear pending too early, auto-scroll detects these as manual scroll
+                        var lastValue = scrollState.value
+                        var stableFrames = 0
+                        while (stableFrames < 3) {  // Require 3 consecutive stable frames (~50ms)
+                            delay(16.milliseconds)
+                            if (scrollState.value == lastValue) {
+                                stableFrames++
+                            } else {
+                                stableFrames = 0
+                                lastValue = scrollState.value
+                            }
+                        }
+
+                        // Now scroll is truly stable - safe to clear pending and resume auto-scroll
                         pendingSectionIndex = null
                     }
                 }
