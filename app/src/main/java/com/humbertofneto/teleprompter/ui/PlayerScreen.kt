@@ -457,11 +457,10 @@ fun PlayerScreen(
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
                 // If pending navigation, pause auto-scroll but keep loop running
+                // DON'T update lastScrollValue here - let it stay at pre-navigation position
+                // When pending clears, the else block below will adapt automatically
                 if (pendingSectionIndex != null) {
-                    // Update tracking to current position (navigation may have moved it)
-                    lastScrollValue = scrollState.value
-                    fractionalAccumulator = 0f  // Reset accumulator
-                    continue  // Skip scrolling this frame, check again next frame
+                    continue  // Skip scrolling, wait for navigation to complete
                 }
 
                 // Detect content size change (transpose, font change, etc.)
