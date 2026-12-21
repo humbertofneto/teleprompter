@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.model.Line
+import com.humbertofneto.teleprompter.model.SectionType
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
@@ -667,31 +668,31 @@ fun PlayerScreen(
                         var tempVerseCount = 0
                         currentSong.sections.forEachIndexed { index, section ->
                             // Count verses for numbering
-                            if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                            if (section.type == SectionType.VERSE) {
                                 tempVerseCount++
                             }
 
                             // Circle label (same as section badges)
                             val circleLabel = when (section.type) {
-                                com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$tempVerseCount"
-                                com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
-                                com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
-                                com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
-                                com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
-                                com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
-                                com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
+                                SectionType.VERSE -> "V$tempVerseCount"
+                                SectionType.CHORUS -> "C"
+                                SectionType.BRIDGE -> "B"
+                                SectionType.INTRO -> "I"
+                                SectionType.OUTRO -> "O"
+                                SectionType.INST -> "INST"
+                                SectionType.TAB -> "T"
                                 else -> "?"
                             }
 
                             // Section color
                             val sectionColor = when (section.type) {
-                                com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047)
-                                com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726)
-                                com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC)
-                                com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5)
-                                com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350)
-                                com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B)
-                                com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C)
+                                SectionType.VERSE -> Color(0xFF43A047)
+                                SectionType.CHORUS -> Color(0xFFFFA726)
+                                SectionType.BRIDGE -> Color(0xFFAB47BC)
+                                SectionType.INTRO -> Color(0xFF42A5F5)
+                                SectionType.OUTRO -> Color(0xFFEF5350)
+                                SectionType.INST -> Color(0xFFFFEB3B)
+                                SectionType.TAB -> Color(0xFF78909C)
                                 else -> Color(0xFF9E9E9E)
                             }
 
@@ -712,7 +713,7 @@ fun PlayerScreen(
 
                             // Circle size (smaller than section badges)
                             val summaryCircleSize = if (isLandscape) 20.dp else 28.dp
-                            val summaryCircleWidth = if (section.type == com.humbertofneto.teleprompter.model.SectionType.INST) {
+                            val summaryCircleWidth = if (section.type == SectionType.INST) {
                                 if (isLandscape) 30.dp else 42.dp
                             } else {
                                 summaryCircleSize
@@ -796,7 +797,7 @@ fun PlayerScreen(
 
                 currentSong.key?.let {
                     Text(
-                        text = "$it",
+                        text = it,
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFAAAAAA),
@@ -834,33 +835,33 @@ fun PlayerScreen(
                 var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
                     // Count verses for numbering
-                    if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                    if (section.type == SectionType.VERSE) {
                         verseCount++
                     }
 
                     // Determine section label and colors (sober QME style)
                     // Phase 1: Use custom label if provided, otherwise use default
                     val defaultLabel = when (section.type) {
-                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
-                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
-                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
-                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
-                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
-                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
+                        SectionType.VERSE -> "VERSE $verseCount"
+                        SectionType.CHORUS -> "CHORUS"
+                        SectionType.BRIDGE -> "BRIDGE"
+                        SectionType.INTRO -> "INTRO"
+                        SectionType.OUTRO -> "OUTRO"
+                        SectionType.INST -> "INST"
+                        SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
                     val sectionLabel = section.label ?: defaultLabel
 
                     // Section color (original color for each type)
                     val sectionColor = when (section.type) {
-                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
-                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
-                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
-                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
-                        com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B) // Yellow
-                        com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                        SectionType.VERSE -> Color(0xFF43A047) // Green
+                        SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                        SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                        SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                        SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        SectionType.INST -> Color(0xFFFFEB3B) // Yellow
+                        SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
@@ -887,18 +888,18 @@ fun PlayerScreen(
 
                     // Circle identifier label (V1, C, B, I, O, INST, T)
                     val circleLabel = when (section.type) {
-                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$verseCount"
-                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
-                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
-                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
-                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
-                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
+                        SectionType.VERSE -> "V$verseCount"
+                        SectionType.CHORUS -> "C"
+                        SectionType.BRIDGE -> "B"
+                        SectionType.INTRO -> "I"
+                        SectionType.OUTRO -> "O"
+                        SectionType.INST -> "INST"
+                        SectionType.TAB -> "T"
                         else -> "?"
                     }
 
                     // Responsive sizes for circle (INST needs more width for 4 letters)
-                    val isInstSection = section.type == com.humbertofneto.teleprompter.model.SectionType.INST
+                    val isInstSection = section.type == SectionType.INST
                     val circleSize = if (isLandscape) 24.dp else 32.dp
                     val circleWidth = if (isInstSection) {
                         if (isLandscape) 36.dp else 48.dp
