@@ -1015,7 +1015,8 @@ fun PlayerScreen(
                         }
                     } // End Box container for section (card + header overlay)
                 }
-            }
+            } // End scrollable Column
+            } // End outer Column (summary + scrollable)
             }  // End BoxWithConstraints
         } else {
             // Loading state - responsive
