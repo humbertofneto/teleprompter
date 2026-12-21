@@ -615,6 +615,43 @@ fun PlayerScreen(
                 // State for pending section navigation (when user clicks summary circle during playback)
                 var pendingSectionIndex by remember { mutableStateOf<Int?>(null) }
 
+                // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
+                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
+                val activeSectionIndex by remember {
+                    derivedStateOf {
+                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
+
+                        val currentScroll = scrollState.value.toFloat()
+
+                        // Special case: at song start, always show first section active
+                        if (currentScroll < 100f) {
+                            return@derivedStateOf 0
+                        }
+
+                        // Simple reading line approach: 400px below viewport top
+                        val readingLineY = currentScroll + 400f
+
+                        // Active section = most advanced section that has reached the reading line
+                        sectionPositions.entries
+                            .filter { it.value <= readingLineY }
+                            .maxByOrNull { it.key }?.key ?: 0
+                    }
+                }
+
+                // Watch for section changes to apply pending navigation
+                LaunchedEffect(activeSectionIndex) {
+                    // If there's a pending section and section just changed
+                    if (pendingSectionIndex != null && isPlaying) {
+                        // Navigate to the pending section
+                        scrollState.animateScrollTo(
+                            sectionPositions[pendingSectionIndex]?.toInt() ?: 0
+                        )
+                        // Clear pending
+                        pendingSectionIndex = null
+                    }
+                }
+
                 // Outer Column to contain summary row (fixed) + scrollable content
                 Column(
                     modifier = Modifier
@@ -797,44 +834,7 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
-                // Sections with cards - track positions and heights for active state
-                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
-                val activeSectionIndex by remember {
-                    derivedStateOf {
-                        if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
-
-                        val currentScroll = scrollState.value.toFloat()
-
-                        // Special case: at song start, always show first section active
-                        if (currentScroll < 100f) {
-                            return@derivedStateOf 0
-                        }
-
-                        // Simple reading line approach: 400px below viewport top
-                        // Activates next section while still comfortably lower on screen
-                        val readingLineY = currentScroll + 400f
-
-                        // Active section = most advanced section that has reached the reading line
-                        sectionPositions.entries
-                            .filter { it.value <= readingLineY }
-                            .maxByOrNull { it.key }?.key ?: 0
-                    }
-                }
-
-                // Watch for section changes to apply pending navigation
-                LaunchedEffect(activeSectionIndex) {
-                    // If there's a pending section and section just changed
-                    if (pendingSectionIndex != null && isPlaying) {
-                        // Navigate to the pending section
-                        scrollState.animateScrollTo(
-                            sectionPositions[pendingSectionIndex]?.toInt() ?: 0
-                        )
-                        // Clear pending
-                        pendingSectionIndex = null
-                    }
-                }
-
+                // Section rendering loop
                 var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
                     // Count verses for numbering
