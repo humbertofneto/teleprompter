@@ -460,6 +460,7 @@ fun PlayerScreen(
 
                 // If pending navigation, pause but DON'T accumulate
                 if (pendingSectionIndex != null) {
+                    android.util.Log.d("AUTOSCROLL", "PENDING: index=$pendingSectionIndex, scrollState=${scrollState.value}")
                     lastScrollValue = scrollState.value
                     fractionalAccumulator = 0f  // Reset during pending
                     continue
@@ -467,6 +468,7 @@ fun PlayerScreen(
 
                 // If freeze frames remaining, let accumulator BUILD UP during freeze
                 if (freezeFramesRemaining > 0) {
+                    android.util.Log.d("AUTOSCROLL", "FREEZE: remaining=$freezeFramesRemaining, scrollState=${scrollState.value}, lastScroll=$lastScrollValue")
                     lastScrollValue = scrollState.value
                     freezeFramesRemaining--
                     // DON'T continue here - let code below run to accumulate!
@@ -512,25 +514,33 @@ fun PlayerScreen(
 
                 val expectedScroll = lastScrollValue + scrollIncrement
 
+                android.util.Log.d("AUTOSCROLL", "CALC: speed=$effectiveSpeed, incFloat=$scrollIncrementFloat, accum=$fractionalAccumulator, inc=$scrollIncrement, freeze=$freezeFramesRemaining")
+
                 // Try to scroll, handle edge cases
                 try {
                     // Skip actual scrolling during freeze (but accumulator continues building)
                     if (freezeFramesRemaining == 0) {
                         if (scrollState.value == lastScrollValue) {
                             // User didn't scroll manually, apply auto-scroll
+                            android.util.Log.d("AUTOSCROLL", "SCROLL: scrollState=${scrollState.value}, last=$lastScrollValue, expected=$expectedScroll")
                             // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
                             val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
                             scrollState.scrollTo(safeScroll)
                             lastScrollValue = scrollState.value
+                            android.util.Log.d("AUTOSCROLL", "SCROLLED to $lastScrollValue")
                         } else {
                             // User scrolled manually, update tracking and reset accumulator
+                            android.util.Log.d("AUTOSCROLL", "ELSE BLOCK: scrollState=${scrollState.value} != last=$lastScrollValue -> MANUAL SCROLL DETECTED")
                             lastScrollValue = scrollState.value
                             fractionalAccumulator = 0f  // Reset to prevent jump when resuming
                         }
+                    } else {
+                        android.util.Log.d("AUTOSCROLL", "SKIP SCROLL: freeze=$freezeFramesRemaining, accumulator building")
                     }
                     // During freeze: skip scrollTo() but accumulator keeps building above
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     // Reached end of scroll or other edge case, update tracking
+                    android.util.Log.d("AUTOSCROLL", "EXCEPTION: ${e.message}")
                     lastScrollValue = scrollState.value
                 }
             }
@@ -660,14 +670,18 @@ fun PlayerScreen(
                 LaunchedEffect(activeSectionIndex) {
                     // If there's a pending section and section just changed
                     if (pendingSectionIndex != null && isPlaying) {
+                        val targetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
+                        android.util.Log.d("AUTOSCROLL", "=== NAVIGATION START: pending=$pendingSectionIndex, target=$targetPos, current=${scrollState.value} ===")
+
                         // Navigate to the pending section
-                        scrollState.animateScrollTo(
-                            sectionPositions[pendingSectionIndex]?.toInt() ?: 0
-                        )
+                        scrollState.animateScrollTo(targetPos)
+
+                        android.util.Log.d("AUTOSCROLL", "=== NAVIGATION COMPLETE: scrollState=${scrollState.value} ===")
 
                         // Clear pending and freeze auto-scroll for 5 frames (~80ms) to let scroll settle
                         pendingSectionIndex = null
                         freezeFramesRemaining = 5
+                        android.util.Log.d("AUTOSCROLL", "=== FREEZE SET: 5 frames ===")
                     }
                 }
 
@@ -798,9 +812,11 @@ fun PlayerScreen(
                                     .clickable {
                                         if (isPlaying && index != activeSectionIndex) {
                                             // During playback: schedule navigation to this section
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK: Set pending=$index, current active=$activeSectionIndex ===")
                                             pendingSectionIndex = index
                                         } else if (!isPlaying) {
                                             // Not playing: navigate immediately
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): Navigate to $index ===")
                                             scope.launch {
                                                 scrollState.animateScrollTo(
                                                     sectionPositions[index]?.toInt() ?: 0
