@@ -673,16 +673,37 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        var tempVerseCount = 0
-                        currentSong.sections.forEachIndexed { index, section ->
-                            // Count verses for numbering
-                            if (section.type == SectionType.VERSE) {
-                                tempVerseCount++
+                        // Helper function to abbreviate section labels for summary circles
+                        fun abbreviateLabel(section: Section, verseNumber: Int): String {
+                            // If custom label exists, try to abbreviate it intelligently
+                            val customLabel = section.label
+                            if (customLabel != null) {
+                                val lower = customLabel.lowercase()
+                                return when {
+                                    // Extract number from label if present (e.g., "Verse 1" → "V1", "Bridge 2" → "B2")
+                                    lower.contains("verse") -> {
+                                        val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: verseNumber.toString()
+                                        "V$num"
+                                    }
+                                    lower.contains("pre") && lower.contains("chorus") -> "PC"
+                                    lower.contains("chorus") -> "C"
+                                    lower.contains("bridge") -> {
+                                        val num = customLabel.filter { it.isDigit() }
+                                        if (num.isNotEmpty()) "B$num" else "B"
+                                    }
+                                    lower.contains("interlude") -> "IL"
+                                    lower.contains("intro") -> "I"
+                                    lower.contains("outro") -> "O"
+                                    lower.contains("instrumental") || lower.contains("inst") -> "INST"
+                                    lower.contains("tab") -> "T"
+                                    // If label doesn't match patterns, use first 1-2 chars
+                                    else -> customLabel.take(2).uppercase()
+                                }
                             }
 
-                            // Circle label (MUST match main section badges exactly - line 902-911)
-                            val circleLabel = when (section.type) {
-                                SectionType.VERSE -> "V$tempVerseCount"
+                            // No custom label, use type-based defaults
+                            return when (section.type) {
+                                SectionType.VERSE -> "V$verseNumber"
                                 SectionType.CHORUS -> "C"
                                 SectionType.BRIDGE -> "B"
                                 SectionType.INTRO -> "I"
@@ -691,6 +712,17 @@ fun PlayerScreen(
                                 SectionType.TAB -> "T"
                                 else -> "?"
                             }
+                        }
+
+                        var tempVerseCount = 0
+                        currentSong.sections.forEachIndexed { index, section ->
+                            // Count verses for numbering
+                            if (section.type == SectionType.VERSE) {
+                                tempVerseCount++
+                            }
+
+                            // Circle label - use intelligent abbreviation from custom labels
+                            val circleLabel = abbreviateLabel(section, tempVerseCount)
 
                             // Section color (MUST match main section badges exactly - line 869-878)
                             val sectionColor = when (section.type) {
@@ -720,13 +752,13 @@ fun PlayerScreen(
                             }
 
                             // Circle size (smaller than main section badges - line 915-920)
+                            // Width adjusted dynamically based on label length
                             val summaryCircleSize = if (isLandscape) 20.dp else 28.dp
-                            val summaryCircleWidth = if (section.type == SectionType.INST) {
-                                // INST needs more width for 4 letters
-                                if (isLandscape) 30.dp else 42.dp
-                            } else {
-                                // All other types (single letter or 1 character)
-                                summaryCircleSize
+                            val summaryCircleWidth = when (circleLabel.length) {
+                                1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
+                                2 -> if (isLandscape) 24.dp else 34.dp  // Two chars (PC, IL, V1, B2)
+                                3 -> if (isLandscape) 28.dp else 40.dp  // Three chars
+                                else -> if (isLandscape) 30.dp else 42.dp  // Four+ chars (INST)
                             }
                             val summaryFontSize = if (isLandscape) 8.sp else 10.sp
 
