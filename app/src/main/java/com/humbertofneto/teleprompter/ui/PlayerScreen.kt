@@ -342,6 +342,10 @@ fun PlayerScreen(
 
     val scrollState = rememberScrollState()
 
+    // State for pending section navigation (when user clicks summary circle during playback)
+    // MUST be defined here (not inside BoxWithConstraints) so auto-scroll can access it
+    var pendingSectionIndex by remember { mutableStateOf<Int?>(null) }
+
     // Load song and update lastPlayed when songId changes
     LaunchedEffect(songId) {
         isPlaying = false
@@ -493,8 +497,9 @@ fun PlayerScreen(
 
                 // Try to scroll, handle edge cases
                 try {
-                    if (scrollState.value == lastScrollValue) {
-                        // User didn't scroll manually, apply auto-scroll
+                    if (scrollState.value == lastScrollValue && pendingSectionIndex == null) {
+                        // User didn't scroll manually AND no pending navigation, apply auto-scroll
+                        // Skip auto-scroll when pending to allow navigation to complete
                         // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
                         val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
                         scrollState.scrollTo(safeScroll)
@@ -606,12 +611,6 @@ fun PlayerScreen(
                 }
                 val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
-
-                // Coroutine scope for navigation
-                val scope = rememberCoroutineScope()
-
-                // State for pending section navigation (when user clicks summary circle during playback)
-                var pendingSectionIndex by remember { mutableStateOf<Int?>(null) }
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
