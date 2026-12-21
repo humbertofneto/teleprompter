@@ -601,7 +601,7 @@ fun PlayerScreen(
                                     // INSTANT jump - update all tracking variables!
                                     scrollState.scrollTo(targetPos)
                                     lastScrollValue = targetPos
-                                    fractionalAccumulator = 0f
+                                    // DON'T reset fractionalAccumulator - keep it flowing smoothly!
                                     lastActiveSectionTracked = activeSectionIndex
                                     pendingSectionIndex = null
 
@@ -667,7 +667,7 @@ fun PlayerScreen(
 
                                 scrollState.scrollTo(targetPos)
                                 lastScrollValue = targetPos
-                                fractionalAccumulator = 0f
+                                // DON'T reset fractionalAccumulator - keep it flowing smoothly!
                                 pendingSectionIndex = null
 
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
