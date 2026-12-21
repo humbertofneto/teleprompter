@@ -673,15 +673,13 @@ fun PlayerScreen(
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, skipping 3 frames ===")
                             }
 
-                            // Skip frames after jump to let Compose stabilize
-                            if (skipFramesAfterJump > 0) {
-                                skipFramesAfterJump--
-                                lastScrollValue = scrollState.value
-                                continue
-                            }
-
                             try {
-                                if (freezeFramesRemaining == 0) {
+                                // Skip frames after jump OR freeze - but keep calculating!
+                                if (skipFramesAfterJump > 0) {
+                                    skipFramesAfterJump--
+                                    lastScrollValue = scrollState.value
+                                    // DON'T scroll, but accumulator keeps building
+                                } else if (freezeFramesRemaining == 0) {
                                     if (scrollState.value == lastScrollValue) {
                                         val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
 
@@ -705,7 +703,8 @@ fun PlayerScreen(
                                         fractionalAccumulator = 0f
                                     }
                                 } else {
-                                    android.util.Log.d("AUTOSCROLL", "SKIP SCROLL: freeze=$freezeFramesRemaining, accumulator building")
+                                    lastScrollValue = scrollState.value
+                                    // DON'T scroll during freeze, but accumulator keeps building
                                 }
                             } catch (e: Exception) {
                                 android.util.Log.d("AUTOSCROLL", "EXCEPTION: ${e.message}")
