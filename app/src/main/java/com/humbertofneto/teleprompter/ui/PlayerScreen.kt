@@ -458,13 +458,8 @@ fun PlayerScreen(
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
-                // If pending navigation, pause but DON'T accumulate
-                if (pendingSectionIndex != null) {
-                    android.util.Log.d("AUTOSCROLL", "PENDING: index=$pendingSectionIndex, scrollState=${scrollState.value}")
-                    lastScrollValue = scrollState.value
-                    fractionalAccumulator = 0f  // Reset during pending
-                    continue
-                }
+                // Don't check pending here - auto-scroll must continue normally!
+                // Navigation happens in separate LaunchedEffect when section changes
 
                 // If freeze frames remaining, let accumulator BUILD UP during freeze
                 if (freezeFramesRemaining > 0) {
@@ -769,13 +764,13 @@ fun PlayerScreen(
                                 // Not playing: all sections colored
                                 sectionColor
                             } else {
-                                // Playing: active = colored, inactive = gray, pending = pulsing
+                                // Playing: active = colored, inactive = beige, pending = pulsing
                                 val isActive = (index == activeSectionIndex)
                                 val isPending = (index == pendingSectionIndex)
                                 when {
                                     isPending -> sectionColor // Pending will pulse via animation
                                     isActive -> sectionColor
-                                    else -> Color(0xFF757575) // Inactive gray
+                                    else -> Color(0xFFC8B895) // Inactive beige (same as section badges)
                                 }
                             }
 
