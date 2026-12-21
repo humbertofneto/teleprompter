@@ -597,19 +597,22 @@ fun PlayerScreen(
 
                                     android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, raw=$rawTargetPos, jumping to $targetPos ===")
 
-                                    // INSTANT jump - update all tracking variables!
-                                    scrollState.scrollTo(targetPos)
-                                    lastScrollValue = targetPos
+                                    // Ultra-fast animated jump (50ms) instead of instant
+                                    // This is smooth enough to feel instant but avoids frame drops
+                                    scrollState.animateScrollTo(
+                                        value = targetPos,
+                                        animationSpec = tween(
+                                            durationMillis = 50,
+                                            easing = LinearEasing
+                                        )
+                                    )
+                                    lastScrollValue = scrollState.value
                                     // DON'T reset fractionalAccumulator - keep it flowing smoothly!
                                     lastActiveSectionTracked = activeSectionIndex
                                     pendingSectionIndex = null
 
-                                    // Give Compose 2 frames to stabilize layout after jump
-                                    // This prevents frame drops by allowing rendering to catch up
-                                    delay(32.milliseconds)
-
                                     android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
-                                    continue
+                                    // DON'T continue - let normal scroll resume immediately
                                 }
                             }
 
@@ -665,16 +668,20 @@ fun PlayerScreen(
 
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP: reachedEnd, pending=$currentPending2, raw=$rawTargetPos, jumping to $targetPos ===")
 
-                                scrollState.scrollTo(targetPos)
-                                lastScrollValue = targetPos
+                                // Ultra-fast animated jump (50ms) instead of instant
+                                scrollState.animateScrollTo(
+                                    value = targetPos,
+                                    animationSpec = tween(
+                                        durationMillis = 50,
+                                        easing = LinearEasing
+                                    )
+                                )
+                                lastScrollValue = scrollState.value
                                 // DON'T reset fractionalAccumulator - keep it flowing smoothly!
                                 pendingSectionIndex = null
 
-                                // Give Compose 2 frames to stabilize layout after jump
-                                delay(32.milliseconds)
-
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
-                                continue
+                                // DON'T continue - let normal scroll resume immediately
                             }
 
                             try {
