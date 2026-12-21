@@ -577,12 +577,15 @@ fun PlayerScreen(
                         while (isPlaying) {
                             delay(16.milliseconds)
 
-                            // Check if section changed AND there's a pending navigation
-                            if (pendingSectionIndex != null && activeSectionIndex != lastActiveSectionTracked) {
+                            // Check if should jump to pending section
+                            // Jump if: (1) section changed naturally, OR (2) going BACK (pending < active)
+                            if (pendingSectionIndex != null &&
+                                (activeSectionIndex != lastActiveSectionTracked || pendingSectionIndex < activeSectionIndex)) {
                                 val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                                 val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
 
-                                android.util.Log.d("AUTOSCROLL", "=== JUMP: sectionChange $lastActiveSectionTracked→$activeSectionIndex, pending=$pendingSectionIndex, jumping to $targetPos ===")
+                                val jumpReason = if (pendingSectionIndex < activeSectionIndex) "goingBack" else "sectionChange"
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP ($jumpReason): active=$activeSectionIndex, pending=$pendingSectionIndex, jumping to $targetPos ===")
 
                                 // INSTANT jump - update all tracking variables!
                                 scrollState.scrollTo(targetPos)
