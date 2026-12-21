@@ -25,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -608,13 +609,136 @@ fun PlayerScreen(
                 // Viewport height for visible area calculation
                 val viewportHeight = with(density) { this@BoxWithConstraints.maxHeight.toPx() }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF0E0E0E))
-                    .verticalScroll(scrollState)
-                    .padding(contentPadding)
-            ) {
+                // Coroutine scope for navigation
+                val scope = rememberCoroutineScope()
+
+                // State for pending section navigation (when user clicks summary circle during playback)
+                var pendingSectionIndex by remember { mutableStateOf<Int?>(null) }
+
+                // Outer Column to contain summary row (fixed) + scrollable content
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0E0E0E))
+                ) {
+                    // Section Navigation Summary Row (always visible at top)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .background(Color(0xFF0E0E0E))
+                            .padding(horizontal = contentPadding, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        var tempVerseCount = 0
+                        currentSong.sections.forEachIndexed { index, section ->
+                            // Count verses for numbering
+                            if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                                tempVerseCount++
+                            }
+
+                            // Circle label (same as section badges)
+                            val circleLabel = when (section.type) {
+                                com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$tempVerseCount"
+                                com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
+                                com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
+                                com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
+                                com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
+                                com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
+                                com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
+                                else -> "?"
+                            }
+
+                            // Section color
+                            val sectionColor = when (section.type) {
+                                com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047)
+                                com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726)
+                                com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC)
+                                com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5)
+                                com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350)
+                                com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B)
+                                com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C)
+                                else -> Color(0xFF9E9E9E)
+                            }
+
+                            // Determine circle color based on state
+                            val circleColor = if (!isPlaying) {
+                                // Not playing: all sections colored
+                                sectionColor
+                            } else {
+                                // Playing: active = colored, inactive = gray, pending = pulsing
+                                val isActive = (index == activeSectionIndex)
+                                val isPending = (index == pendingSectionIndex)
+                                when {
+                                    isPending -> sectionColor // Pending will pulse via animation
+                                    isActive -> sectionColor
+                                    else -> Color(0xFF757575) // Inactive gray
+                                }
+                            }
+
+                            // Circle size (smaller than section badges)
+                            val summaryCircleSize = if (isLandscape) 20.dp else 28.dp
+                            val summaryCircleWidth = if (section.type == com.humbertofneto.teleprompter.model.SectionType.INST) {
+                                if (isLandscape) 30.dp else 42.dp
+                            } else {
+                                summaryCircleSize
+                            }
+                            val summaryFontSize = if (isLandscape) 8.sp else 10.sp
+
+                            // Pulsing animation for pending section
+                            val isPending = (index == pendingSectionIndex)
+                            val infiniteTransition = rememberInfiniteTransition(label = "pending_pulse_$index")
+                            val pulseAlpha by infiniteTransition.animateFloat(
+                                initialValue = 1f,
+                                targetValue = if (isPending) 0.3f else 1f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(500, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "pulse_alpha_$index"
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .size(height = summaryCircleSize, width = summaryCircleWidth)
+                                    .alpha(if (isPending) pulseAlpha else 1f)
+                                    .border(2.dp, circleColor, RoundedCornerShape(50))
+                                    .background(Color(0xFF0E0E0E))
+                                    .clickable {
+                                        if (isPlaying && index != activeSectionIndex) {
+                                            // During playback: schedule navigation to this section
+                                            pendingSectionIndex = index
+                                        } else if (!isPlaying) {
+                                            // Not playing: navigate immediately
+                                            scope.launch {
+                                                scrollState.animateScrollTo(
+                                                    sectionPositions[index]?.toInt() ?: 0
+                                                )
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = circleLabel,
+                                    color = Color.White,
+                                    fontSize = summaryFontSize,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+
+                    // Scrollable content (existing Column)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                            .padding(contentPadding)
+                    ) {
                 // Title
                 Text(
                     text = currentSong.title,
@@ -695,6 +819,19 @@ fun PlayerScreen(
                         sectionPositions.entries
                             .filter { it.value <= readingLineY }
                             .maxByOrNull { it.key }?.key ?: 0
+                    }
+                }
+
+                // Watch for section changes to apply pending navigation
+                LaunchedEffect(activeSectionIndex) {
+                    // If there's a pending section and section just changed
+                    if (pendingSectionIndex != null && isPlaying) {
+                        // Navigate to the pending section
+                        scrollState.animateScrollTo(
+                            sectionPositions[pendingSectionIndex]?.toInt() ?: 0
+                        )
+                        // Clear pending
+                        pendingSectionIndex = null
                     }
                 }
 
