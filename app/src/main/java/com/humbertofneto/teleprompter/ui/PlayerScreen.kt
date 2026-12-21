@@ -345,6 +345,8 @@ fun PlayerScreen(
     // State for pending section navigation (when user clicks summary circle during playback)
     // MUST be defined here (not inside BoxWithConstraints) so auto-scroll can access it
     var pendingSectionIndex by remember { mutableStateOf<Int?>(null) }
+    // Frames to freeze after navigation completes (allows scroll state to settle)
+    var freezeFramesRemaining by remember { mutableIntStateOf(0) }
 
     // Load song and update lastPlayed when songId changes
     LaunchedEffect(songId) {
@@ -456,11 +458,17 @@ fun PlayerScreen(
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
-                // If pending navigation, pause and re-sync when it clears
-                if (pendingSectionIndex != null) {
-                    // Update tracking to current position so we're in sync when pending clears
+                // If pending navigation OR freeze frames remaining, pause auto-scroll
+                if (pendingSectionIndex != null || freezeFramesRemaining > 0) {
+                    // Update tracking to current position
                     lastScrollValue = scrollState.value
                     fractionalAccumulator = 0f
+
+                    // Decrement freeze counter if navigation complete
+                    if (pendingSectionIndex == null && freezeFramesRemaining > 0) {
+                        freezeFramesRemaining--
+                    }
+
                     continue  // Skip scrolling this frame
                 }
 
@@ -652,8 +660,9 @@ fun PlayerScreen(
                             sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         )
 
-                        // Clear pending immediately - auto-scroll will re-sync
+                        // Clear pending and freeze auto-scroll for 5 frames (~80ms) to let scroll settle
                         pendingSectionIndex = null
+                        freezeFramesRemaining = 5
                     }
                 }
 
