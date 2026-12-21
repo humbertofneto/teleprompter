@@ -579,6 +579,7 @@ fun PlayerScreen(
                         var fractionalAccumulator = 0f
                         var previousMaxValue = scrollState.maxValue
                         var lastActiveSectionTracked = activeSectionIndex
+                        var skipFramesAfterJump = 0  // Skip visual updates but keep calculating
 
                         while (isPlaying) {
                             delay(16.milliseconds)
@@ -597,22 +598,16 @@ fun PlayerScreen(
 
                                     android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, raw=$rawTargetPos, jumping to $targetPos ===")
 
-                                    // Ultra-fast animated jump (50ms) instead of instant
-                                    // This is smooth enough to feel instant but avoids frame drops
-                                    scrollState.animateScrollTo(
-                                        value = targetPos,
-                                        animationSpec = tween(
-                                            durationMillis = 50,
-                                            easing = LinearEasing
-                                        )
-                                    )
+                                    // INSTANT jump - but skip next 3 frames to let Compose catch up
+                                    // This keeps the scroll speed calculation running without visual stutter
+                                    scrollState.scrollTo(targetPos)
                                     lastScrollValue = scrollState.value
                                     // DON'T reset fractionalAccumulator - keep it flowing smoothly!
+                                    skipFramesAfterJump = 3  // Skip visual updates for 3 frames (~50ms)
                                     lastActiveSectionTracked = activeSectionIndex
                                     pendingSectionIndex = null
 
-                                    android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
-                                    // DON'T continue - let normal scroll resume immediately
+                                    android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, skipping 3 frames ===")
                                 }
                             }
 
@@ -668,20 +663,21 @@ fun PlayerScreen(
 
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP: reachedEnd, pending=$currentPending2, raw=$rawTargetPos, jumping to $targetPos ===")
 
-                                // Ultra-fast animated jump (50ms) instead of instant
-                                scrollState.animateScrollTo(
-                                    value = targetPos,
-                                    animationSpec = tween(
-                                        durationMillis = 50,
-                                        easing = LinearEasing
-                                    )
-                                )
+                                // INSTANT jump - but skip next 3 frames to let Compose catch up
+                                scrollState.scrollTo(targetPos)
                                 lastScrollValue = scrollState.value
                                 // DON'T reset fractionalAccumulator - keep it flowing smoothly!
+                                skipFramesAfterJump = 3  // Skip visual updates for 3 frames (~50ms)
                                 pendingSectionIndex = null
 
-                                android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
-                                // DON'T continue - let normal scroll resume immediately
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, skipping 3 frames ===")
+                            }
+
+                            // Skip frames after jump to let Compose stabilize
+                            if (skipFramesAfterJump > 0) {
+                                skipFramesAfterJump--
+                                lastScrollValue = scrollState.value
+                                continue
                             }
 
                             try {
