@@ -650,7 +650,9 @@ fun PlayerScreen(
                         scrollState.animateScrollTo(
                             sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         )
-                        // Clear pending
+                        // Wait one frame for animation to fully settle before resuming auto-scroll
+                        delay(16.milliseconds)
+                        // Clear pending - this will restart auto-scroll LaunchedEffect
                         pendingSectionIndex = null
                     }
                 }
