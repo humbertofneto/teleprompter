@@ -580,16 +580,9 @@ fun PlayerScreen(
                             // Check whether to jump to pending section
                             val currentPending = pendingSectionIndex
                             if (currentPending != null) {
-                                // Two cases:
-                                // 1. Going FORWARD (pending > active): wait for section change
-                                // 2. Going BACK (pending < active): jump immediately (can't wait)
-                                val shouldJump = if (currentPending < activeSectionIndex) {
-                                    // Going back - jump now!
-                                    true
-                                } else {
-                                    // Going forward - wait for natural section change
-                                    activeSectionIndex != lastActiveSectionTracked
-                                }
+                                // ALWAYS wait for next section change (any change) before jumping
+                                // This gives the user the "right timing" feeling they want
+                                val shouldJump = activeSectionIndex != lastActiveSectionTracked
 
                                 if (shouldJump) {
                                     val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
