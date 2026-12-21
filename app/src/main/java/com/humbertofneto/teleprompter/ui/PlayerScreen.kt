@@ -458,18 +458,19 @@ fun PlayerScreen(
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
-                // If pending navigation OR freeze frames remaining, pause auto-scroll
-                if (pendingSectionIndex != null || freezeFramesRemaining > 0) {
-                    // Update tracking to current position
+                // If pending navigation, pause but DON'T accumulate
+                if (pendingSectionIndex != null) {
                     lastScrollValue = scrollState.value
-                    fractionalAccumulator = 0f
+                    fractionalAccumulator = 0f  // Reset during pending
+                    continue
+                }
 
-                    // Decrement freeze counter if navigation complete
-                    if (pendingSectionIndex == null && freezeFramesRemaining > 0) {
-                        freezeFramesRemaining--
-                    }
-
-                    continue  // Skip scrolling this frame
+                // If freeze frames remaining, let accumulator BUILD UP during freeze
+                if (freezeFramesRemaining > 0) {
+                    lastScrollValue = scrollState.value
+                    freezeFramesRemaining--
+                    // DON'T continue here - let code below run to accumulate!
+                    // But skip the actual scrollTo()
                 }
 
                 // Detect content size change (transpose, font change, etc.)
@@ -513,17 +514,21 @@ fun PlayerScreen(
 
                 // Try to scroll, handle edge cases
                 try {
-                    if (scrollState.value == lastScrollValue) {
-                        // User didn't scroll manually, apply auto-scroll
-                        // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
-                        val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
-                        scrollState.scrollTo(safeScroll)
-                        lastScrollValue = scrollState.value
-                    } else {
-                        // User scrolled manually, update tracking and reset accumulator
-                        lastScrollValue = scrollState.value
-                        fractionalAccumulator = 0f  // Reset to prevent jump when resuming
+                    // Skip actual scrolling during freeze (but accumulator continues building)
+                    if (freezeFramesRemaining == 0) {
+                        if (scrollState.value == lastScrollValue) {
+                            // User didn't scroll manually, apply auto-scroll
+                            // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
+                            val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
+                            scrollState.scrollTo(safeScroll)
+                            lastScrollValue = scrollState.value
+                        } else {
+                            // User scrolled manually, update tracking and reset accumulator
+                            lastScrollValue = scrollState.value
+                            fractionalAccumulator = 0f  // Reset to prevent jump when resuming
+                        }
                     }
+                    // During freeze: skip scrollTo() but accumulator keeps building above
                 } catch (_: Exception) {
                     // Reached end of scroll or other edge case, update tracking
                     lastScrollValue = scrollState.value
