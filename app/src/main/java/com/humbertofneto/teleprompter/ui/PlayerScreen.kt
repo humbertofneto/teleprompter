@@ -667,9 +667,10 @@ fun PlayerScreen(
                 }
 
                 // Watch for section changes to apply pending navigation
-                LaunchedEffect(activeSectionIndex) {
-                    // If there's a pending section and section just changed
-                    if (pendingSectionIndex != null && isPlaying) {
+                // MUST depend on BOTH activeSectionIndex AND pendingSectionIndex!
+                LaunchedEffect(activeSectionIndex, pendingSectionIndex) {
+                    // If there's a pending section and we're on a DIFFERENT section, navigate
+                    if (pendingSectionIndex != null && isPlaying && activeSectionIndex != pendingSectionIndex) {
                         val targetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         android.util.Log.d("AUTOSCROLL", "=== NAVIGATION START: pending=$pendingSectionIndex, target=$targetPos, current=${scrollState.value} ===")
 
