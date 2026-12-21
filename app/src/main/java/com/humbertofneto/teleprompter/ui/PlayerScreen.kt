@@ -577,7 +577,7 @@ fun PlayerScreen(
                         while (isPlaying) {
                             delay(16.milliseconds)
 
-                            // Check if should jump to pending section
+                            // Check whether to jump to pending section
                             val currentPending = pendingSectionIndex
                             if (currentPending != null) {
                                 // Two cases:
@@ -634,7 +634,7 @@ fun PlayerScreen(
 
                             // Calculate effective speed
                             val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
-                                val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
+                                val totalLines = currentSong.sections.sumOf { it.lines.size }
                                 val beatsPerLine = 2.0f
                                 val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
                                 val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
