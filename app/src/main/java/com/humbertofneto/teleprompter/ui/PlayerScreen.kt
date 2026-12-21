@@ -593,9 +593,10 @@ fun PlayerScreen(
 
                                 if (shouldJump) {
                                     val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
-                                    val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
+                                    // Subtract reading line offset (400px) so section appears at reading line, not at top
+                                    val targetPos = (rawTargetPos - 400).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
-                                    android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, jumping to $targetPos ===")
+                                    android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, raw=$rawTargetPos, jumping to $targetPos ===")
 
                                     // INSTANT jump - update all tracking variables!
                                     scrollState.scrollTo(targetPos)
@@ -659,9 +660,10 @@ fun PlayerScreen(
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
                                 val rawTargetPos = sectionPositions[currentPending2]?.toInt() ?: 0
-                                val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
+                                // Subtract reading line offset (400px) so section appears at reading line, not at top
+                                val targetPos = (rawTargetPos - 400).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
-                                android.util.Log.d("AUTOSCROLL", "=== JUMP: reachedEnd, pending=$currentPending2, jumping to $targetPos ===")
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP: reachedEnd, pending=$currentPending2, raw=$rawTargetPos, jumping to $targetPos ===")
 
                                 scrollState.scrollTo(targetPos)
                                 lastScrollValue = targetPos
@@ -836,13 +838,14 @@ fun PlayerScreen(
                                     .clickable {
                                         if (isPlaying && index != activeSectionIndex) {
                                             // During playback: schedule navigation to this section
-                                            android.util.Log.d("AUTOSCROLL", "=== CLICK: Set pending=$index, current active=$activeSectionIndex ===")
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK: label='$circleLabel', pending=$index, current active=$activeSectionIndex ===")
                                             pendingSectionIndex = index
                                         } else if (!isPlaying) {
                                             // Not playing: navigate immediately
                                             val rawTarget = sectionPositions[index]?.toInt() ?: 0
-                                            val clampedTarget = rawTarget.coerceAtMost(scrollState.maxValue)
-                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): Navigate to $index, rawTarget=$rawTarget, clamped=$clampedTarget, maxValue=${scrollState.maxValue} ===")
+                                            // Subtract reading line offset (400px) so section appears at reading line
+                                            val clampedTarget = (rawTarget - 400).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
                                             scope.launch {
                                                 scrollState.animateScrollTo(clampedTarget)
                                             }
