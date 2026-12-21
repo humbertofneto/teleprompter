@@ -454,12 +454,33 @@ fun PlayerScreen(
             var lastScrollValue = scrollState.value
             var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
             var previousMaxValue = scrollState.maxValue  // Track maxValue changes
+            var lastActiveSectionTracked = activeSectionIndex  // Track section changes
 
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
-                // Don't check pending here - auto-scroll must continue normally!
-                // Navigation happens in separate LaunchedEffect when section changes
+                // Check if section changed AND there's a pending navigation
+                if (pendingSectionIndex != null && activeSectionIndex != lastActiveSectionTracked) {
+                    val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
+                    val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
+
+                    android.util.Log.d("AUTOSCROLL", "=== JUMP: sectionChange $lastActiveSectionTracked→$activeSectionIndex, pending=$pendingSectionIndex, jumping to $targetPos ===")
+
+                    // INSTANT jump - update all tracking variables!
+                    scrollState.scrollTo(targetPos)
+                    lastScrollValue = targetPos
+                    fractionalAccumulator = 0f
+                    lastActiveSectionTracked = activeSectionIndex
+                    pendingSectionIndex = null
+
+                    android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
+                    continue // Skip this frame, start fresh on next
+                }
+
+                // Update tracked section if it changed (but no pending navigation)
+                if (activeSectionIndex != lastActiveSectionTracked) {
+                    lastActiveSectionTracked = activeSectionIndex
+                }
 
                 // If freeze frames remaining, let accumulator BUILD UP during freeze
                 if (freezeFramesRemaining > 0) {
@@ -661,24 +682,7 @@ fun PlayerScreen(
                     }
                 }
 
-                // Watch for section changes to apply pending navigation
-                // Only depends on activeSectionIndex - triggers when auto-scroll changes section
-                LaunchedEffect(activeSectionIndex, scrollState.maxValue) {
-                    // If there's a pending section, JUMP to it instantly when auto-scroll changes section
-                    if (pendingSectionIndex != null && isPlaying) {
-                        val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
-                        // CRITICAL: Clamp target to maxValue to avoid navigation beyond scrollable area
-                        val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
-                        android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$pendingSectionIndex, rawTarget=$rawTargetPos, clampedTarget=$targetPos, maxValue=${scrollState.maxValue} ===")
-
-                        // INSTANT jump (no animation) - auto-scroll LaunchedEffect will continue from new position
-                        scrollState.scrollTo(targetPos)
-
-                        // Clear pending immediately - auto-scroll continues without freeze
-                        pendingSectionIndex = null
-                        android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, auto-scroll continues ===")
-                    }
-                }
+                // Jump logic moved inside auto-scroll loop to sync lastScrollValue properly
 
                 // Helper function to abbreviate section labels for summary circles
                 fun abbreviateLabel(section: com.humbertofneto.teleprompter.model.Section, verseNumber: Int): String {
