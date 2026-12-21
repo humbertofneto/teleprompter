@@ -598,6 +598,10 @@ fun PlayerScreen(
                                     lastActiveSectionTracked = activeSectionIndex
                                     pendingSectionIndex = null
 
+                                    // Give Compose 2 frames to stabilize layout after jump
+                                    // This prevents frame drops by allowing rendering to catch up
+                                    delay(32.milliseconds)
+
                                     android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
                                     continue
                                 }
@@ -610,7 +614,6 @@ fun PlayerScreen(
 
                             // If freeze frames remaining, let accumulator BUILD UP during freeze
                             if (freezeFramesRemaining > 0) {
-                                android.util.Log.d("AUTOSCROLL", "FREEZE: remaining=$freezeFramesRemaining, scrollState=${scrollState.value}, lastScroll=$lastScrollValue")
                                 lastScrollValue = scrollState.value
                                 freezeFramesRemaining--
                             }
@@ -647,8 +650,6 @@ fun PlayerScreen(
 
                             val expectedScroll = lastScrollValue + scrollIncrement
 
-                            android.util.Log.d("AUTOSCROLL", "CALC: speed=$effectiveSpeed, incFloat=$scrollIncrementFloat, accum=$fractionalAccumulator, inc=$scrollIncrement, freeze=$freezeFramesRemaining")
-
                             // If reached end AND has pending, jump immediately (can't wait for section change)
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
@@ -663,6 +664,9 @@ fun PlayerScreen(
                                 // DON'T reset fractionalAccumulator - keep it flowing smoothly!
                                 pendingSectionIndex = null
 
+                                // Give Compose 2 frames to stabilize layout after jump
+                                delay(32.milliseconds)
+
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
                                 continue
                             }
@@ -670,7 +674,6 @@ fun PlayerScreen(
                             try {
                                 if (freezeFramesRemaining == 0) {
                                     if (scrollState.value == lastScrollValue) {
-                                        android.util.Log.d("AUTOSCROLL", "SCROLL: scrollState=${scrollState.value}, last=$lastScrollValue, expected=$expectedScroll, maxValue=${scrollState.maxValue}")
                                         val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
 
                                         // Try to scroll
@@ -687,7 +690,6 @@ fun PlayerScreen(
                                         }
 
                                         lastScrollValue = scrollState.value
-                                        android.util.Log.d("AUTOSCROLL", "SCROLLED to $lastScrollValue")
                                     } else {
                                         android.util.Log.d("AUTOSCROLL", "ELSE BLOCK: scrollState=${scrollState.value} != last=$lastScrollValue -> MANUAL SCROLL DETECTED")
                                         lastScrollValue = scrollState.value
