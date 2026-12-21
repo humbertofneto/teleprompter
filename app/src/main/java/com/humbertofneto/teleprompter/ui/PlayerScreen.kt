@@ -669,22 +669,23 @@ fun PlayerScreen(
                 // Watch for section changes to apply pending navigation
                 // Only depends on activeSectionIndex - triggers when auto-scroll changes section
                 LaunchedEffect(activeSectionIndex, scrollState.maxValue) {
-                    // If there's a pending section, navigate to it when auto-scroll changes section
+                    // If there's a pending section, JUMP to it instantly when auto-scroll changes section
                     if (pendingSectionIndex != null && isPlaying) {
                         val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         // CRITICAL: Clamp target to maxValue to avoid navigation beyond scrollable area
                         val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
-                        android.util.Log.d("AUTOSCROLL", "=== NAVIGATION START: pending=$pendingSectionIndex, rawTarget=$rawTargetPos, clampedTarget=$targetPos, maxValue=${scrollState.maxValue}, current=${scrollState.value} ===")
+                        android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$pendingSectionIndex, rawTarget=$rawTargetPos, clampedTarget=$targetPos, maxValue=${scrollState.maxValue} ===")
 
-                        // Navigate to the pending section (clamped to max scrollable position)
-                        scrollState.animateScrollTo(targetPos)
+                        // INSTANT jump (no animation) so auto-scroll continues immediately
+                        scrollState.scrollTo(targetPos)
 
-                        android.util.Log.d("AUTOSCROLL", "=== NAVIGATION COMPLETE: scrollState=${scrollState.value} ===")
+                        // Update lastScrollValue so auto-scroll continues from here
+                        lastScrollValue = targetPos
+                        fractionalAccumulator = 0f
 
-                        // Clear pending and freeze auto-scroll for 5 frames (~80ms) to let scroll settle
+                        // Clear pending immediately - auto-scroll continues without freeze
                         pendingSectionIndex = null
-                        freezeFramesRemaining = 5
-                        android.util.Log.d("AUTOSCROLL", "=== FREEZE SET: 5 frames ===")
+                        android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, auto-scroll continues ===")
                     }
                 }
 
