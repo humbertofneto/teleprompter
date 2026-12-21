@@ -447,122 +447,6 @@ fun PlayerScreen(
         }
     }
 
-    // Auto-scroll effect using coroutine scope - smooth scrolling
-    // Calculate effectiveSpeed INSIDE the loop for guaranteed reactivity
-    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
-        if (isPlaying) {
-            var lastScrollValue = scrollState.value
-            var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
-            var previousMaxValue = scrollState.maxValue  // Track maxValue changes
-            var lastActiveSectionTracked = activeSectionIndex  // Track section changes
-
-            while (isPlaying) {
-                delay(16.milliseconds) // 60fps for smooth scrolling
-
-                // Check if section changed AND there's a pending navigation
-                if (pendingSectionIndex != null && activeSectionIndex != lastActiveSectionTracked) {
-                    val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
-                    val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
-
-                    android.util.Log.d("AUTOSCROLL", "=== JUMP: sectionChange $lastActiveSectionTracked→$activeSectionIndex, pending=$pendingSectionIndex, jumping to $targetPos ===")
-
-                    // INSTANT jump - update all tracking variables!
-                    scrollState.scrollTo(targetPos)
-                    lastScrollValue = targetPos
-                    fractionalAccumulator = 0f
-                    lastActiveSectionTracked = activeSectionIndex
-                    pendingSectionIndex = null
-
-                    android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
-                    continue // Skip this frame, start fresh on next
-                }
-
-                // Update tracked section if it changed (but no pending navigation)
-                if (activeSectionIndex != lastActiveSectionTracked) {
-                    lastActiveSectionTracked = activeSectionIndex
-                }
-
-                // If freeze frames remaining, let accumulator BUILD UP during freeze
-                if (freezeFramesRemaining > 0) {
-                    android.util.Log.d("AUTOSCROLL", "FREEZE: remaining=$freezeFramesRemaining, scrollState=${scrollState.value}, lastScroll=$lastScrollValue")
-                    lastScrollValue = scrollState.value
-                    freezeFramesRemaining--
-                    // DON'T continue here - let code below run to accumulate!
-                    // But skip the actual scrollTo()
-                }
-
-                // Detect content size change (transpose, font change, etc.)
-                if (scrollState.maxValue != previousMaxValue) {
-                    fractionalAccumulator = 0f  // Reset accumulator to prevent artifacts
-                    previousMaxValue = scrollState.maxValue
-
-                    // Adjust scroll position if beyond new maxValue
-                    if (lastScrollValue > scrollState.maxValue) {
-                        lastScrollValue = scrollState.maxValue
-                        scrollState.scrollTo(lastScrollValue)
-                    }
-                }
-
-                // Calculate effective speed based on mode (INSIDE loop for guaranteed reactivity)
-                val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
-                    // BPM mode: calculate speed to finish scroll when song ends
-                    val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-                    val beatsPerLine = 2.0f  // Fixed: 2 beats per line (balanced for most songs)
-                    val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
-                    val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
-                    val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
-                    calculatedSpeed.coerceIn(0.1f, 10.0f)
-                } else {
-                    // Manual mode: use user-defined speed
-                    scrollSpeed
-                }
-
-                // Calculate scroll increment as Float (preserves fractional values)
-                val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)  // Safety bounds (supports up to 10x)
-
-                // Accumulate fractional pixels (enables smooth scrolling at all speeds)
-                fractionalAccumulator += scrollIncrementFloat
-                fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 20f)  // Safety: prevent overflow
-
-                // Extract integer part for actual scrolling
-                val scrollIncrement = fractionalAccumulator.toInt()
-                fractionalAccumulator -= scrollIncrement  // Keep fractional remainder
-
-                val expectedScroll = lastScrollValue + scrollIncrement
-
-                android.util.Log.d("AUTOSCROLL", "CALC: speed=$effectiveSpeed, incFloat=$scrollIncrementFloat, accum=$fractionalAccumulator, inc=$scrollIncrement, freeze=$freezeFramesRemaining")
-
-                // Try to scroll, handle edge cases
-                try {
-                    // Skip actual scrolling during freeze (but accumulator continues building)
-                    if (freezeFramesRemaining == 0) {
-                        if (scrollState.value == lastScrollValue) {
-                            // User didn't scroll manually, apply auto-scroll
-                            android.util.Log.d("AUTOSCROLL", "SCROLL: scrollState=${scrollState.value}, last=$lastScrollValue, expected=$expectedScroll")
-                            // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
-                            val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
-                            scrollState.scrollTo(safeScroll)
-                            lastScrollValue = scrollState.value
-                            android.util.Log.d("AUTOSCROLL", "SCROLLED to $lastScrollValue")
-                        } else {
-                            // User scrolled manually, update tracking and reset accumulator
-                            android.util.Log.d("AUTOSCROLL", "ELSE BLOCK: scrollState=${scrollState.value} != last=$lastScrollValue -> MANUAL SCROLL DETECTED")
-                            lastScrollValue = scrollState.value
-                            fractionalAccumulator = 0f  // Reset to prevent jump when resuming
-                        }
-                    } else {
-                        android.util.Log.d("AUTOSCROLL", "SKIP SCROLL: freeze=$freezeFramesRemaining, accumulator building")
-                    }
-                    // During freeze: skip scrollTo() but accumulator keeps building above
-                } catch (e: Exception) {
-                    // Reached end of scroll or other edge case, update tracking
-                    android.util.Log.d("AUTOSCROLL", "EXCEPTION: ${e.message}")
-                    lastScrollValue = scrollState.value
-                }
-            }
-        }
-    }
-
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val screenWidth = configuration.screenWidthDp.dp
@@ -682,7 +566,104 @@ fun PlayerScreen(
                     }
                 }
 
-                // Jump logic moved inside auto-scroll loop to sync lastScrollValue properly
+                // Auto-scroll effect - MUST be after activeSectionIndex and sectionPositions declarations
+                LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
+                    if (isPlaying) {
+                        var lastScrollValue = scrollState.value
+                        var fractionalAccumulator = 0f
+                        var previousMaxValue = scrollState.maxValue
+                        var lastActiveSectionTracked = activeSectionIndex
+
+                        while (isPlaying) {
+                            delay(16.milliseconds)
+
+                            // Check if section changed AND there's a pending navigation
+                            if (pendingSectionIndex != null && activeSectionIndex != lastActiveSectionTracked) {
+                                val rawTargetPos = sectionPositions[pendingSectionIndex]?.toInt() ?: 0
+                                val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
+
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP: sectionChange $lastActiveSectionTracked→$activeSectionIndex, pending=$pendingSectionIndex, jumping to $targetPos ===")
+
+                                // INSTANT jump - update all tracking variables!
+                                scrollState.scrollTo(targetPos)
+                                lastScrollValue = targetPos
+                                fractionalAccumulator = 0f
+                                lastActiveSectionTracked = activeSectionIndex
+                                pendingSectionIndex = null
+
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
+                                continue
+                            }
+
+                            // Update tracked section if it changed (but no pending navigation)
+                            if (activeSectionIndex != lastActiveSectionTracked) {
+                                lastActiveSectionTracked = activeSectionIndex
+                            }
+
+                            // If freeze frames remaining, let accumulator BUILD UP during freeze
+                            if (freezeFramesRemaining > 0) {
+                                android.util.Log.d("AUTOSCROLL", "FREEZE: remaining=$freezeFramesRemaining, scrollState=${scrollState.value}, lastScroll=$lastScrollValue")
+                                lastScrollValue = scrollState.value
+                                freezeFramesRemaining--
+                            }
+
+                            // Detect content size change (transpose, font change, etc.)
+                            if (scrollState.maxValue != previousMaxValue) {
+                                fractionalAccumulator = 0f
+                                previousMaxValue = scrollState.maxValue
+
+                                if (lastScrollValue > scrollState.maxValue) {
+                                    lastScrollValue = scrollState.maxValue
+                                    scrollState.scrollTo(lastScrollValue)
+                                }
+                            }
+
+                            // Calculate effective speed
+                            val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                                val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
+                                val beatsPerLine = 2.0f
+                                val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+                                val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+                                val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+                                calculatedSpeed.coerceIn(0.1f, 10.0f)
+                            } else {
+                                scrollSpeed
+                            }
+
+                            val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)
+                            fractionalAccumulator += scrollIncrementFloat
+                            fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 20f)
+
+                            val scrollIncrement = fractionalAccumulator.toInt()
+                            fractionalAccumulator -= scrollIncrement
+
+                            val expectedScroll = lastScrollValue + scrollIncrement
+
+                            android.util.Log.d("AUTOSCROLL", "CALC: speed=$effectiveSpeed, incFloat=$scrollIncrementFloat, accum=$fractionalAccumulator, inc=$scrollIncrement, freeze=$freezeFramesRemaining")
+
+                            try {
+                                if (freezeFramesRemaining == 0) {
+                                    if (scrollState.value == lastScrollValue) {
+                                        android.util.Log.d("AUTOSCROLL", "SCROLL: scrollState=${scrollState.value}, last=$lastScrollValue, expected=$expectedScroll")
+                                        val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
+                                        scrollState.scrollTo(safeScroll)
+                                        lastScrollValue = scrollState.value
+                                        android.util.Log.d("AUTOSCROLL", "SCROLLED to $lastScrollValue")
+                                    } else {
+                                        android.util.Log.d("AUTOSCROLL", "ELSE BLOCK: scrollState=${scrollState.value} != last=$lastScrollValue -> MANUAL SCROLL DETECTED")
+                                        lastScrollValue = scrollState.value
+                                        fractionalAccumulator = 0f
+                                    }
+                                } else {
+                                    android.util.Log.d("AUTOSCROLL", "SKIP SCROLL: freeze=$freezeFramesRemaining, accumulator building")
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.d("AUTOSCROLL", "EXCEPTION: ${e.message}")
+                                lastScrollValue = scrollState.value
+                            }
+                        }
+                    }
+                }
 
                 // Helper function to abbreviate section labels for summary circles
                 fun abbreviateLabel(section: com.humbertofneto.teleprompter.model.Section, verseNumber: Int): String {
