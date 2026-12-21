@@ -577,24 +577,36 @@ fun PlayerScreen(
                         while (isPlaying) {
                             delay(16.milliseconds)
 
-                            // Check if section changed naturally AND there's pending navigation
-                            // Capture pending in local var to avoid smart cast issues
+                            // Check if should jump to pending section
                             val currentPending = pendingSectionIndex
-                            if (currentPending != null && activeSectionIndex != lastActiveSectionTracked) {
-                                val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
-                                val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
+                            if (currentPending != null) {
+                                // Two cases:
+                                // 1. Going FORWARD (pending > active): wait for section change
+                                // 2. Going BACK (pending < active): jump immediately (can't wait)
+                                val shouldJump = if (currentPending < activeSectionIndex) {
+                                    // Going back - jump now!
+                                    true
+                                } else {
+                                    // Going forward - wait for natural section change
+                                    activeSectionIndex != lastActiveSectionTracked
+                                }
 
-                                android.util.Log.d("AUTOSCROLL", "=== JUMP: sectionChange $lastActiveSectionTracked→$activeSectionIndex, pending=$currentPending, jumping to $targetPos ===")
+                                if (shouldJump) {
+                                    val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
+                                    val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
 
-                                // INSTANT jump - update all tracking variables!
-                                scrollState.scrollTo(targetPos)
-                                lastScrollValue = targetPos
-                                fractionalAccumulator = 0f
-                                lastActiveSectionTracked = activeSectionIndex
-                                pendingSectionIndex = null
+                                    android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, jumping to $targetPos ===")
 
-                                android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
-                                continue
+                                    // INSTANT jump - update all tracking variables!
+                                    scrollState.scrollTo(targetPos)
+                                    lastScrollValue = targetPos
+                                    fractionalAccumulator = 0f
+                                    lastActiveSectionTracked = activeSectionIndex
+                                    pendingSectionIndex = null
+
+                                    android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, continuing scroll ===")
+                                    continue
+                                }
                             }
 
                             // Update tracked section if it changed (but no pending navigation)
