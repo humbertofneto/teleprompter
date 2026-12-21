@@ -969,7 +969,7 @@ fun PlayerScreen(
                         }
                     }
 
-                        // Header row overlay - ON THE BORDER LINE
+                        // Header row overlay - ON THE BORDERLINE
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
