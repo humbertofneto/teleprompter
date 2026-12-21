@@ -676,12 +676,8 @@ fun PlayerScreen(
                         val targetPos = rawTargetPos.coerceAtMost(scrollState.maxValue)
                         android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$pendingSectionIndex, rawTarget=$rawTargetPos, clampedTarget=$targetPos, maxValue=${scrollState.maxValue} ===")
 
-                        // INSTANT jump (no animation) so auto-scroll continues immediately
+                        // INSTANT jump (no animation) - auto-scroll LaunchedEffect will continue from new position
                         scrollState.scrollTo(targetPos)
-
-                        // Update lastScrollValue so auto-scroll continues from here
-                        lastScrollValue = targetPos
-                        fractionalAccumulator = 0f
 
                         // Clear pending immediately - auto-scroll continues without freeze
                         pendingSectionIndex = null
