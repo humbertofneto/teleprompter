@@ -797,13 +797,13 @@ fun PlayerScreen(
                                 // Not playing: all sections colored
                                 sectionColor
                             } else {
-                                // Playing: active = colored, inactive = beige, pending = pulsing
+                                // Playing state logic:
                                 val isActive = (index == activeSectionIndex)
                                 val isPending = (index == pendingSectionIndex)
                                 when {
-                                    isPending -> sectionColor // Pending will pulse via animation
-                                    isActive -> sectionColor
-                                    else -> Color(0xFFC8B895) // Inactive beige (same as section badges)
+                                    isPending -> Color(0xFF42A5F5) // Pending pulses in BLUE
+                                    isActive -> sectionColor // Active shows section color
+                                    else -> Color(0xFFC8B895) // Inactive beige
                                 }
                             }
 
