@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -547,7 +548,7 @@ fun PlayerScreen(
                 val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
-                        if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
+                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
 
@@ -560,9 +561,14 @@ fun PlayerScreen(
                         val readingLineY = currentScroll + 400f
 
                         // Active section = most advanced section that has reached the reading line
-                        sectionPositions.entries
-                            .filter { it.value <= readingLineY }
-                            .maxByOrNull { it.key }?.key ?: 0
+                        // Optimized: iterate once instead of filter + maxByOrNull
+                        var activeIndex = 0
+                        for ((index, position) in sectionPositions) {
+                            if (position <= readingLineY && index > activeIndex) {
+                                activeIndex = index
+                            }
+                        }
+                        activeIndex
                     }
                 }
 
@@ -765,13 +771,14 @@ fun PlayerScreen(
                     ) {
                         var tempVerseCount = 0
                         currentSong.sections.forEachIndexed { index, section ->
-                            // Count verses for numbering
-                            if (section.type == SectionType.VERSE) {
-                                tempVerseCount++
-                            }
+                            key(index) {
+                                // Count verses for numbering
+                                if (section.type == SectionType.VERSE) {
+                                    tempVerseCount++
+                                }
 
-                            // Circle label - use intelligent abbreviation from custom labels
-                            val circleLabel = abbreviateLabel(section, tempVerseCount)
+                                // Circle label - use intelligent abbreviation from custom labels
+                                val circleLabel = abbreviateLabel(section, tempVerseCount)
 
                             // Section color (MUST match main section badges exactly - line 869-878)
                             val sectionColor = when (section.type) {
@@ -811,23 +818,28 @@ fun PlayerScreen(
                             }
                             val summaryFontSize = if (isLandscape) 8.sp else 10.sp
 
-                            // Pulsing animation for pending section
+                            // Pulsing animation for pending section - ONLY create when actually pending
                             val isPending = (index == pendingSectionIndex)
-                            val infiniteTransition = rememberInfiniteTransition(label = "pending_pulse_$index")
-                            val pulseAlpha by infiniteTransition.animateFloat(
-                                initialValue = 1f,
-                                targetValue = if (isPending) 0.3f else 1f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(500, easing = LinearEasing),
-                                    repeatMode = RepeatMode.Reverse
-                                ),
-                                label = "pulse_alpha_$index"
-                            )
+                            val pulseAlpha = if (isPending) {
+                                val infiniteTransition = rememberInfiniteTransition(label = "pending_pulse_$index")
+                                val alpha by infiniteTransition.animateFloat(
+                                    initialValue = 1f,
+                                    targetValue = 0.3f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(500, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "pulse_alpha_$index"
+                                )
+                                alpha
+                            } else {
+                                1f
+                            }
 
                             Box(
                                 modifier = Modifier
                                     .size(height = summaryCircleSize, width = summaryCircleWidth)
-                                    .alpha(if (isPending) pulseAlpha else 1f)
+                                    .alpha(pulseAlpha)
                                     .border(2.dp, circleColor, RoundedCornerShape(50))
                                     .background(Color(0xFF0E0E0E))
                                     .clickable {
@@ -855,6 +867,7 @@ fun PlayerScreen(
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
                                 )
+                            }
                             }
                         }
                     }
@@ -928,10 +941,11 @@ fun PlayerScreen(
                 // Section rendering loop
                 var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
-                    // Count verses for numbering
-                    if (section.type == SectionType.VERSE) {
-                        verseCount++
-                    }
+                    key(index) {
+                        // Count verses for numbering
+                        if (section.type == SectionType.VERSE) {
+                            verseCount++
+                        }
 
                     // Determine section label and colors (sober QME style)
                     // Phase 1: Use custom label if provided, otherwise use default
@@ -1105,6 +1119,7 @@ fun PlayerScreen(
                             }
                         }
                     } // End Box container for section (card + header overlay)
+                    }
                 }
             } // End scrollable Column
             } // End outer Column (summary + scrollable)
