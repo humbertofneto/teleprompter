@@ -456,11 +456,12 @@ fun PlayerScreen(
             while (isPlaying) {
                 delay(16.milliseconds) // 60fps for smooth scrolling
 
-                // If pending navigation, pause auto-scroll but keep loop running
-                // DON'T update lastScrollValue here - let it stay at pre-navigation position
-                // When pending clears, the else block below will adapt automatically
+                // If pending navigation, pause and re-sync when it clears
                 if (pendingSectionIndex != null) {
-                    continue  // Skip scrolling, wait for navigation to complete
+                    // Update tracking to current position so we're in sync when pending clears
+                    lastScrollValue = scrollState.value
+                    fractionalAccumulator = 0f
+                    continue  // Skip scrolling this frame
                 }
 
                 // Detect content size change (transpose, font change, etc.)
@@ -651,22 +652,7 @@ fun PlayerScreen(
                             sectionPositions[pendingSectionIndex]?.toInt() ?: 0
                         )
 
-                        // CRITICAL: Wait for scrollState.value to fully stabilize
-                        // animateScrollTo() completes but scrollState has micro-changes for several frames
-                        // If we clear pending too early, auto-scroll detects these as manual scroll
-                        var lastValue = scrollState.value
-                        var stableFrames = 0
-                        while (stableFrames < 3) {  // Require 3 consecutive stable frames (~50ms)
-                            delay(16.milliseconds)
-                            if (scrollState.value == lastValue) {
-                                stableFrames++
-                            } else {
-                                stableFrames = 0
-                                lastValue = scrollState.value
-                            }
-                        }
-
-                        // Now scroll is truly stable - safe to clear pending and resume auto-scroll
+                        // Clear pending immediately - auto-scroll will re-sync
                         pendingSectionIndex = null
                     }
                 }
