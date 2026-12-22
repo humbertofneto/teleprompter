@@ -962,13 +962,13 @@ fun PlayerScreen(
                                             android.util.Log.d("AUTOSCROLL", "=== CLICK: label='$circleLabel', pending=$index, current active=$activeSectionIndex ===")
                                             pendingSectionIndex = index
                                         } else if (!isPlaying) {
-                                            // Not playing: navigate immediately
+                                            // Not playing: instant jump (consistent with card click)
                                             val rawTarget = sectionPositions[index]?.toInt() ?: 0
                                             // Subtract offset (150px) so section appears near top but not at the very top
                                             val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
                                             android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
                                             scope.launch {
-                                                scrollState.animateScrollTo(clampedTarget)
+                                                scrollState.scrollTo(clampedTarget)
                                             }
                                         }
                                     },
