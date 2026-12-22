@@ -964,32 +964,24 @@ fun PlayerScreen(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                currentSong.artist?.let {
-                    Text(
-                        text = it,
-                        fontSize = (fontSize - 2).sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                // Metadata in one line: Artist - Key - BPM
+                val metadataText = buildString {
+                    currentSong.artist?.let {
+                        append(it)
+                    }
+                    currentSong.key?.let {
+                        if (isNotEmpty()) append(" - ")
+                        append("Key: $it")
+                    }
+                    dbSong?.tempo?.let { tempo ->
+                        if (isNotEmpty()) append(" - ")
+                        append("BPM: $tempo")
+                    }
                 }
 
-                currentSong.key?.let {
+                if (metadataText.isNotEmpty()) {
                     Text(
-                        text = it,
-                        fontSize = (fontSize - 2).sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                // Display BPM if present (from database tempo)
-                dbSong?.tempo?.let { tempo ->
-                    Text(
-                        text = "BPM: $tempo",
+                        text = metadataText,
                         fontSize = (fontSize - 2).sp,
                         fontFamily = FontFamily.Monospace,
                         color = Color(0xFFAAAAAA),
