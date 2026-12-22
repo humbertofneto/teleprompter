@@ -809,6 +809,9 @@ fun PlayerScreen(
                                 }
                             }
 
+                            // Text color should match circle color (so text pulses blue too when pending)
+                            val textColor = circleColor
+
                             // Circle size (smaller than main section badges - line 915-920)
                             // Width adjusted dynamically based on label length
                             val summaryCircleSize = if (isLandscape) 20.dp else 28.dp
@@ -864,7 +867,7 @@ fun PlayerScreen(
                             ) {
                                 Text(
                                     text = circleLabel,
-                                    color = Color.White,
+                                    color = textColor,  // Text color matches circle (pulses blue when pending)
                                     fontSize = summaryFontSize,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
