@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
 
         uris.forEach { uri ->
             contentResolver.openInputStream(uri)?.use { inputStream ->
-                val content = inputStream.bufferedReader().use { it.readText() }
+                val content = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val success = handleFileImport(content)
                 if (success) successCount++ else failCount++
             }
