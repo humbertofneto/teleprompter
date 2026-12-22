@@ -35,6 +35,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Ensure UTF-8 encoding for all source files
+        encoding = "UTF-8"
     }
 
     kotlinOptions {
