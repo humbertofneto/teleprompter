@@ -847,40 +847,46 @@ fun PlayerScreen(
                             // Text color should match circle color (so text pulses blue too when pending)
                             val textColor = circleColor
 
-                            // Circle size - fully responsive to screen size and orientation
+                            // Circle size - fully responsive, larger by default but smaller on tiny screens
                             val isTablet = screenWidth >= 600.dp
+                            val isSmallScreen = screenWidth < 360.dp
                             val summaryCircleSize = when {
-                                isTablet && isLandscape -> 48.dp  // Tablet landscape: biggest
-                                isTablet -> 42.dp                  // Tablet portrait: big
-                                isLandscape -> 36.dp               // Phone landscape: medium-large
-                                else -> 32.dp                      // Phone portrait: medium
+                                isTablet && isLandscape -> 56.dp  // Tablet landscape: biggest
+                                isTablet -> 48.dp                  // Tablet portrait: big
+                                isLandscape -> 40.dp               // Phone landscape: medium-large
+                                isSmallScreen -> 28.dp             // Small screen: compact to avoid scroll
+                                else -> 36.dp                      // Phone portrait: medium (increased)
                             }
                             val summaryCircleWidth = when (circleLabel.length) {
                                 1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
                                 2 -> when {  // Two chars (PC, IL, V1, B2)
-                                    isTablet && isLandscape -> 60.dp
-                                    isTablet -> 52.dp
-                                    isLandscape -> 46.dp
-                                    else -> 40.dp
+                                    isTablet && isLandscape -> 70.dp
+                                    isTablet -> 60.dp
+                                    isLandscape -> 50.dp
+                                    isSmallScreen -> 34.dp
+                                    else -> 44.dp
                                 }
                                 3 -> when {  // Three chars
-                                    isTablet && isLandscape -> 72.dp
-                                    isTablet -> 62.dp
-                                    isLandscape -> 54.dp
-                                    else -> 48.dp
-                                }
-                                else -> when {  // Four+ chars (INST)
                                     isTablet && isLandscape -> 84.dp
                                     isTablet -> 72.dp
-                                    isLandscape -> 62.dp
-                                    else -> 54.dp
+                                    isLandscape -> 60.dp
+                                    isSmallScreen -> 40.dp
+                                    else -> 52.dp
+                                }
+                                else -> when {  // Four+ chars (INST)
+                                    isTablet && isLandscape -> 98.dp
+                                    isTablet -> 84.dp
+                                    isLandscape -> 70.dp
+                                    isSmallScreen -> 46.dp
+                                    else -> 60.dp
                                 }
                             }
                             val summaryFontSize = when {
-                                isTablet && isLandscape -> 16.sp
-                                isTablet -> 14.sp
-                                isLandscape -> 13.sp
-                                else -> 11.sp
+                                isTablet && isLandscape -> 18.sp
+                                isTablet -> 16.sp
+                                isLandscape -> 14.sp
+                                isSmallScreen -> 10.sp
+                                else -> 12.sp
                             }
 
                             // Pulsing animation for pending section - ONLY create when actually pending
