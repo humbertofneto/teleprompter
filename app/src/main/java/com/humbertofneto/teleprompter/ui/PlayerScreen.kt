@@ -1106,7 +1106,7 @@ fun PlayerScreen(
                                     // Same navigation logic as badge click
                                     if (isPlaying) {
                                         // During playback: mark as pending, jump when next section change happens
-                                        pendingNavigationIndex = index
+                                        pendingSectionIndex = index
                                     } else {
                                         // Not playing: instant jump
                                         scope.launch {
