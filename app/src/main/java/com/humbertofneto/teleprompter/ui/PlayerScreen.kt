@@ -1097,11 +1097,25 @@ fun PlayerScreen(
                                 sectionHeights[index] = coordinates.size.height.toFloat()
                             }
                     ) {
-                        // Card with section content
+                        // Card with section content (clickable to navigate)
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = circleSize / 2),
+                                .padding(top = circleSize / 2)
+                                .clickable {
+                                    // Same navigation logic as badge click
+                                    if (isPlaying) {
+                                        // During playback: mark as pending, jump when next section change happens
+                                        pendingNavigationIndex = index
+                                    } else {
+                                        // Not playing: instant jump
+                                        scope.launch {
+                                            val targetPosition = sectionPositions[index] ?: 0f
+                                            val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
+                                            scrollState.scrollTo(jumpTarget)
+                                        }
+                                    }
+                                },
                             border = BorderStroke(2.dp, borderColor),
                             colors = CardDefaults.cardColors(
                                 containerColor = Color(0xFF0E0E0E)
