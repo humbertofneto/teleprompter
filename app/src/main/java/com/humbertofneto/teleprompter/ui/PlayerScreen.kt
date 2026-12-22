@@ -783,13 +783,27 @@ fun PlayerScreen(
                         .background(Color(0xFF0E0E0E))
                 ) {
                     // Section Navigation Summary Row (always visible at top)
+                    // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
+                    val isLargeScreen = screenWidth >= 600.dp
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
+                            .then(
+                                if (!isLargeScreen) {
+                                    // Small screens: enable horizontal scroll
+                                    Modifier.horizontalScroll(rememberScrollState())
+                                } else {
+                                    // Large screens: no scroll, badges fill available width
+                                    Modifier
+                                }
+                            )
                             .background(Color(0xFF0E0E0E))
                             .padding(horizontal = contentPadding, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = if (isLargeScreen) {
+                            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        } else {
+                            Arrangement.spacedBy(8.dp)
+                        },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         var tempVerseCount = 0
