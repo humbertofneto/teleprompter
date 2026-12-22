@@ -620,7 +620,7 @@ fun PlayerScreen(
                                     android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, raw=$rawTargetPos, jumping to $targetPos ===")
 
                                     // INSTANT jump - but skip next 3 frames to let Compose catch up
-                                    // This keeps the scroll speed calculation running without visual stutter
+                                    // Keeps the scroll speed calculation running without visual stutter
                                     scrollState.scrollTo(targetPos)
                                     lastScrollValue = scrollState.value
                                     // DON'T reset fractionalAccumulator - keep it flowing smoothly!
