@@ -98,6 +98,13 @@ abstract class AppDatabase : RoomDatabase() {
                     "teleprompter_database"
                 )
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onOpen(db: SupportSQLiteDatabase) {
+                            super.onOpen(db)
+                            // Ensure UTF-8 encoding for the database
+                            db.execSQL("PRAGMA encoding = 'UTF-8'")
+                        }
+                    })
                     .build()
                 INSTANCE = instance
                 instance

@@ -47,6 +47,11 @@ class MainActivity : ComponentActivity() {
         uris.forEach { uri ->
             contentResolver.openInputStream(uri)?.use { inputStream ->
                 val content = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                
+                // Debug: log first 200 chars to check encoding
+                android.util.Log.d("ENCODING_DEBUG", "First 200 chars: ${content.take(200)}")
+                android.util.Log.d("ENCODING_DEBUG", "Contains replacement char: ${content.contains('\uFFFD')}")
+                
                 val success = handleFileImport(content)
                 if (success) successCount++ else failCount++
             }
