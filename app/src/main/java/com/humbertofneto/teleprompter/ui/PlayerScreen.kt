@@ -1103,17 +1103,12 @@ fun PlayerScreen(
                                 .fillMaxWidth()
                                 .padding(top = circleSize / 2)
                                 .clickable {
-                                    // Same navigation logic as badge click
-                                    if (isPlaying) {
-                                        // During playback: mark as pending, jump when next section change happens
-                                        pendingSectionIndex = index
-                                    } else {
-                                        // Not playing: instant jump
-                                        scope.launch {
-                                            val targetPosition = sectionPositions[index] ?: 0f
-                                            val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
-                                            scrollState.scrollTo(jumpTarget)
-                                        }
+                                    // DIFFERENT logic from badge click: ALWAYS instant jump
+                                    // Badge click = waits for timing, Card click = instant
+                                    scope.launch {
+                                        val targetPosition = sectionPositions[index] ?: 0f
+                                        val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
+                                        scrollState.scrollTo(jumpTarget)
                                     }
                                 },
                             border = BorderStroke(2.dp, borderColor),
