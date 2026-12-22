@@ -847,16 +847,16 @@ fun PlayerScreen(
                             // Text color should match circle color (so text pulses blue too when pending)
                             val textColor = circleColor
 
-                            // Circle size (smaller than main section badges - line 915-920)
-                            // Width adjusted dynamically based on label length
-                            val summaryCircleSize = if (isLandscape) 20.dp else 28.dp
+                            // Circle size - responsive to orientation and screen size
+                            // Landscape: larger to take advantage of horizontal space
+                            val summaryCircleSize = if (isLandscape) 32.dp else 28.dp
                             val summaryCircleWidth = when (circleLabel.length) {
                                 1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
-                                2 -> if (isLandscape) 24.dp else 34.dp  // Two chars (PC, IL, V1, B2)
-                                3 -> if (isLandscape) 28.dp else 40.dp  // Three chars
-                                else -> if (isLandscape) 30.dp else 42.dp  // Four+ chars (INST)
+                                2 -> if (isLandscape) 40.dp else 34.dp  // Two chars (PC, IL, V1, B2)
+                                3 -> if (isLandscape) 48.dp else 40.dp  // Three chars
+                                else -> if (isLandscape) 54.dp else 42.dp  // Four+ chars (INST)
                             }
-                            val summaryFontSize = if (isLandscape) 8.sp else 10.sp
+                            val summaryFontSize = if (isLandscape) 11.sp else 10.sp
 
                             // Pulsing animation for pending section - ONLY create when actually pending
                             val isPending = (index == pendingSectionIndex)
