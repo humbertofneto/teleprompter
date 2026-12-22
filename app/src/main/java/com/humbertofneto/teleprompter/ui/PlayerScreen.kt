@@ -867,7 +867,9 @@ fun PlayerScreen(
                                     color = Color.White,
                                     fontSize = summaryFontSize,
                                     fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = summaryFontSize,  // Remove extra line spacing
+                                    modifier = Modifier.offset(y = 0.dp)  // Ensure no offset
                                 )
                             }
                             }
