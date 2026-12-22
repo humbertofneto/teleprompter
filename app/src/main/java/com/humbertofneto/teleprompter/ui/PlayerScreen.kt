@@ -333,7 +333,6 @@ fun PlayerScreen(
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
     var showBPMIndicator by remember { mutableStateOf(false) }
-    var showSaveSpeedIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
     var isEditingExistingBPM by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
@@ -467,15 +466,6 @@ fun PlayerScreen(
             showBPMIndicator = true
             delay(1000.milliseconds)
             showBPMIndicator = false
-        }
-    }
-
-    // Helper function to show Save Speed indicator
-    fun showSaveSpeedChange() {
-        scope.launch {
-            showSaveSpeedIndicator = true
-            delay(1000.milliseconds)
-            showSaveSpeedIndicator = false
         }
     }
 
@@ -1409,84 +1399,7 @@ fun PlayerScreen(
                 }
 
 
-                // === 3. SAVE SCROLL SPEED ===
-                Column(
-                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "Speed",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF888888),
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 80.dp)
-                                    } else {
-                                        Modifier.widthIn(min = 65.dp)
-                                    }
-                                )
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    scrollSpeed = 1.0f
-                                    scrollMode = "MANUAL"
-                                    if (songId != null && viewModel != null) {
-                                        viewModel.clearScrollSpeed(songId)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Reset",
-                                fontSize = compactFontSize,
-                                color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 80.dp)
-                                    } else {
-                                        Modifier.widthIn(min = 60.dp)
-                                    }
-                                )
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    if (songId != null && viewModel != null) {
-                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                        showSaveSpeedChange()
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Save",
-                                fontSize = compactFontSize,
-                                color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-
-
-                // === 4. KEY (Transpose) ===
+                // === 3. KEY (Transpose) ===
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -2002,33 +1915,6 @@ fun PlayerScreen(
             }
         }
         }  // End Box for BPM indicator
-
-        // Save Speed indicator overlay
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AnimatedVisibility(
-            visible = showSaveSpeedIndicator,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .padding(overlayPadding)
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = Color(0x66388E3C),  // Transparent green (40% opacity)
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
-            ) {
-                Text(
-                    text = String.format(Locale.US, "Speed Saved: %.1fx", scrollSpeed),
-                    fontSize = overlayTextSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-        }
-        }  // End Box for Save Speed indicator
 
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
