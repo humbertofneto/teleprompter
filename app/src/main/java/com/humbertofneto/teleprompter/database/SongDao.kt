@@ -54,4 +54,32 @@ interface SongDao {
 
     @Query("UPDATE songs SET preferredScrollMode = :mode WHERE id = :songId")
     suspend fun updateScrollMode(songId: Int, mode: String)
+
+    @Query("UPDATE songs SET preferredFontSize = :fontSize WHERE id = :songId")
+    suspend fun updateFontSize(songId: Int, fontSize: Int)
+
+    @Query("UPDATE songs SET preferredBPM = :bpm WHERE id = :songId")
+    suspend fun updateBPM(songId: Int, bpm: Int)
+
+    @Query("UPDATE songs SET key = :key WHERE id = :songId")
+    suspend fun updateKey(songId: Int, key: String)
+
+    // Update all preferences at once
+    @Query("""
+        UPDATE songs
+        SET preferredScrollMode = :mode,
+            preferredScrollSpeed = :speed,
+            preferredBPM = :bpm,
+            preferredFontSize = :fontSize,
+            key = :key
+        WHERE id = :songId
+    """)
+    suspend fun updateAllPreferences(
+        songId: Int,
+        mode: String,
+        speed: Float,
+        bpm: Int,
+        fontSize: Int,
+        key: String
+    )
 }

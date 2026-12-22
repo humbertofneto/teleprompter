@@ -23,8 +23,10 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -33,6 +35,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.model.Line
+import com.humbertofneto.teleprompter.model.SectionType
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
@@ -329,7 +333,6 @@ fun PlayerScreen(
     var showFontIndicator by remember { mutableStateOf(false) }
     var showTransposeIndicator by remember { mutableStateOf(false) }
     var showBPMIndicator by remember { mutableStateOf(false) }
-    var showSaveSpeedIndicator by remember { mutableStateOf(false) }
     var showBPMDialog by remember { mutableStateOf(false) }
     var isEditingExistingBPM by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
@@ -338,6 +341,12 @@ fun PlayerScreen(
     val scope = rememberCoroutineScope()
 
     val scrollState = rememberScrollState()
+
+    // State for pending section navigation (when user clicks summary circle during playback)
+    // MUST be defined here (not inside BoxWithConstraints) so auto-scroll can access it
+    var pendingSectionIndex by remember { mutableStateOf<Int?>(null) }
+    // Frames to freeze after navigation completes (allows scroll state to settle)
+    var freezeFramesRemaining by remember { mutableIntStateOf(0) }
 
     // Load song and update lastPlayed when songId changes
     LaunchedEffect(songId) {
@@ -351,14 +360,17 @@ fun PlayerScreen(
                 // Load preferred scroll speed (or default 1.0x)
                 scrollSpeed = song.preferredScrollSpeed ?: 1.0f
 
-                // Load BPM from database (or default 120)
-                manualBPM = song.tempo ?: 120
+                // Load BPM from database (preferredBPM overrides tempo, default 120)
+                manualBPM = song.preferredBPM ?: song.tempo ?: 120
 
                 // Load preferred scroll mode (or default MANUAL)
                 scrollMode = song.preferredScrollMode ?: "MANUAL"
 
+                // Load preferred font size (or default 16)
+                fontSize = song.preferredFontSize ?: 16
+
                 // If song has no BPM, force MANUAL mode
-                if (song.tempo == null) {
+                if (song.tempo == null && song.preferredBPM == null) {
                     scrollMode = "MANUAL"
                 }
 
@@ -391,6 +403,34 @@ fun PlayerScreen(
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
         scrollState.scrollTo(0)
+    }
+
+    // Auto-save scroll speed when it changes
+    LaunchedEffect(scrollSpeed) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateScrollSpeed(songId, scrollSpeed)
+        }
+    }
+
+    // Auto-save scroll mode when it changes
+    LaunchedEffect(scrollMode) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateScrollMode(songId, scrollMode)
+        }
+    }
+
+    // Auto-save BPM when it changes
+    LaunchedEffect(manualBPM) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateBPM(songId, manualBPM)
+        }
+    }
+
+    // Auto-save font size when it changes
+    LaunchedEffect(fontSize) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateFontSize(songId, fontSize)
+        }
     }
 
     // Helper function to show speed indicator
@@ -429,86 +469,6 @@ fun PlayerScreen(
         }
     }
 
-    // Helper function to show Save Speed indicator
-    fun showSaveSpeedChange() {
-        scope.launch {
-            showSaveSpeedIndicator = true
-            delay(1000.milliseconds)
-            showSaveSpeedIndicator = false
-        }
-    }
-
-    // Auto-scroll effect using coroutine scope - smooth scrolling
-    // Calculate effectiveSpeed INSIDE the loop for guaranteed reactivity
-    LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
-        if (isPlaying) {
-            var lastScrollValue = scrollState.value
-            var fractionalAccumulator = 0f  // Accumulate fractional pixels for smooth slow scrolling
-            var previousMaxValue = scrollState.maxValue  // Track maxValue changes
-
-            while (isPlaying) {
-                delay(16.milliseconds) // 60fps for smooth scrolling
-
-                // Detect content size change (transpose, font change, etc.)
-                if (scrollState.maxValue != previousMaxValue) {
-                    fractionalAccumulator = 0f  // Reset accumulator to prevent artifacts
-                    previousMaxValue = scrollState.maxValue
-
-                    // Adjust scroll position if beyond new maxValue
-                    if (lastScrollValue > scrollState.maxValue) {
-                        lastScrollValue = scrollState.maxValue
-                        scrollState.scrollTo(lastScrollValue)
-                    }
-                }
-
-                // Calculate effective speed based on mode (INSIDE loop for guaranteed reactivity)
-                val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
-                    // BPM mode: calculate speed to finish scroll when song ends
-                    val totalLines = currentSong?.sections?.sumOf { it.lines.size } ?: 100
-                    val beatsPerLine = 2.0f  // Fixed: 2 beats per line (balanced for most songs)
-                    val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
-                    val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
-                    val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
-                    calculatedSpeed.coerceIn(0.1f, 10.0f)
-                } else {
-                    // Manual mode: use user-defined speed
-                    scrollSpeed
-                }
-
-                // Calculate scroll increment as Float (preserves fractional values)
-                val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)  // Safety bounds (supports up to 10x)
-
-                // Accumulate fractional pixels (enables smooth scrolling at all speeds)
-                fractionalAccumulator += scrollIncrementFloat
-                fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 20f)  // Safety: prevent overflow
-
-                // Extract integer part for actual scrolling
-                val scrollIncrement = fractionalAccumulator.toInt()
-                fractionalAccumulator -= scrollIncrement  // Keep fractional remainder
-
-                val expectedScroll = lastScrollValue + scrollIncrement
-
-                // Try to scroll, handle edge cases
-                try {
-                    if (scrollState.value == lastScrollValue) {
-                        // User didn't scroll manually, apply auto-scroll
-                        // Coerce to maxValue to handle dynamic content changes (transpose, etc.)
-                        val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
-                        scrollState.scrollTo(safeScroll)
-                        lastScrollValue = scrollState.value
-                    } else {
-                        // User scrolled manually, update tracking and reset accumulator
-                        lastScrollValue = scrollState.value
-                        fractionalAccumulator = 0f  // Reset to prevent jump when resuming
-                    }
-                } catch (_: Exception) {
-                    // Reached end of scroll or other edge case, update tracking
-                    lastScrollValue = scrollState.value
-                }
-            }
-        }
-    }
-
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val screenWidth = configuration.screenWidthDp.dp
@@ -523,7 +483,6 @@ fun PlayerScreen(
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
     val cardInnerPadding = if (isLandscape) 12.dp else 16.dp
-    val sectionTitleSpacing = if (isLandscape) 8.dp else 12.dp
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -605,62 +564,439 @@ fun PlayerScreen(
                 val charWidthPx = with(density) { (fontSize * 0.63f).sp.toPx() } // Balanced monospace approx
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
-                // Viewport height for visible area calculation
-                val viewportHeight = with(density) { this@BoxWithConstraints.maxHeight.toPx() }
+                // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
+                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
+                val activeSectionIndex by remember {
+                    derivedStateOf {
+                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF0E0E0E))
-                    .verticalScroll(scrollState)
-                    .padding(contentPadding)
-            ) {
-                // Title
-                Text(
-                    text = currentSong.title,
-                    fontSize = (fontSize + 4).sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                        val currentScroll = scrollState.value.toFloat()
 
-                currentSong.artist?.let {
-                    Text(
-                        text = it,
-                        fontSize = (fontSize - 2).sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                        // Special case: at song start, always show first section active
+                        if (currentScroll < 100f) {
+                            return@derivedStateOf 0
+                        }
+
+                        // Reading line: 150px below viewport top (near top but with space)
+                        val readingLineY = currentScroll + 150f
+
+                        // Active section = most advanced section that has reached the reading line
+                        // Optimized: iterate once instead of filter + maxByOrNull
+                        var activeIndex = 0
+                        for ((index, position) in sectionPositions) {
+                            if (position <= readingLineY && index > activeIndex) {
+                                activeIndex = index
+                            }
+                        }
+                        activeIndex
+                    }
                 }
 
-                currentSong.key?.let {
-                    Text(
-                        text = "$it",
-                        fontSize = (fontSize - 2).sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                // Auto-scroll effect - MUST be after activeSectionIndex and sectionPositions declarations
+                LaunchedEffect(isPlaying, scrollMode, manualBPM, scrollSpeed, scrollState.maxValue, currentSong, chordProContent) {
+                    if (isPlaying) {
+                        var lastScrollValue = scrollState.value
+                        var fractionalAccumulator = 0f
+                        var previousMaxValue = scrollState.maxValue
+                        var lastActiveSectionTracked = activeSectionIndex
+                        var skipFramesAfterJump = 0  // Skip visual updates but keep calculating
+
+                        while (isPlaying) {
+                            delay(16.milliseconds)
+
+                            // Check whether to jump to pending section
+                            val currentPending = pendingSectionIndex
+                            if (currentPending != null) {
+                                // ALWAYS wait for next section change (any change) before jumping
+                                // This gives the user the "right timing" feeling they want
+                                val shouldJump = activeSectionIndex != lastActiveSectionTracked
+
+                                if (shouldJump) {
+                                    val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
+                                    // Subtract offset (150px) so section appears near top but not at the very top
+                                    val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+
+                                    android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, raw=$rawTargetPos, jumping to $targetPos ===")
+
+                                    // INSTANT jump - but skip next 3 frames to let Compose catch up
+                                    // Keeps the scroll speed calculation running without visual stutter
+                                    scrollState.scrollTo(targetPos)
+                                    lastScrollValue = scrollState.value
+                                    // DON'T reset fractionalAccumulator - keep it flowing smoothly!
+                                    skipFramesAfterJump = 3  // Skip visual updates for 3 frames (~50ms)
+                                    lastActiveSectionTracked = activeSectionIndex
+                                    pendingSectionIndex = null
+
+                                    android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, skipping 3 frames ===")
+                                }
+                            }
+
+                            // Update tracked section if it changed (but no pending navigation)
+                            if (activeSectionIndex != lastActiveSectionTracked) {
+                                lastActiveSectionTracked = activeSectionIndex
+                            }
+
+                            // If freeze frames remaining, let accumulator BUILD UP during freeze
+                            if (freezeFramesRemaining > 0) {
+                                lastScrollValue = scrollState.value
+                                freezeFramesRemaining--
+                            }
+
+                            // Detect content size change (transpose, font change, etc.)
+                            if (scrollState.maxValue != previousMaxValue) {
+                                fractionalAccumulator = 0f
+                                previousMaxValue = scrollState.maxValue
+
+                                if (lastScrollValue > scrollState.maxValue) {
+                                    lastScrollValue = scrollState.maxValue
+                                    scrollState.scrollTo(lastScrollValue)
+                                }
+                            }
+
+                            // Calculate effective speed
+                            val effectiveSpeed = if (scrollMode == "BPM" && scrollState.maxValue > 0) {
+                                val totalLines = currentSong.sections.sumOf { it.lines.size }
+                                val beatsPerLine = 2.0f
+                                val songDurationSeconds = (totalLines * beatsPerLine) / (manualBPM / 60f)
+                                val pixelsPerSecond = scrollState.maxValue / songDurationSeconds
+                                val calculatedSpeed = pixelsPerSecond / (60f * 1.67f)
+                                calculatedSpeed.coerceIn(0.1f, 10.0f)
+                            } else {
+                                scrollSpeed
+                            }
+
+                            val scrollIncrementFloat = (effectiveSpeed * 1.67f).coerceIn(0f, 100f)
+                            fractionalAccumulator += scrollIncrementFloat
+                            fractionalAccumulator = fractionalAccumulator.coerceIn(0f, 20f)
+
+                            val scrollIncrement = fractionalAccumulator.toInt()
+                            fractionalAccumulator -= scrollIncrement
+
+                            val expectedScroll = lastScrollValue + scrollIncrement
+
+                            // If reached end AND has pending, jump immediately (can't wait for section change)
+                            val currentPending2 = pendingSectionIndex
+                            if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
+                                val rawTargetPos = sectionPositions[currentPending2]?.toInt() ?: 0
+                                // Subtract offset (150px) so section appears near top but not at the very top
+                                val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP: reachedEnd, pending=$currentPending2, raw=$rawTargetPos, jumping to $targetPos ===")
+
+                                // INSTANT jump - but skip next 3 frames to let Compose catch up
+                                scrollState.scrollTo(targetPos)
+                                lastScrollValue = scrollState.value
+                                // DON'T reset fractionalAccumulator - keep it flowing smoothly!
+                                skipFramesAfterJump = 3  // Skip visual updates for 3 frames (~50ms)
+                                pendingSectionIndex = null
+
+                                android.util.Log.d("AUTOSCROLL", "=== JUMP COMPLETE: now at ${scrollState.value}, skipping 3 frames ===")
+                            }
+
+                            try {
+                                // Skip frames after jump OR freeze - but keep calculating!
+                                if (skipFramesAfterJump > 0) {
+                                    skipFramesAfterJump--
+                                    lastScrollValue = scrollState.value
+                                    // DON'T scroll, but accumulator keeps building
+                                } else if (freezeFramesRemaining == 0) {
+                                    if (scrollState.value == lastScrollValue) {
+                                        val safeScroll = expectedScroll.coerceAtMost(scrollState.maxValue)
+
+                                        // Try to scroll
+                                        val beforeScroll = scrollState.value
+                                        scrollState.scrollTo(safeScroll)
+                                        val afterScroll = scrollState.value
+
+                                        // Check if scroll actually moved
+                                        if (afterScroll == beforeScroll && beforeScroll >= scrollState.maxValue) {
+                                            // Reached end! Stop auto-scroll
+                                            android.util.Log.d("AUTOSCROLL", "=== REACHED END: at $afterScroll, maxValue=${scrollState.maxValue} ===")
+                                            isPlaying = false
+                                            break
+                                        }
+
+                                        lastScrollValue = scrollState.value
+                                    } else {
+                                        android.util.Log.d("AUTOSCROLL", "ELSE BLOCK: scrollState=${scrollState.value} != last=$lastScrollValue -> MANUAL SCROLL DETECTED")
+                                        lastScrollValue = scrollState.value
+                                        fractionalAccumulator = 0f
+                                    }
+                                } else {
+                                    lastScrollValue = scrollState.value
+                                    // DON'T scroll during freeze, but accumulator keeps building
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.d("AUTOSCROLL", "EXCEPTION: ${e.message}")
+                                lastScrollValue = scrollState.value
+                            }
+                        }
+                    }
                 }
 
-                // Display BPM if present (from database tempo)
-                dbSong?.tempo?.let { tempo ->
-                    Text(
-                        text = "BPM: $tempo",
-                        fontSize = (fontSize - 2).sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                // Helper function to abbreviate section labels for summary circles
+                fun abbreviateLabel(section: com.humbertofneto.teleprompter.model.Section, verseNumber: Int): String {
+                    // If custom label exists, try to abbreviate it intelligently
+                    val customLabel = section.label
+                    if (customLabel != null) {
+                        val lower = customLabel.lowercase()
+                        return when {
+                            // Extract number from label if present (e.g., "Verse 1" → "V1", "Bridge 2" → "B2")
+                            lower.contains("verse") -> {
+                                val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: verseNumber.toString()
+                                "V$num"
+                            }
+                            lower.contains("pre") && lower.contains("chorus") -> "PC"
+                            lower.contains("chorus") -> "C"
+                            lower.contains("bridge") -> {
+                                val num = customLabel.filter { it.isDigit() }
+                                if (num.isNotEmpty()) "B$num" else "B"
+                            }
+                            lower.contains("interlude") -> "IL"
+                            lower.contains("intro") -> "I"
+                            lower.contains("outro") -> "O"
+                            lower.contains("instrumental") || lower.contains("inst") -> "INST"
+                            lower.contains("tab") -> "T"
+                            // If label doesn't match patterns, use first 1-2 chars
+                            else -> customLabel.take(2).uppercase()
+                        }
+                    }
+
+                    // No custom label, use type-based defaults
+                    return when (section.type) {
+                        SectionType.VERSE -> "V$verseNumber"
+                        SectionType.CHORUS -> "C"
+                        SectionType.BRIDGE -> "B"
+                        SectionType.INTRO -> "I"
+                        SectionType.OUTRO -> "O"
+                        SectionType.INST -> "INST"
+                        SectionType.TAB -> "T"
+                        else -> "?"
+                    }
                 }
 
-                // Phase 1: Display capo if present
+                // Outer Column: Title/Metadata (fixed) + Summary (fixed) + Scrollable content
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF0E0E0E))
+                ) {
+                    // Title and Metadata (fixed at top, not scrollable)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF0E0E0E))
+                            .padding(contentPadding)
+                    ) {
+                        // Title
+                        Text(
+                            text = currentSong.title,
+                            fontSize = (fontSize + 4).sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        // Metadata in one line: Artist - Key - BPM
+                        val metadataText = buildString {
+                            currentSong.artist?.let {
+                                append(it)
+                            }
+                            currentSong.key?.let {
+                                if (isNotEmpty()) append(" - ")
+                                append("Key: $it")
+                            }
+                            dbSong?.tempo?.let { tempo ->
+                                if (isNotEmpty()) append(" - ")
+                                append("BPM: $tempo")
+                            }
+                        }
+
+                        if (metadataText.isNotEmpty()) {
+                            Text(
+                                text = metadataText,
+                                fontSize = (fontSize - 2).sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = Color(0xFFAAAAAA),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
+                    }
+
+                    // Section Navigation Summary Row (fixed below title/metadata)
+                    // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
+                    val isLargeScreen = screenWidth >= 600.dp
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (!isLargeScreen) {
+                                    // Small screens: enable horizontal scroll
+                                    Modifier.horizontalScroll(rememberScrollState())
+                                } else {
+                                    // Large screens: no scroll, badges fill available width
+                                    Modifier
+                                }
+                            )
+                            .background(Color(0xFF0E0E0E))
+                            .padding(horizontal = contentPadding, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        var tempVerseCount = 0
+                        currentSong.sections.forEachIndexed { index, section ->
+                            key(index) {
+                                // Count verses for numbering
+                                if (section.type == SectionType.VERSE) {
+                                    tempVerseCount++
+                                }
+
+                                // Circle label - use intelligent abbreviation from custom labels
+                                val circleLabel = abbreviateLabel(section, tempVerseCount)
+
+                            // Section color (MUST match main section badges exactly - line 869-878)
+                            val sectionColor = when (section.type) {
+                                SectionType.VERSE -> Color(0xFF43A047) // Green
+                                SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                                SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                                SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                                SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                                SectionType.INST -> Color(0xFFFFEB3B) // Yellow
+                                SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                                else -> Color(0xFF9E9E9E) // Gray
+                            }
+
+                            // Determine circle color based on state
+                            val circleColor = if (!isPlaying) {
+                                // Not playing: all sections INACTIVE (beige)
+                                Color(0xFFC8B895)
+                            } else {
+                                // Playing state logic:
+                                val isActive = (index == activeSectionIndex)
+                                val isPending = (index == pendingSectionIndex)
+                                when {
+                                    isPending -> Color(0xFF42A5F5) // Pending pulses in BLUE
+                                    isActive -> sectionColor // Active shows section color
+                                    else -> Color(0xFFC8B895) // Inactive beige
+                                }
+                            }
+
+                            // Text color should match circle color (so text pulses blue too when pending)
+                            val textColor = circleColor
+
+                            // Circle size - fully responsive, larger by default but smaller on tiny screens
+                            val isTablet = screenWidth >= 600.dp
+                            val isSmallScreen = screenWidth < 360.dp
+                            val summaryCircleSize = when {
+                                isTablet && isLandscape -> 56.dp  // Tablet landscape: biggest
+                                isTablet -> 48.dp                  // Tablet portrait: big
+                                isLandscape -> 40.dp               // Phone landscape: medium-large
+                                isSmallScreen -> 28.dp             // Small screen: compact to avoid scroll
+                                else -> 36.dp                      // Phone portrait: medium (increased)
+                            }
+                            val summaryCircleWidth = when (circleLabel.length) {
+                                1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
+                                2 -> when {  // Two chars (PC, IL, V1, B2)
+                                    isTablet && isLandscape -> 70.dp
+                                    isTablet -> 60.dp
+                                    isLandscape -> 50.dp
+                                    isSmallScreen -> 34.dp
+                                    else -> 44.dp
+                                }
+                                3 -> when {  // Three chars
+                                    isTablet && isLandscape -> 84.dp
+                                    isTablet -> 72.dp
+                                    isLandscape -> 60.dp
+                                    isSmallScreen -> 40.dp
+                                    else -> 52.dp
+                                }
+                                else -> when {  // Four+ chars (INST)
+                                    isTablet && isLandscape -> 98.dp
+                                    isTablet -> 84.dp
+                                    isLandscape -> 70.dp
+                                    isSmallScreen -> 46.dp
+                                    else -> 60.dp
+                                }
+                            }
+                            val summaryFontSize = when {
+                                isTablet && isLandscape -> 18.sp
+                                isTablet -> 16.sp
+                                isLandscape -> 14.sp
+                                isSmallScreen -> 10.sp
+                                else -> 12.sp
+                            }
+
+                            // Pulsing animation for pending section - ONLY create when actually pending
+                            val isPending = (index == pendingSectionIndex)
+                            val pulseAlpha = if (isPending) {
+                                val infiniteTransition = rememberInfiniteTransition(label = "pending_pulse_$index")
+                                val alpha by infiniteTransition.animateFloat(
+                                    initialValue = 1f,
+                                    targetValue = 0.3f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(500, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Reverse
+                                    ),
+                                    label = "pulse_alpha_$index"
+                                )
+                                alpha
+                            } else {
+                                1f
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .size(height = summaryCircleSize, width = summaryCircleWidth)
+                                    .alpha(pulseAlpha)
+                                    .border(2.dp, circleColor, RoundedCornerShape(50))
+                                    .background(Color(0xFF0E0E0E))
+                                    .clickable {
+                                        if (isPlaying && index != activeSectionIndex) {
+                                            // During playback: schedule navigation to this section
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK: label='$circleLabel', pending=$index, current active=$activeSectionIndex ===")
+                                            pendingSectionIndex = index
+                                        } else if (!isPlaying) {
+                                            // Not playing: instant jump (consistent with card click)
+                                            val rawTarget = sectionPositions[index]?.toInt() ?: 0
+                                            // Subtract offset (150px) so section appears near top but not at the very top
+                                            val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
+                                            scope.launch {
+                                                scrollState.scrollTo(clampedTarget)
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = circleLabel,
+                                    color = textColor,  // Text color matches circle (pulses blue when pending)
+                                    fontSize = summaryFontSize,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = summaryFontSize,  // Remove extra line spacing
+                                    modifier = Modifier.offset(y = 0.dp)  // Ensure no offset
+                                )
+                            }
+                            }
+                        }
+                    }
+
+                    // Scrollable content (existing Column)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(scrollState)
+                            .padding(contentPadding)
+                    ) {
+                        // Phase 1: Display capo if present
                 currentSong.capo?.let {
                     Text(
                         text = "Capo: $it",
@@ -673,61 +1009,38 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
-                // Sections with cards - track positions and heights for active state
-                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
-                val activeSectionIndex by remember {
-                    derivedStateOf {
-                        if (sectionPositions.isEmpty() || sectionHeights.isEmpty()) return@derivedStateOf 0
-
-                        val currentScroll = scrollState.value.toFloat()
-
-                        // Special case: at song start, always show first section active
-                        if (currentScroll < 100f) {
-                            return@derivedStateOf 0
-                        }
-
-                        // Simple reading line approach: 400px below viewport top
-                        // Activates next section while still comfortably lower on screen
-                        val readingLineY = currentScroll + 400f
-
-                        // Active section = most advanced section that has reached the reading line
-                        sectionPositions.entries
-                            .filter { it.value <= readingLineY }
-                            .maxByOrNull { it.key }?.key ?: 0
-                    }
-                }
-
+                // Section rendering loop
                 var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
-                    // Count verses for numbering
-                    if (section.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
-                        verseCount++
-                    }
+                    key(index) {
+                        // Count verses for numbering
+                        if (section.type == SectionType.VERSE) {
+                            verseCount++
+                        }
 
                     // Determine section label and colors (sober QME style)
                     // Phase 1: Use custom label if provided, otherwise use default
                     val defaultLabel = when (section.type) {
-                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "VERSE $verseCount"
-                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "CHORUS"
-                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "BRIDGE"
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "INTRO"
-                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "OUTRO"
-                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
-                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "TAB"
+                        SectionType.VERSE -> "VERSE $verseCount"
+                        SectionType.CHORUS -> "CHORUS"
+                        SectionType.BRIDGE -> "BRIDGE"
+                        SectionType.INTRO -> "INTRO"
+                        SectionType.OUTRO -> "OUTRO"
+                        SectionType.INST -> "INST"
+                        SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
                     val sectionLabel = section.label ?: defaultLabel
 
                     // Section color (original color for each type)
                     val sectionColor = when (section.type) {
-                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> Color(0xFF43A047) // Green
-                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> Color(0xFFFFA726) // Orange
-                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> Color(0xFF42A5F5) // Blue
-                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> Color(0xFFEF5350) // Red
-                        com.humbertofneto.teleprompter.model.SectionType.INST -> Color(0xFFFFEB3B) // Yellow
-                        com.humbertofneto.teleprompter.model.SectionType.TAB -> Color(0xFF78909C) // Blue-gray
+                        SectionType.VERSE -> Color(0xFF43A047) // Green
+                        SectionType.CHORUS -> Color(0xFFFFA726) // Orange
+                        SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
+                        SectionType.INTRO -> Color(0xFF42A5F5) // Blue
+                        SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        SectionType.INST -> Color(0xFFFFEB3B) // Yellow
+                        SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
                     }
 
@@ -754,18 +1067,18 @@ fun PlayerScreen(
 
                     // Circle identifier label (V1, C, B, I, O, INST, T)
                     val circleLabel = when (section.type) {
-                        com.humbertofneto.teleprompter.model.SectionType.VERSE -> "V$verseCount"
-                        com.humbertofneto.teleprompter.model.SectionType.CHORUS -> "C"
-                        com.humbertofneto.teleprompter.model.SectionType.BRIDGE -> "B"
-                        com.humbertofneto.teleprompter.model.SectionType.INTRO -> "I"
-                        com.humbertofneto.teleprompter.model.SectionType.OUTRO -> "O"
-                        com.humbertofneto.teleprompter.model.SectionType.INST -> "INST"
-                        com.humbertofneto.teleprompter.model.SectionType.TAB -> "T"
+                        SectionType.VERSE -> "V$verseCount"
+                        SectionType.CHORUS -> "C"
+                        SectionType.BRIDGE -> "B"
+                        SectionType.INTRO -> "I"
+                        SectionType.OUTRO -> "O"
+                        SectionType.INST -> "INST"
+                        SectionType.TAB -> "T"
                         else -> "?"
                     }
 
                     // Responsive sizes for circle (INST needs more width for 4 letters)
-                    val isInstSection = section.type == com.humbertofneto.teleprompter.model.SectionType.INST
+                    val isInstSection = section.type == SectionType.INST
                     val circleSize = if (isLandscape) 24.dp else 32.dp
                     val circleWidth = if (isInstSection) {
                         if (isLandscape) 36.dp else 48.dp
@@ -784,11 +1097,20 @@ fun PlayerScreen(
                                 sectionHeights[index] = coordinates.size.height.toFloat()
                             }
                     ) {
-                        // Card with section content
+                        // Card with section content (clickable to navigate)
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = circleSize / 2),
+                                .padding(top = circleSize / 2)
+                                .clickable {
+                                    // DIFFERENT logic from badge click: ALWAYS instant jump
+                                    // Badge click = waits for timing, Card click = instant
+                                    scope.launch {
+                                        val targetPosition = sectionPositions[index] ?: 0f
+                                        val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
+                                        scrollState.scrollTo(jumpTarget)
+                                    }
+                                },
                             border = BorderStroke(2.dp, borderColor),
                             colors = CardDefaults.cardColors(
                                 containerColor = Color(0xFF0E0E0E)
@@ -834,7 +1156,7 @@ fun PlayerScreen(
                         }
                     }
 
-                        // Header row overlay - ON THE BORDER LINE
+                        // Header row overlay - ON THE BORDERLINE
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -877,8 +1199,10 @@ fun PlayerScreen(
                             }
                         }
                     } // End Box container for section (card + header overlay)
+                    }
                 }
-            }
+            } // End scrollable Column
+            } // End outer Column (summary + scrollable)
             }  // End BoxWithConstraints
         } else {
             // Loading state - responsive
@@ -1127,84 +1451,7 @@ fun PlayerScreen(
                 }
 
 
-                // === 3. SAVE SCROLL SPEED ===
-                Column(
-                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "Speed",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF888888),
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 80.dp)
-                                    } else {
-                                        Modifier.widthIn(min = 65.dp)
-                                    }
-                                )
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    scrollSpeed = 1.0f
-                                    scrollMode = "MANUAL"
-                                    if (songId != null && viewModel != null) {
-                                        viewModel.clearScrollSpeed(songId)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Reset",
-                                fontSize = compactFontSize,
-                                color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 80.dp)
-                                    } else {
-                                        Modifier.widthIn(min = 60.dp)
-                                    }
-                                )
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF2A2A2A))
-                                .clickable {
-                                    if (songId != null && viewModel != null) {
-                                        viewModel.saveScrollSpeed(songId, scrollSpeed)
-                                        showSaveSpeedChange()
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Save",
-                                fontSize = compactFontSize,
-                                color = Color(0xFFCCCCCC),
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-
-
-                // === 4. KEY (Transpose) ===
+                // === 3. KEY (Transpose) ===
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1721,33 +1968,6 @@ fun PlayerScreen(
         }
         }  // End Box for BPM indicator
 
-        // Save Speed indicator overlay
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AnimatedVisibility(
-            visible = showSaveSpeedIndicator,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .padding(overlayPadding)
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = Color(0x66388E3C),  // Transparent green (40% opacity)
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .padding(horizontal = overlayPaddingHorizontal, vertical = overlayPaddingVertical)
-            ) {
-                Text(
-                    text = String.format(Locale.US, "Speed Saved: %.1fx", scrollSpeed),
-                    fontSize = overlayTextSize,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-        }
-        }  // End Box for Save Speed indicator
-
         // BPM Dialog (when song has no BPM defined)
         if (showBPMDialog) {
             @Suppress("UnusedBoxWithConstraintsScope")
@@ -1821,9 +2041,9 @@ fun PlayerScreen(
                                     unfocusedIndicatorColor = Color(0xFF616161),
                                     errorIndicatorColor = Color(0xFFE53935)
                                 ),
-                                textStyle = androidx.compose.ui.text.TextStyle(
+                                textStyle = TextStyle(
                                     fontSize = textSize,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    textAlign = TextAlign.Center
                                 )
                             )
 
