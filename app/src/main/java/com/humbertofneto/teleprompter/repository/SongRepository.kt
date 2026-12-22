@@ -49,4 +49,27 @@ class SongRepository(private val songDao: SongDao) {
     suspend fun updateScrollMode(songId: Int, mode: String) {
         songDao.updateScrollMode(songId, mode)
     }
+
+    suspend fun updateFontSize(songId: Int, fontSize: Int) {
+        songDao.updateFontSize(songId, fontSize)
+    }
+
+    suspend fun updateBPM(songId: Int, bpm: Int) {
+        songDao.updateBPM(songId, bpm)
+    }
+
+    suspend fun updateKey(songId: Int, key: String) {
+        songDao.updateKey(songId, key)
+    }
+
+    suspend fun updateAllPreferences(
+        songId: Int,
+        mode: String,
+        speed: Float,
+        bpm: Int,
+        fontSize: Int,
+        key: String
+    ) {
+        songDao.updateAllPreferences(songId, mode, speed, bpm, fontSize, key)
+    }
 }

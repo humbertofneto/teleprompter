@@ -361,14 +361,17 @@ fun PlayerScreen(
                 // Load preferred scroll speed (or default 1.0x)
                 scrollSpeed = song.preferredScrollSpeed ?: 1.0f
 
-                // Load BPM from database (or default 120)
-                manualBPM = song.tempo ?: 120
+                // Load BPM from database (preferredBPM overrides tempo, default 120)
+                manualBPM = song.preferredBPM ?: song.tempo ?: 120
 
                 // Load preferred scroll mode (or default MANUAL)
                 scrollMode = song.preferredScrollMode ?: "MANUAL"
 
+                // Load preferred font size (or default 16)
+                fontSize = song.preferredFontSize ?: 16
+
                 // If song has no BPM, force MANUAL mode
-                if (song.tempo == null) {
+                if (song.tempo == null && song.preferredBPM == null) {
                     scrollMode = "MANUAL"
                 }
 
@@ -401,6 +404,34 @@ fun PlayerScreen(
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
         scrollState.scrollTo(0)
+    }
+
+    // Auto-save scroll speed when it changes
+    LaunchedEffect(scrollSpeed) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateScrollSpeed(songId, scrollSpeed)
+        }
+    }
+
+    // Auto-save scroll mode when it changes
+    LaunchedEffect(scrollMode) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateScrollMode(songId, scrollMode)
+        }
+    }
+
+    // Auto-save BPM when it changes
+    LaunchedEffect(manualBPM) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateBPM(songId, manualBPM)
+        }
+    }
+
+    // Auto-save font size when it changes
+    LaunchedEffect(fontSize) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateFontSize(songId, fontSize)
+        }
     }
 
     // Helper function to show speed indicator
