@@ -557,8 +557,8 @@ fun PlayerScreen(
                             return@derivedStateOf 0
                         }
 
-                        // Simple reading line approach: 400px below viewport top
-                        val readingLineY = currentScroll + 400f
+                        // Reading line: 150px below viewport top (near top but with space)
+                        val readingLineY = currentScroll + 150f
 
                         // Active section = most advanced section that has reached the reading line
                         // Optimized: iterate once instead of filter + maxByOrNull
@@ -593,8 +593,8 @@ fun PlayerScreen(
 
                                 if (shouldJump) {
                                     val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
-                                    // Subtract reading line offset (400px) so section appears at reading line, not at top
-                                    val targetPos = (rawTargetPos - 400).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+                                    // Subtract offset (150px) so section appears near top but not at the very top
+                                    val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
                                     android.util.Log.d("AUTOSCROLL", "=== JUMP: pending=$currentPending, active=$activeSectionIndex, raw=$rawTargetPos, jumping to $targetPos ===")
 
@@ -658,8 +658,8 @@ fun PlayerScreen(
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
                                 val rawTargetPos = sectionPositions[currentPending2]?.toInt() ?: 0
-                                // Subtract reading line offset (400px) so section appears at reading line, not at top
-                                val targetPos = (rawTargetPos - 400).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+                                // Subtract offset (150px) so section appears near top but not at the very top
+                                val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
                                 android.util.Log.d("AUTOSCROLL", "=== JUMP: reachedEnd, pending=$currentPending2, raw=$rawTargetPos, jumping to $targetPos ===")
 
@@ -852,8 +852,8 @@ fun PlayerScreen(
                                         } else if (!isPlaying) {
                                             // Not playing: navigate immediately
                                             val rawTarget = sectionPositions[index]?.toInt() ?: 0
-                                            // Subtract reading line offset (400px) so section appears at reading line
-                                            val clampedTarget = (rawTarget - 400).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+                                            // Subtract offset (150px) so section appears near top but not at the very top
+                                            val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
                                             android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
                                             scope.launch {
                                                 scrollState.animateScrollTo(clampedTarget)
