@@ -776,13 +776,60 @@ fun PlayerScreen(
                     }
                 }
 
-                // Outer Column to contain summary row (fixed) + scrollable content
+                // Outer Column: Title/Metadata (fixed) + Summary (fixed) + Scrollable content
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color(0xFF0E0E0E))
                 ) {
-                    // Section Navigation Summary Row (always visible at top)
+                    // Title and Metadata (fixed at top, not scrollable)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF0E0E0E))
+                            .padding(contentPadding)
+                    ) {
+                        // Title
+                        Text(
+                            text = currentSong.title,
+                            fontSize = (fontSize + 4).sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        // Metadata in one line: Artist - Key - BPM
+                        val metadataText = buildString {
+                            currentSong.artist?.let {
+                                append(it)
+                            }
+                            currentSong.key?.let {
+                                if (isNotEmpty()) append(" - ")
+                                append("Key: $it")
+                            }
+                            dbSong?.tempo?.let { tempo ->
+                                if (isNotEmpty()) append(" - ")
+                                append("BPM: $tempo")
+                            }
+                        }
+
+                        if (metadataText.isNotEmpty()) {
+                            Text(
+                                text = metadataText,
+                                fontSize = (fontSize - 2).sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = Color(0xFFAAAAAA),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
+                    }
+
+                    // Section Navigation Summary Row (fixed below title/metadata)
                     // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
                     val isLargeScreen = screenWidth >= 600.dp
                     Row(
@@ -799,11 +846,7 @@ fun PlayerScreen(
                             )
                             .background(Color(0xFF0E0E0E))
                             .padding(horizontal = contentPadding, vertical = 8.dp),
-                        horizontalArrangement = if (isLargeScreen) {
-                            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-                        } else {
-                            Arrangement.spacedBy(8.dp)
-                        },
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         var tempVerseCount = 0
@@ -953,44 +996,7 @@ fun PlayerScreen(
                             .verticalScroll(scrollState)
                             .padding(contentPadding)
                     ) {
-                // Title
-                Text(
-                    text = currentSong.title,
-                    fontSize = (fontSize + 4).sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                // Metadata in one line: Artist - Key - BPM
-                val metadataText = buildString {
-                    currentSong.artist?.let {
-                        append(it)
-                    }
-                    currentSong.key?.let {
-                        if (isNotEmpty()) append(" - ")
-                        append("Key: $it")
-                    }
-                    dbSong?.tempo?.let { tempo ->
-                        if (isNotEmpty()) append(" - ")
-                        append("BPM: $tempo")
-                    }
-                }
-
-                if (metadataText.isNotEmpty()) {
-                    Text(
-                        text = metadataText,
-                        fontSize = (fontSize - 2).sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color(0xFFAAAAAA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                // Phase 1: Display capo if present
+                        // Phase 1: Display capo if present
                 currentSong.capo?.let {
                     Text(
                         text = "Capo: $it",
