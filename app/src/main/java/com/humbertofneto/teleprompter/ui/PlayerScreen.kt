@@ -847,16 +847,41 @@ fun PlayerScreen(
                             // Text color should match circle color (so text pulses blue too when pending)
                             val textColor = circleColor
 
-                            // Circle size - responsive to orientation and screen size
-                            // Landscape: larger to take advantage of horizontal space
-                            val summaryCircleSize = if (isLandscape) 32.dp else 28.dp
+                            // Circle size - fully responsive to screen size and orientation
+                            val isTablet = screenWidth >= 600.dp
+                            val summaryCircleSize = when {
+                                isTablet && isLandscape -> 48.dp  // Tablet landscape: biggest
+                                isTablet -> 42.dp                  // Tablet portrait: big
+                                isLandscape -> 36.dp               // Phone landscape: medium-large
+                                else -> 32.dp                      // Phone portrait: medium
+                            }
                             val summaryCircleWidth = when (circleLabel.length) {
                                 1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
-                                2 -> if (isLandscape) 40.dp else 34.dp  // Two chars (PC, IL, V1, B2)
-                                3 -> if (isLandscape) 48.dp else 40.dp  // Three chars
-                                else -> if (isLandscape) 54.dp else 42.dp  // Four+ chars (INST)
+                                2 -> when {  // Two chars (PC, IL, V1, B2)
+                                    isTablet && isLandscape -> 60.dp
+                                    isTablet -> 52.dp
+                                    isLandscape -> 46.dp
+                                    else -> 40.dp
+                                }
+                                3 -> when {  // Three chars
+                                    isTablet && isLandscape -> 72.dp
+                                    isTablet -> 62.dp
+                                    isLandscape -> 54.dp
+                                    else -> 48.dp
+                                }
+                                else -> when {  // Four+ chars (INST)
+                                    isTablet && isLandscape -> 84.dp
+                                    isTablet -> 72.dp
+                                    isLandscape -> 62.dp
+                                    else -> 54.dp
+                                }
                             }
-                            val summaryFontSize = if (isLandscape) 11.sp else 10.sp
+                            val summaryFontSize = when {
+                                isTablet && isLandscape -> 16.sp
+                                isTablet -> 14.sp
+                                isLandscape -> 13.sp
+                                else -> 11.sp
+                            }
 
                             // Pulsing animation for pending section - ONLY create when actually pending
                             val isPending = (index == pendingSectionIndex)
