@@ -214,6 +214,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateTranspose(songId: Int, transpose: Int) {
+        viewModelScope.launch {
+            try {
+                repository.updateTranspose(songId, transpose)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     fun addSampleSong() {
         val sampleChordPro = """
 {title: Amazing Grace}

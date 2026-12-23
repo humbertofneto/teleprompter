@@ -62,6 +62,10 @@ class SongRepository(private val songDao: SongDao) {
         songDao.updateKey(songId, key)
     }
 
+    suspend fun updateTranspose(songId: Int, transpose: Int) {
+        songDao.updateTranspose(songId, transpose)
+    }
+
     suspend fun updateAllPreferences(
         songId: Int,
         mode: String,
