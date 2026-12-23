@@ -369,6 +369,9 @@ fun PlayerScreen(
                 // Load preferred font size (or default 16)
                 fontSize = song.preferredFontSize ?: 16
 
+                // Load preferred transpose (or default 0)
+                transposeSemitones = song.preferredTranspose ?: 0
+
                 // If song has no BPM, force MANUAL mode
                 if (song.tempo == null && song.preferredBPM == null) {
                     scrollMode = "MANUAL"
@@ -389,6 +392,7 @@ fun PlayerScreen(
             scrollSpeed = 1.0f
             manualBPM = 120
             scrollMode = "MANUAL"
+            transposeSemitones = 0
             baseSong = parser.parse(chordProContent)
             isLoading = false
         }
@@ -430,6 +434,13 @@ fun PlayerScreen(
     LaunchedEffect(fontSize) {
         if (songId != null && viewModel != null && dbSong != null) {
             viewModel.updateFontSize(songId, fontSize)
+        }
+    }
+
+    // Auto-save transpose when it changes
+    LaunchedEffect(transposeSemitones) {
+        if (songId != null && viewModel != null && dbSong != null) {
+            viewModel.updateTranspose(songId, transposeSemitones)
         }
     }
 

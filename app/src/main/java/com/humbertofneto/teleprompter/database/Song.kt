@@ -25,5 +25,6 @@ data class Song(
     val preferredScrollSpeed: Float? = null,  // Auto-scroll speed preference (default 1.0x if null)
     val preferredScrollMode: String? = null,  // Scroll mode preference: "MANUAL" or "BPM" (default MANUAL if null)
     val preferredFontSize: Int? = null,       // Font size preference (default 18 if null)
-    val preferredBPM: Int? = null             // BPM preference for BPM mode (overrides tempo if set)
+    val preferredBPM: Int? = null,            // BPM preference for BPM mode (overrides tempo if set)
+    val preferredTranspose: Int? = null       // Transpose in semitones (default 0 if null)
 )

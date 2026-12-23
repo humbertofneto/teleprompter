@@ -64,6 +64,9 @@ interface SongDao {
     @Query("UPDATE songs SET key = :key WHERE id = :songId")
     suspend fun updateKey(songId: Int, key: String)
 
+    @Query("UPDATE songs SET preferredTranspose = :transpose WHERE id = :songId")
+    suspend fun updateTranspose(songId: Int, transpose: Int)
+
     // Update all preferences at once
     @Query("""
         UPDATE songs
