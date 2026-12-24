@@ -1571,11 +1571,11 @@ fun PlayerScreen(
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
-                                .widthIn(min = 35.dp)
                                 .clickable {
                                     speedInputText = String.format(Locale.US, "%.1f", scrollSpeed)
                                     showSpeedDialog = true
-                                },
+                                }
+                                .padding(horizontal = 8.dp),
                             textAlign = TextAlign.Center
                         )
                     }
