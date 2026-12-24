@@ -337,6 +337,9 @@ fun PlayerScreen(
     var isEditingExistingBPM by remember { mutableStateOf(false) }
     var bpmInputText by remember { mutableStateOf("120") }
     var bpmError by remember { mutableStateOf<String?>(null) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
+    var speedInputText by remember { mutableStateOf("1.0") }
+    var speedError by remember { mutableStateOf<String?>(null) }
 
     val scope = rememberCoroutineScope()
 
@@ -1545,6 +1548,40 @@ fun PlayerScreen(
                 }
 
 
+                // === 4. SPEED (Scroll Speed) ===
+                Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Speed",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = String.format(Locale.US, "%.1f", scrollSpeed),
+                            fontSize = compactValueSize,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clickable {
+                                    speedInputText = String.format(Locale.US, "%.1f", scrollSpeed)
+                                    showSpeedDialog = true
+                                }
+                                .padding(horizontal = 8.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+
                 // === 5. FONT SIZE ===
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
@@ -2129,6 +2166,151 @@ fun PlayerScreen(
                                 isEditingExistingBPM = false
                                 bpmInputText = "120"
                                 bpmError = null
+                            }
+                        ) {
+                            Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
+                        }
+                    }
+                )
+            }
+        }
+
+        // Speed Dialog
+        if (showSpeedDialog) {
+            @Suppress("UnusedBoxWithConstraintsScope")
+            BoxWithConstraints {
+                val isSmallScreen = maxWidth < 360.dp
+                val titleSize = if (isSmallScreen) 16.sp else 18.sp
+                val textSize = if (isSmallScreen) 12.sp else 14.sp
+                val buttonTextSize = if (isSmallScreen) 12.sp else 14.sp
+
+                AlertDialog(
+                    onDismissRequest = {
+                        showSpeedDialog = false
+                        speedError = null
+                    },
+                    modifier = Modifier.widthIn(max = 320.dp),
+                    containerColor = Color(0xE61E1E1E),
+                    shape = RoundedCornerShape(16.dp),
+                    titleContentColor = Color.White,
+                    textContentColor = Color.White,
+                    title = {
+                        Text(
+                            "Set Scroll Speed",
+                            fontSize = titleSize,
+                            color = Color.White
+                        )
+                    },
+                    text = {
+                        Column {
+                            Text(
+                                "Enter scroll speed value:",
+                                fontSize = textSize,
+                                color = Color.White
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            // Helper text with valid range
+                            Text(
+                                "Valid range: 0.1 - 10.0",
+                                fontSize = (textSize.value * 0.85f).sp,
+                                color = Color(0xFF888888)
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            TextField(
+                                value = speedInputText,
+                                onValueChange = {
+                                    // Allow digits and one decimal point
+                                    if (it.all { char -> char.isDigit() || char == '.' } &&
+                                        it.count { char -> char == '.' } <= 1 &&
+                                        it.length <= 5) {
+                                        speedInputText = it
+                                        speedError = null  // Clear error on change
+                                    }
+                                },
+                                placeholder = { Text("e.g., 1.5", fontSize = textSize, color = Color(0xFF757575)) },
+                                singleLine = true,
+                                isError = speedError != null,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = TextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    focusedContainerColor = Color(0xFF2E2E2E),
+                                    unfocusedContainerColor = Color(0xFF2E2E2E),
+                                    errorContainerColor = Color(0xFF3E2E2E),
+                                    cursorColor = Color(0xFF43A047),
+                                    focusedIndicatorColor = Color(0xFF43A047),
+                                    unfocusedIndicatorColor = Color(0xFF616161),
+                                    errorIndicatorColor = Color(0xFFE53935)
+                                ),
+                                textStyle = TextStyle(
+                                    fontSize = textSize,
+                                    textAlign = TextAlign.Center
+                                )
+                            )
+
+                            // Error message
+                            if (speedError != null) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = speedError!!,
+                                    fontSize = (textSize.value * 0.85f).sp,
+                                    color = Color(0xFFE53935),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val speed = speedInputText.toFloatOrNull()
+
+                                // Validate input with specific error messages
+                                when {
+                                    speed == null -> {
+                                        speedError = "Please enter a valid number"
+                                        return@Button  // Don't close dialog
+                                    }
+                                    speed < 0.1f -> {
+                                        speedError = "Speed too low (minimum 0.1)"
+                                        return@Button
+                                    }
+                                    speed > 10.0f -> {
+                                        speedError = "Speed too high (maximum 10.0)"
+                                        return@Button
+                                    }
+                                    else -> {
+                                        // Valid input, proceed
+                                        scrollSpeed = speed
+                                        showSpeedDialog = false
+                                        speedInputText = "1.0"
+                                        speedError = null
+
+                                        // Show speed indicator popup
+                                        showSpeedChange()
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF43A047)
+                            )
+                        ) {
+                            Text(
+                                "Save",
+                                fontSize = buttonTextSize
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                showSpeedDialog = false
+                                speedInputText = "1.0"
+                                speedError = null
                             }
                         ) {
                             Text("Cancel", fontSize = buttonTextSize, color = Color(0xFF9E9E9E))
