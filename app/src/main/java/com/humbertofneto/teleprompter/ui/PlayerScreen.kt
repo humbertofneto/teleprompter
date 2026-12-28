@@ -327,8 +327,8 @@ fun PlayerScreen(
     val transposeEngine = remember { TransposeEngine() }
 
     var transposeSemitones by remember { mutableIntStateOf(0) }
-    var fontSize by remember { mutableIntStateOf(16) }
-    var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
+    var fontSize by remember { mutableIntStateOf(12) }
+    var scrollSpeed by remember { mutableFloatStateOf(0.1f) }
     var scrollMode by remember { mutableStateOf("MANUAL") }  // "MANUAL" or "BPM"
     var manualBPM by remember { mutableIntStateOf(120) }  // User-adjustable BPM
     var isPlaying by remember { mutableStateOf(false) }
@@ -368,8 +368,8 @@ fun PlayerScreen(
             val song = viewModel.getSongById(songId)
             dbSong = song  // Store in state variable for access throughout the composable
             if (song != null) {
-                // Load preferred scroll speed (or default 1.0x)
-                scrollSpeed = song.preferredScrollSpeed ?: 1.0f
+                // Load preferred scroll speed (or default 0.1x)
+                scrollSpeed = song.preferredScrollSpeed ?: 0.1f
 
                 // Load BPM from database (preferredBPM overrides tempo, default 120)
                 manualBPM = song.preferredBPM ?: song.tempo ?: 120
@@ -377,8 +377,8 @@ fun PlayerScreen(
                 // Load preferred scroll mode (or default MANUAL)
                 scrollMode = song.preferredScrollMode ?: "MANUAL"
 
-                // Load preferred font size (or default 16)
-                fontSize = song.preferredFontSize ?: 16
+                // Load preferred font size (or default 12)
+                fontSize = song.preferredFontSize ?: 12
 
                 // Load preferred transpose (or default 0)
                 transposeSemitones = song.preferredTranspose ?: 0
@@ -400,7 +400,7 @@ fun PlayerScreen(
             isLoading = false
         } else {
             // Sample song always uses default speed and BPM
-            scrollSpeed = 1.0f
+            scrollSpeed = 0.1f
             manualBPM = 120
             scrollMode = "MANUAL"
             transposeSemitones = 0
@@ -1236,7 +1236,9 @@ fun PlayerScreen(
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(cardInnerPadding)
+                                modifier = Modifier
+                                    .padding(cardInnerPadding)
+                                    .padding(top = 8.dp)
                             ) {
                                 // Section lines - with intelligent wrapping
                             section.lines.forEach { line ->
