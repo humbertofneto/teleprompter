@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -1180,12 +1179,12 @@ fun PlayerScreen(
                                     // Pointer released
                                     longPressJob.cancel()
 
-                                    // Handle drop if was dragging
+                                    // Handle drop if it was dragging
                                     if (draggingIndex == index && dragStarted) {
                                         val toIndex = dropTargetIndex ?: index
 
-                                        if (index != toIndex && currentSong != null && songId != null && viewModel != null) {
-                                            android.util.Log.d("DRAG_DROP", "📍 Dropping section $index at position $toIndex")
+                                        if (index != toIndex) {
+                                            android.util.Log.d("DRAG_DROP", "📍 Dropping section $index to position $toIndex")
 
                                             // Reorder sections
                                             val newSections = currentSong.sections.toMutableList()
