@@ -1793,29 +1793,35 @@ fun PlayerScreen(
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(2.dp))
-                        Box(
-                            modifier = Modifier
-                                .then(
-                                    if (isLargeScreen) {
-                                        Modifier.weight(1f).widthIn(min = 80.dp)
-                                    } else {
-                                        Modifier.widthIn(min = 70.dp)
-                                    }
-                                )
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(compactBorderRadius))
-                                .background(Color(0xFF43A047))
-                                .clickable {
-                                    onEditSong(songId)
-                                },
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                            horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "Edit Song",
-                                fontSize = compactFontSize,
-                                color = Color.White,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .then(
+                                        if (isLargeScreen) {
+                                            Modifier.weight(1f).widthIn(min = 80.dp)
+                                        } else {
+                                            Modifier.widthIn(min = 70.dp)
+                                        }
+                                    )
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(compactBorderRadius))
+                                    .background(Color(0xFF2A2A2A))
+                                    .clickable {
+                                        onEditSong(songId)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Edit Song",
+                                    fontSize = compactFontSize,
+                                    color = Color(0xFF43A047),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }
