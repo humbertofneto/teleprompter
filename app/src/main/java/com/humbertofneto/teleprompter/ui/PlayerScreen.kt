@@ -1804,7 +1804,7 @@ fun PlayerScreen(
                                         if (isLargeScreen) {
                                             Modifier.weight(1f).widthIn(min = 80.dp)
                                         } else {
-                                            Modifier.widthIn(min = 70.dp)
+                                            Modifier.wrapContentWidth()
                                         }
                                     )
                                     .height(44.dp)
@@ -1812,13 +1812,14 @@ fun PlayerScreen(
                                     .background(Color(0xFF2A2A2A))
                                     .clickable {
                                         onEditSong(songId)
-                                    },
+                                    }
+                                    .padding(horizontal = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     "Edit Song",
                                     fontSize = compactFontSize,
-                                    color = Color(0xFF43A047),
+                                    color = Color(0xFFCCCCCC),
                                     fontWeight = FontWeight.Medium
                                 )
                             }
