@@ -1664,41 +1664,7 @@ fun PlayerScreen(
                 }
 
 
-                // === 4. SPEED (Scroll Speed) ===
-                Column(
-                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "Speed",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF888888),
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = String.format(Locale.US, "%.1f", scrollSpeed),
-                            fontSize = compactValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .clickable {
-                                    speedInputText = String.format(Locale.US, "%.1f", scrollSpeed)
-                                    showSpeedDialog = true
-                                }
-                                .padding(horizontal = 8.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-
-                // === 5. FONT SIZE ===
+                // === 4. FONT SIZE ===
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1779,6 +1745,53 @@ fun PlayerScreen(
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
+                        }
+                    }
+                }
+
+
+                // === 5. SPEED (Scroll Speed) ===
+                Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Speed",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.wrapContentWidth()
+                                    }
+                                )
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    speedInputText = String.format(Locale.US, "%.1f", scrollSpeed)
+                                    showSpeedDialog = true
+                                }
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                String.format(Locale.US, "%.1fx", scrollSpeed),
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
