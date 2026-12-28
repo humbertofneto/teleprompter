@@ -2,11 +2,11 @@ package com.humbertofneto.teleprompter.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.viewmodel.LibraryViewModel
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun EditSongScreen(
@@ -88,7 +89,7 @@ fun EditSongScreen(
                 hasUnsavedChanges = false
                 android.util.Log.d("EDIT_SONG", "✅ Song saved successfully")
                 // Show success briefly then go back
-                kotlinx.coroutines.delay(500)
+                kotlinx.coroutines.delay(500.milliseconds)
                 onBackClick()
             } catch (e: Exception) {
                 errorMessage = "Error: ${e.message}"
@@ -127,7 +128,10 @@ fun EditSongScreen(
                             .size(backCircleSize)
                             .clip(CircleShape)
                             .background(Color(0xFF43A047))
-                            .clickableNoRipple { handleBack() },
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { handleBack() },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -300,15 +304,4 @@ fun EditSongScreen(
             )
         }
     }
-}
-
-// Helper extension for clickable without ripple
-private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier {
-    return this.then(
-        Modifier.androidx.compose.foundation.clickable(
-            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-            indication = null,
-            onClick = onClick
-        )
-    )
 }
