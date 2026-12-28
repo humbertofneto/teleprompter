@@ -344,10 +344,15 @@ fun PlayerScreen(
     var speedInputText by remember { mutableStateOf("1.0") }
     var speedError by remember { mutableStateOf<String?>(null) }
 
-    // Drag & drop states
+    // Drag & drop states (main sections)
     var draggingIndex by remember { mutableStateOf<Int?>(null) }
     var dragOffset by remember { mutableStateOf(0f) }
     var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
+
+    // Drag & drop states (summary circles)
+    var draggingSummaryIndex by remember { mutableStateOf<Int?>(null) }
+    var summaryDragOffset by remember { mutableStateOf(0f) }
+    var summaryDropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     val scope = rememberCoroutineScope()
 
@@ -974,27 +979,118 @@ fun PlayerScreen(
                                 1f
                             }
 
+                            val isDraggingSummary = draggingSummaryIndex == index
+                            val isDropTargetSummary = summaryDropTargetIndex == index
+
                             Box(
                                 modifier = Modifier
+                                    .then(
+                                        if (isDraggingSummary) {
+                                            Modifier.offset(x = with(LocalDensity.current) { summaryDragOffset.toDp() })
+                                        } else Modifier
+                                    )
+                                    .alpha(if (isDraggingSummary) 0.7f else if (draggingSummaryIndex != null && !isDropTargetSummary) 0.5f else pulseAlpha)
+                                    .scale(if (isDraggingSummary) 1.1f else 1f)
                                     .size(height = summaryCircleSize, width = summaryCircleWidth)
-                                    .alpha(pulseAlpha)
-                                    .border(2.dp, circleColor, RoundedCornerShape(50))
+                                    .border(
+                                        width = if (isDropTargetSummary && draggingSummaryIndex != null && draggingSummaryIndex != index) 3.dp else 2.dp,
+                                        color = if (isDropTargetSummary && draggingSummaryIndex != null && draggingSummaryIndex != index) Color(0xFF43A047) else circleColor,
+                                        shape = RoundedCornerShape(50)
+                                    )
                                     .background(Color(0xFF0E0E0E))
-                                    .clickable {
-                                        if (isPlaying && index != activeSectionIndex) {
-                                            // During playback: schedule navigation to this section
-                                            android.util.Log.d("AUTOSCROLL", "=== CLICK: label='$circleLabel', pending=$index, current active=$activeSectionIndex ===")
-                                            pendingSectionIndex = index
-                                        } else if (!isPlaying) {
-                                            // Not playing: instant jump (consistent with card click)
-                                            val rawTarget = sectionPositions[index]?.toInt() ?: 0
-                                            // Subtract offset (150px) so section appears near top but not at the very top
-                                            val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
-                                            android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
-                                            scope.launch {
-                                                scrollState.scrollTo(clampedTarget)
+                                    .pointerInput(index) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                // Long press detected - start drag
+                                                isPlaying = false // Pause auto-scroll
+                                                draggingSummaryIndex = index
+                                                summaryDragOffset = 0f
+                                                summaryDropTargetIndex = index
+                                                android.util.Log.d("SUMMARY_DRAG", "✅ Long press drag started on summary circle $index")
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                if (draggingSummaryIndex == index) {
+                                                    summaryDragOffset += dragAmount.x
+
+                                                    // Calculate drop target based on horizontal position
+                                                    // Simple approach: for each summary circle width moved, switch target
+                                                    val totalSections = currentSong.sections.size
+                                                    val avgWidth = summaryCircleWidth.value * density
+                                                    val positionChange = (summaryDragOffset / avgWidth).toInt()
+                                                    val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
+
+                                                    summaryDropTargetIndex = newTarget
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                // Handle drop
+                                                if (draggingSummaryIndex == index) {
+                                                    val toIndex = summaryDropTargetIndex ?: index
+
+                                                    if (index != toIndex) {
+                                                        android.util.Log.d("SUMMARY_DRAG", "📍 Dropping summary circle $index to position $toIndex")
+
+                                                        // Reorder sections
+                                                        val newSections = currentSong.sections.toMutableList()
+                                                        val movedSection = newSections.removeAt(index)
+                                                        newSections.add(toIndex, movedSection)
+
+                                                        // Create reordered song
+                                                        val reorderedSong = currentSong.copy(sections = newSections)
+
+                                                        // Serialize and save
+                                                        val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                        val newContent = serializer.serialize(reorderedSong)
+
+                                                        scope.launch {
+                                                            try {
+                                                                viewModel?.updateSongContent(songId!!, newContent)
+                                                                chordProContent = newContent
+                                                                baseSong = parser.parse(newContent)
+                                                                android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
+                                                            } catch (e: Exception) {
+                                                                android.util.Log.e("SUMMARY_DRAG", "❌ Save failed: ${e.message}")
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
+                                                // Reset drag state
+                                                draggingSummaryIndex = null
+                                                summaryDragOffset = 0f
+                                                summaryDropTargetIndex = null
+                                            },
+                                            onDragCancel = {
+                                                // Reset drag state on cancel
+                                                draggingSummaryIndex = null
+                                                summaryDragOffset = 0f
+                                                summaryDropTargetIndex = null
                                             }
-                                        }
+                                        )
+                                    }
+                                    .pointerInput(index) {
+                                        detectTapGestures(
+                                            onTap = {
+                                                // Simple tap - navigate (only if not dragging)
+                                                if (draggingSummaryIndex == null) {
+                                                    if (isPlaying && index != activeSectionIndex) {
+                                                        // During playback: schedule navigation to this section
+                                                        android.util.Log.d("AUTOSCROLL", "=== CLICK: label='$circleLabel', pending=$index, current active=$activeSectionIndex ===")
+                                                        pendingSectionIndex = index
+                                                    } else if (!isPlaying) {
+                                                        // Not playing: instant jump (consistent with card click)
+                                                        val rawTarget = sectionPositions[index]?.toInt() ?: 0
+                                                        // Subtract offset (150px) so section appears near top but not at the very top
+                                                        val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
+                                                        android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
+                                                        scope.launch {
+                                                            scrollState.scrollTo(clampedTarget)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
