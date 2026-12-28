@@ -327,8 +327,8 @@ fun PlayerScreen(
     val transposeEngine = remember { TransposeEngine() }
 
     var transposeSemitones by remember { mutableIntStateOf(0) }
-    var fontSize by remember { mutableIntStateOf(16) }
-    var scrollSpeed by remember { mutableFloatStateOf(1.0f) }
+    var fontSize by remember { mutableIntStateOf(12) }
+    var scrollSpeed by remember { mutableFloatStateOf(0.1f) }
     var scrollMode by remember { mutableStateOf("MANUAL") }  // "MANUAL" or "BPM"
     var manualBPM by remember { mutableIntStateOf(120) }  // User-adjustable BPM
     var isPlaying by remember { mutableStateOf(false) }
@@ -368,8 +368,8 @@ fun PlayerScreen(
             val song = viewModel.getSongById(songId)
             dbSong = song  // Store in state variable for access throughout the composable
             if (song != null) {
-                // Load preferred scroll speed (or default 1.0x)
-                scrollSpeed = song.preferredScrollSpeed ?: 1.0f
+                // Load preferred scroll speed (or default 0.1x)
+                scrollSpeed = song.preferredScrollSpeed ?: 0.1f
 
                 // Load BPM from database (preferredBPM overrides tempo, default 120)
                 manualBPM = song.preferredBPM ?: song.tempo ?: 120
@@ -377,8 +377,8 @@ fun PlayerScreen(
                 // Load preferred scroll mode (or default MANUAL)
                 scrollMode = song.preferredScrollMode ?: "MANUAL"
 
-                // Load preferred font size (or default 16)
-                fontSize = song.preferredFontSize ?: 16
+                // Load preferred font size (or default 12)
+                fontSize = song.preferredFontSize ?: 12
 
                 // Load preferred transpose (or default 0)
                 transposeSemitones = song.preferredTranspose ?: 0
@@ -400,7 +400,7 @@ fun PlayerScreen(
             isLoading = false
         } else {
             // Sample song always uses default speed and BPM
-            scrollSpeed = 1.0f
+            scrollSpeed = 0.1f
             manualBPM = 120
             scrollMode = "MANUAL"
             transposeSemitones = 0
@@ -1236,7 +1236,9 @@ fun PlayerScreen(
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(cardInnerPadding)
+                                modifier = Modifier
+                                    .padding(cardInnerPadding)
+                                    .padding(top = 8.dp)
                             ) {
                                 // Section lines - with intelligent wrapping
                             section.lines.forEach { line ->
@@ -1664,41 +1666,7 @@ fun PlayerScreen(
                 }
 
 
-                // === 4. SPEED (Scroll Speed) ===
-                Column(
-                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "Speed",
-                        fontSize = compactLabelSize,
-                        color = Color(0xFF888888),
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(
-                        modifier = if (isLargeScreen) Modifier.fillMaxWidth(0.9f) else Modifier,
-                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = String.format(Locale.US, "%.1f", scrollSpeed),
-                            fontSize = compactValueSize,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .clickable {
-                                    speedInputText = String.format(Locale.US, "%.1f", scrollSpeed)
-                                    showSpeedDialog = true
-                                }
-                                .padding(horizontal = 8.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-
-                // === 5. FONT SIZE ===
+                // === 4. FONT SIZE ===
                 Column(
                     modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1779,6 +1747,53 @@ fun PlayerScreen(
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
+                        }
+                    }
+                }
+
+
+                // === 5. SPEED (Scroll Speed) ===
+                Column(
+                    modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Speed",
+                        fontSize = compactLabelSize,
+                        color = Color(0xFF888888),
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.wrapContentWidth()
+                                    }
+                                )
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF2A2A2A))
+                                .clickable {
+                                    speedInputText = String.format(Locale.US, "%.1f", scrollSpeed)
+                                    showSpeedDialog = true
+                                }
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                String.format(Locale.US, "%.1fx", scrollSpeed),
+                                fontSize = compactFontSize,
+                                color = Color(0xFFCCCCCC),
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
