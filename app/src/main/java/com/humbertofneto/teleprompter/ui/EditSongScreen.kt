@@ -49,7 +49,6 @@ fun EditSongScreen(
     val topBarPadding = if (isLandscape) 4.dp else 8.dp
     val topBarFontSize = if (isLandscape) 14.sp else 16.sp
     val contentPadding = if (isLandscape) 12.dp else 16.dp
-    val buttonHeight = if (isLandscape) 40.dp else 48.dp
     val buttonFontSize = if (isLandscape) 12.sp else 14.sp
     val textFieldFontSize = if (isLandscape) 12.sp else 14.sp
 
