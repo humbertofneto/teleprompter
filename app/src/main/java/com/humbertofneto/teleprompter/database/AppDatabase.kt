@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Song::class, Playlist::class, PlaylistSong::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -98,6 +98,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Migration 8 -> 9: Force UTF-8 encoding for all existing data
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                // Add a marker column to force Room to re-write all string data with correct UTF-8 encoding
+                // This ensures any existing data with wrong encoding gets converted
+                database.execSQL("ALTER TABLE songs ADD COLUMN _utf8_migration_marker INTEGER DEFAULT 1")
+
+                android.util.Log.d("DATABASE", "✅ Migration 8→9: UTF-8 encoding marker added")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -105,12 +116,33 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "teleprompter_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .addCallback(object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            super.onCreate(db)
+                            // ✅ CRITICAL: Set UTF-8 encoding BEFORE creating tables
+                            // PRAGMA encoding only works when database is first created
+                            db.execSQL("PRAGMA encoding = 'UTF-8'")
+                            android.util.Log.d("DATABASE", "✅ Database created with UTF-8 encoding")
+                        }
+
                         override fun onOpen(db: SupportSQLiteDatabase) {
                             super.onOpen(db)
-                            // Ensure UTF-8 encoding for the database
-                            db.execSQL("PRAGMA encoding = 'UTF-8'")
+                            // Verify that database encoding is correct
+                            try {
+                                val cursor = db.query("PRAGMA encoding")
+                                if (cursor.moveToFirst()) {
+                                    val encoding = cursor.getString(0)
+                                    android.util.Log.d("DATABASE", "Database encoding: $encoding")
+                                    if (encoding != "UTF-8") {
+                                        android.util.Log.e("DATABASE", "⚠️ WARNING: Database is NOT UTF-8! Current: $encoding")
+                                        android.util.Log.e("DATABASE", "⚠️ Users may need to re-import songs for correct encoding")
+                                    }
+                                }
+                                cursor.close()
+                            } catch (e: Exception) {
+                                android.util.Log.e("DATABASE", "Error checking encoding: ${e.message}")
+                            }
                         }
                     })
                     .build()

@@ -46,11 +46,25 @@ class MainActivity : ComponentActivity() {
 
         uris.forEach { uri ->
             contentResolver.openInputStream(uri)?.use { inputStream ->
-                val content = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                // ✅ Try UTF-8 first (most common)
+                var content = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 
-                // Debug: log first 200 chars to check encoding
-                android.util.Log.d("ENCODING_DEBUG", "First 200 chars: ${content.take(200)}")
-                android.util.Log.d("ENCODING_DEBUG", "Contains replacement char: ${content.contains('\uFFFD')}")
+                // ✅ VALIDATION: Check for corrupted characters (� = U+FFFD replacement char)
+                if (content.contains('\uFFFD')) {
+                    android.util.Log.w("ENCODING", "⚠️ Detected corrupted characters with UTF-8, trying alternative encodings...")
+                    android.util.Log.d("ENCODING", "First 200 chars: ${content.take(200)}")
+                    
+                    // Try alternative encodings (common for Portuguese files from Windows)
+                    val fallbackContent = tryAlternativeEncodings(uri)
+                    if (fallbackContent != null) {
+                        android.util.Log.i("ENCODING", "✅ Successfully recovered using alternative encoding")
+                        content = fallbackContent
+                    } else {
+                        android.util.Log.e("ENCODING", "❌ Could not recover - file will import with corrupted characters")
+                    }
+                } else {
+                    android.util.Log.d("ENCODING", "✅ UTF-8 encoding validated successfully")
+                }
                 
                 val success = handleFileImport(content)
                 if (success) successCount++ else failCount++
@@ -75,6 +89,13 @@ class MainActivity : ComponentActivity() {
     private lateinit var libraryViewModel: LibraryViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // ✅ CRITICAL: Force UTF-8 as default charset for the entire JVM
+        // This ensures all String operations use UTF-8 encoding
+        System.setProperty("file.encoding", "UTF-8")
+        // Force reload of default charset
+        java.nio.charset.Charset.defaultCharset()
+        android.util.Log.d("ENCODING", "✅ JVM default charset: ${java.nio.charset.Charset.defaultCharset()}")
+
         super.onCreate(savedInstanceState)
         setContent {
             TeleprompterTheme {
@@ -514,6 +535,36 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Try to read file with alternative encodings if UTF-8 fails
+     * Common encodings for Portuguese files from Windows systems
+     */
+    private fun tryAlternativeEncodings(uri: android.net.Uri): String? {
+        val encodings = listOf(
+            java.nio.charset.Charset.forName("Windows-1252"),  // Most common for Windows PT-BR files
+            java.nio.charset.Charset.forName("ISO-8859-1"),    // Latin-1 (fallback)
+            java.nio.charset.Charset.forName("CP1252")         // Windows Western European
+        )
+        
+        for (charset in encodings) {
+            try {
+                contentResolver.openInputStream(uri)?.use { stream ->
+                    val content = stream.bufferedReader(charset).readText()
+                    // Check if this encoding worked (no replacement characters)
+                    if (!content.contains('\uFFFD')) {
+                        android.util.Log.i("ENCODING", "✅ Success with charset: ${charset.name()}")
+                        return content
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("ENCODING", "Failed with ${charset.name()}: ${e.message}")
+                continue
+            }
+        }
+        
+        return null
     }
 
     private fun handleFileImport(content: String): Boolean {

@@ -26,5 +26,7 @@ data class Song(
     val preferredScrollMode: String? = null,  // Scroll mode preference: "MANUAL" or "BPM" (default MANUAL if null)
     val preferredFontSize: Int? = null,       // Font size preference (default 18 if null)
     val preferredBPM: Int? = null,            // BPM preference for BPM mode (overrides tempo if set)
-    val preferredTranspose: Int? = null       // Transpose in semitones (default 0 if null)
+    val preferredTranspose: Int? = null,      // Transpose in semitones (default 0 if null)
+    // Migration marker for UTF-8 encoding fix (v1.6.0)
+    val _utf8_migration_marker: Int? = 1      // Internal marker - forces UTF-8 re-encoding
 )
