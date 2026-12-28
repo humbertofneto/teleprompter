@@ -102,6 +102,7 @@ class ChordProParser {
                             sectionName.contains("bridge") || sectionName == "sob" -> SectionType.BRIDGE
                             sectionName.contains("intro") -> SectionType.INTRO
                             sectionName.contains("outro") -> SectionType.OUTRO
+                            sectionName.contains("interlude") -> SectionType.INTERLUDE
                             sectionName.contains("instrumental") -> SectionType.INST
                             sectionName.contains("tab") || sectionName == "sot" -> SectionType.TAB
                             else -> SectionType.UNKNOWN

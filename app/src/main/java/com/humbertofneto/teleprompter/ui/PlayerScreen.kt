@@ -775,7 +775,7 @@ fun PlayerScreen(
                                 val num = customLabel.filter { it.isDigit() }
                                 if (num.isNotEmpty()) "B$num" else "B"
                             }
-                            lower.contains("interlude") -> "IL"
+                            lower.contains("interlude") -> "IN"
                             lower.contains("intro") -> "I"
                             lower.contains("outro") -> "O"
                             lower.contains("instrumental") || lower.contains("inst") -> "INST"
@@ -792,6 +792,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
                         SectionType.OUTRO -> "O"
+                        SectionType.INTERLUDE -> "IN"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "T"
                         else -> "?"
@@ -882,13 +883,14 @@ fun PlayerScreen(
                                 // Circle label - use intelligent abbreviation from custom labels
                                 val circleLabel = abbreviateLabel(section, tempVerseCount)
 
-                            // Section color (MUST match main section badges exactly - line 869-878)
+                            // Section color (MUST match main section badges exactly)
                             val sectionColor = when (section.type) {
                                 SectionType.VERSE -> Color(0xFF43A047) // Green
                                 SectionType.CHORUS -> Color(0xFFFFA726) // Orange
                                 SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                                 SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                                 SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                                SectionType.INTERLUDE -> Color(0xFF26C6DA) // Cyan
                                 SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                                 SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                                 else -> Color(0xFF9E9E9E) // Gray
@@ -1048,6 +1050,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> "BRIDGE"
                         SectionType.INTRO -> "INTRO"
                         SectionType.OUTRO -> "OUTRO"
+                        SectionType.INTERLUDE -> "INTERLUDE"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "TAB"
                         else -> section.type.name
@@ -1061,6 +1064,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                         SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                         SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        SectionType.INTERLUDE -> Color(0xFF26C6DA) // Cyan
                         SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                         SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
@@ -1087,13 +1091,14 @@ fun PlayerScreen(
                         if (isActive) sectionColor else Color(0xFFC8B895)
                     }
 
-                    // Circle identifier label (V1, C, B, I, O, INST, T)
+                    // Circle identifier label (V1, C, B, I, O, IN, INST, T)
                     val circleLabel = when (section.type) {
                         SectionType.VERSE -> "V$verseCount"
                         SectionType.CHORUS -> "C"
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
                         SectionType.OUTRO -> "O"
+                        SectionType.INTERLUDE -> "IN"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "T"
                         else -> "?"

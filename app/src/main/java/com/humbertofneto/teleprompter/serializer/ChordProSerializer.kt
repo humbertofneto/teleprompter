@@ -88,6 +88,7 @@ class ChordProSerializer {
             SectionType.BRIDGE -> "{start_of_bridge"
             SectionType.INTRO -> "{start_of_intro"
             SectionType.OUTRO -> "{start_of_outro"
+            SectionType.INTERLUDE -> "{start_of_interlude"
             SectionType.INST -> "{start_of_instrumental"
             SectionType.TAB -> "{start_of_tab"
             SectionType.UNKNOWN -> "{start_of_verse" // Fallback
@@ -104,6 +105,7 @@ class ChordProSerializer {
             SectionType.BRIDGE -> "{end_of_bridge}"
             SectionType.INTRO -> "{end_of_intro}"
             SectionType.OUTRO -> "{end_of_outro}"
+            SectionType.INTERLUDE -> "{end_of_interlude}"
             SectionType.INST -> "{end_of_instrumental}"
             SectionType.TAB -> "{end_of_tab}"
             SectionType.UNKNOWN -> "{end_of_verse}" // Fallback

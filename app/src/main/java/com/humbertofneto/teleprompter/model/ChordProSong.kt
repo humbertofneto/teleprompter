@@ -27,6 +27,7 @@ enum class SectionType {
     BRIDGE,
     INTRO,
     OUTRO,
+    INTERLUDE,
     INST,
     TAB,      // Phase 1: Tablature sections
     UNKNOWN
