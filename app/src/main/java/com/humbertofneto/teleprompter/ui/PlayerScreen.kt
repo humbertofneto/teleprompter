@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
@@ -34,8 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.awaitEachGesture
-import androidx.compose.ui.input.pointer.awaitFirstDown
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -344,12 +343,10 @@ fun PlayerScreen(
     var speedInputText by remember { mutableStateOf("1.0") }
     var speedError by remember { mutableStateOf<String?>(null) }
 
-    // Drag & Drop states
+    // Drag & drop states
     var draggingIndex by remember { mutableStateOf<Int?>(null) }
     var dragOffset by remember { mutableStateOf(0f) }
     var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
-    var longPressStartTime by remember { mutableStateOf(0L) }
-    val longPressDuration = 500 // milliseconds
 
     val scope = rememberCoroutineScope()
 
@@ -1130,35 +1127,22 @@ fun PlayerScreen(
                             )
                             .alpha(if (isDragging) 0.7f else if (draggingIndex != null && !isDropTarget) 0.5f else 1f)
                             .scale(if (isDragging) 1.05f else 1f)
-                            .pointerInput(Unit) {
-                                awaitEachGesture {
-                                    // Wait for down press
-                                    val down = awaitFirstDown()
-                                    longPressStartTime = System.currentTimeMillis()
-
-                                    // Launch long press timer
-                                    val longPressJob = launch {
-                                        delay(longPressDuration.toLong())
-                                        // Long press detected - start drag mode
+                            .pointerInput(index) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        // Long press detected and drag started
+                                        isPlaying = false // Pause auto-scroll
                                         draggingIndex = index
                                         dragOffset = 0f
                                         dropTargetIndex = index
-                                        android.util.Log.d("DRAG_DROP", "✅ Long press activated on section $index")
-                                    }
+                                        android.util.Log.d("DRAG_DROP", "✅ Long press drag started on section $index")
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        if (draggingIndex == index) {
+                                            dragOffset += dragAmount.y
 
-                                    // Track pointer events
-                                    var dragStarted = false
-                                    do {
-                                        val event = awaitPointerEvent()
-                                        val currentPointer = event.changes.firstOrNull()
-
-                                        if (currentPointer != null && draggingIndex == index) {
-                                            // Drag is active
-                                            dragStarted = true
-                                            val dragAmount = currentPointer.position.y - down.position.y
-                                            dragOffset = dragAmount
-
-                                            // Calculate drop target
+                                            // Calculate drop target based on accumulated offset
                                             val currentY = (sectionPositions[index] ?: 0f) + dragOffset
                                             var closestIndex = index
                                             var closestDistance = Float.MAX_VALUE
@@ -1172,41 +1156,37 @@ fun PlayerScreen(
                                             }
 
                                             dropTargetIndex = closestIndex
-                                            currentPointer.consume()
                                         }
-                                    } while (event.changes.any { it.pressed })
+                                    },
+                                    onDragEnd = {
+                                        // Handle drop
+                                        if (draggingIndex == index) {
+                                            val toIndex = dropTargetIndex ?: index
 
-                                    // Pointer released
-                                    longPressJob.cancel()
+                                            if (index != toIndex) {
+                                                android.util.Log.d("DRAG_DROP", "📍 Dropping section $index to position $toIndex")
 
-                                    // Handle drop if it was dragging
-                                    if (draggingIndex == index && dragStarted) {
-                                        val toIndex = dropTargetIndex ?: index
+                                                // Reorder sections
+                                                val newSections = currentSong.sections.toMutableList()
+                                                val movedSection = newSections.removeAt(index)
+                                                newSections.add(toIndex, movedSection)
 
-                                        if (index != toIndex) {
-                                            android.util.Log.d("DRAG_DROP", "📍 Dropping section $index to position $toIndex")
+                                                // Create reordered song
+                                                val reorderedSong = currentSong.copy(sections = newSections)
 
-                                            // Reorder sections
-                                            val newSections = currentSong.sections.toMutableList()
-                                            val movedSection = newSections.removeAt(index)
-                                            newSections.add(toIndex, movedSection)
+                                                // Serialize and save
+                                                val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                val newContent = serializer.serialize(reorderedSong)
 
-                                            // Create reordered song
-                                            val reorderedSong = currentSong.copy(sections = newSections)
-
-                                            // Serialize to ChordPro
-                                            val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
-                                            val newContent = serializer.serialize(reorderedSong)
-
-                                            // Auto-save
-                                            scope.launch {
-                                                try {
-                                                    viewModel.updateSongContent(songId, newContent)
-                                                    chordProContent = newContent
-                                                    baseSong = parser.parse(newContent)
-                                                    android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
-                                                } catch (e: Exception) {
-                                                    android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
+                                                scope.launch {
+                                                    try {
+                                                        viewModel?.updateSongContent(songId!!, newContent)
+                                                        chordProContent = newContent
+                                                        baseSong = parser.parse(newContent)
+                                                        android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
+                                                    } catch (e: Exception) {
+                                                        android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
+                                                    }
                                                 }
                                             }
                                         }
@@ -1215,15 +1195,28 @@ fun PlayerScreen(
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
-                                    } else if (draggingIndex == null && !dragStarted) {
-                                        // Was a tap, not a drag - navigate to section (original behavior)
-                                        scope.launch {
-                                            val targetPosition = sectionPositions[index] ?: 0f
-                                            val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
-                                            scrollState.scrollTo(jumpTarget)
+                                    },
+                                    onDragCancel = {
+                                        // Reset drag state on cancel
+                                        draggingIndex = null
+                                        dragOffset = 0f
+                                        dropTargetIndex = null
+                                    }
+                                )
+                            }
+                            .pointerInput(index) {
+                                detectTapGestures(
+                                    onTap = {
+                                        // Simple tap - navigate to section (only if not dragging)
+                                        if (draggingIndex == null) {
+                                            scope.launch {
+                                                val targetPosition = sectionPositions[index] ?: 0f
+                                                val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
+                                                scrollState.scrollTo(jumpTarget)
+                                            }
                                         }
                                     }
-                                }
+                                )
                             }
                     ) {
                         // Card with section content
