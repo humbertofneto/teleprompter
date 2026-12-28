@@ -271,4 +271,41 @@ Than [Em]when we [D]first be[G]gun
 
         importSong("Amazing Grace", "John Newton", sampleChordPro)
     }
+
+    /**
+     * Update song content (for editing feature)
+     * Parses new content, validates, and updates database
+     */
+    fun updateSongContent(songId: Int, newChordProContent: String) {
+        viewModelScope.launch {
+            try {
+                // Parse to validate and extract metadata
+                val parsed = parser.parse(newChordProContent)
+
+                // Get existing song
+                val song = repository.getSongById(songId) ?: return@launch
+
+                // Create updated song with new content and extracted metadata
+                val updatedSong = song.copy(
+                    title = parsed.title.ifEmpty { song.title },
+                    artist = parsed.artist ?: song.artist,
+                    key = parsed.key ?: song.key,
+                    tempo = parsed.tempo ?: song.tempo,
+                    subtitle = parsed.subtitle,
+                    album = parsed.album,
+                    composer = parsed.composer,
+                    copyright = parsed.copyright,
+                    capo = parsed.capo,
+                    time = parsed.time,
+                    chordProContent = newChordProContent
+                )
+
+                repository.updateSong(updatedSong)
+                android.util.Log.d("LIBRARY_VM", "✅ Song updated: ${updatedSong.title}")
+            } catch (e: Exception) {
+                android.util.Log.e("LIBRARY_VM", "❌ Failed to update song: ${e.message}")
+                throw e // Re-throw so UI can handle error
+            }
+        }
+    }
 }

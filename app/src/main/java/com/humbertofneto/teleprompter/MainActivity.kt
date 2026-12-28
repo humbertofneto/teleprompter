@@ -383,6 +383,9 @@ class MainActivity : ComponentActivity() {
                                         onCreatePlaylistAndAddSong = { name, songId ->
                                             playlistViewModel.createPlaylistAndAddSong(name, songId)
                                         },
+                                        onEditSong = { songId ->
+                                            navController.navigate(Screen.EditSong.createRoute(songId))
+                                        },
                                         selectedTab = selectedTab,
                                         onTabChange = { newTab -> selectedTab = newTab }
                                     )
@@ -528,6 +531,21 @@ class MainActivity : ComponentActivity() {
                                     onReorder = { newOrder ->
                                         playlistViewModel.reorderSongs(playlistId, newOrder)
                                     }
+                                )
+                            }
+
+                            // Edit song route
+                            composable(
+                                route = Screen.EditSong.route,
+                                arguments = listOf(
+                                    navArgument("songId") { type = NavType.IntType }
+                                )
+                            ) { backStackEntry ->
+                                val songId = backStackEntry.arguments?.getInt("songId") ?: 0
+                                EditSongScreen(
+                                    songId = songId,
+                                    onBackClick = { navController.popBackStack() },
+                                    viewModel = libraryViewModel
                                 )
                             }
                         }
