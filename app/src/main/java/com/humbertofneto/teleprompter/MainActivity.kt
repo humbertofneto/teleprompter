@@ -475,7 +475,10 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     } else null,
-                                    playlistName = currentPlaylist?.name
+                                    playlistName = currentPlaylist?.name,
+                                    onEditSong = { editSongId ->
+                                        navController.navigate(Screen.EditSong.createRoute(editSongId))
+                                    }
                                 )
                             }
 

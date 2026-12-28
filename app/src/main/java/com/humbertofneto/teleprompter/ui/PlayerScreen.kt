@@ -274,7 +274,8 @@ fun PlayerScreen(
     currentSongIndex: Int? = null,
     onNextSong: (() -> Unit)? = null,
     onPreviousSong: (() -> Unit)? = null,
-    playlistName: String? = null
+    playlistName: String? = null,
+    onEditSong: ((Int) -> Unit)? = null
 ) {
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
@@ -1773,6 +1774,47 @@ fun PlayerScreen(
                                 color = Color(0xFFCCCCCC),
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = compactPaddingV)
+                            )
+                        }
+                    }
+                }
+
+
+                // === 6. EDIT SONG ===
+                if (songId != null && onEditSong != null) {
+                    Column(
+                        modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "Edit",
+                            fontSize = compactLabelSize,
+                            color = Color(0xFF888888),
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) {
+                                        Modifier.weight(1f).widthIn(min = 80.dp)
+                                    } else {
+                                        Modifier.widthIn(min = 70.dp)
+                                    }
+                                )
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(compactBorderRadius))
+                                .background(Color(0xFF43A047))
+                                .clickable {
+                                    onEditSong(songId)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Edit Song",
+                                fontSize = compactFontSize,
+                                color = Color.White,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
