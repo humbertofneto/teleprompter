@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -272,7 +274,8 @@ fun PlayerScreen(
     currentSongIndex: Int? = null,
     onNextSong: (() -> Unit)? = null,
     onPreviousSong: (() -> Unit)? = null,
-    playlistName: String? = null
+    playlistName: String? = null,
+    onEditSong: ((Int) -> Unit)? = null
 ) {
     // Sample song hardcoded for testing (fallback)
     val sampleChordPro = """
@@ -340,6 +343,11 @@ fun PlayerScreen(
     var showSpeedDialog by remember { mutableStateOf(false) }
     var speedInputText by remember { mutableStateOf("1.0") }
     var speedError by remember { mutableStateOf<String?>(null) }
+
+    // Drag & drop states
+    var draggingIndex by remember { mutableStateOf<Int?>(null) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     val scope = rememberCoroutineScope()
 
@@ -767,7 +775,7 @@ fun PlayerScreen(
                                 val num = customLabel.filter { it.isDigit() }
                                 if (num.isNotEmpty()) "B$num" else "B"
                             }
-                            lower.contains("interlude") -> "IL"
+                            lower.contains("interlude") -> "IN"
                             lower.contains("intro") -> "I"
                             lower.contains("outro") -> "O"
                             lower.contains("instrumental") || lower.contains("inst") -> "INST"
@@ -784,6 +792,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
                         SectionType.OUTRO -> "O"
+                        SectionType.INTERLUDE -> "IN"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "T"
                         else -> "?"
@@ -874,13 +883,14 @@ fun PlayerScreen(
                                 // Circle label - use intelligent abbreviation from custom labels
                                 val circleLabel = abbreviateLabel(section, tempVerseCount)
 
-                            // Section color (MUST match main section badges exactly - line 869-878)
+                            // Section color (MUST match main section badges exactly)
                             val sectionColor = when (section.type) {
                                 SectionType.VERSE -> Color(0xFF43A047) // Green
                                 SectionType.CHORUS -> Color(0xFFFFA726) // Orange
                                 SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                                 SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                                 SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                                SectionType.INTERLUDE -> Color(0xFF26C6DA) // Cyan
                                 SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                                 SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                                 else -> Color(0xFF9E9E9E) // Gray
@@ -1040,6 +1050,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> "BRIDGE"
                         SectionType.INTRO -> "INTRO"
                         SectionType.OUTRO -> "OUTRO"
+                        SectionType.INTERLUDE -> "INTERLUDE"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "TAB"
                         else -> section.type.name
@@ -1053,6 +1064,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                         SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                         SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        SectionType.INTERLUDE -> Color(0xFF26C6DA) // Cyan
                         SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                         SectionType.TAB -> Color(0xFF78909C) // Blue-gray
                         else -> Color(0xFF9E9E9E) // Gray
@@ -1079,13 +1091,14 @@ fun PlayerScreen(
                         if (isActive) sectionColor else Color(0xFFC8B895)
                     }
 
-                    // Circle identifier label (V1, C, B, I, O, INST, T)
+                    // Circle identifier label (V1, C, B, I, O, IN, INST, T)
                     val circleLabel = when (section.type) {
                         SectionType.VERSE -> "V$verseCount"
                         SectionType.CHORUS -> "C"
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
                         SectionType.OUTRO -> "O"
+                        SectionType.INTERLUDE -> "IN"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "T"
                         else -> "?"
@@ -1102,6 +1115,9 @@ fun PlayerScreen(
                     val circleFontSize = if (isLandscape) 9.sp else 11.sp
 
                     // Container for section - Box to overlay header on card border
+                    val isDragging = draggingIndex == index
+                    val isDropTarget = dropTargetIndex == index
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1110,21 +1126,110 @@ fun PlayerScreen(
                                 sectionPositions[index] = coordinates.positionInParent().y
                                 sectionHeights[index] = coordinates.size.height.toFloat()
                             }
+                            .then(
+                                if (isDragging) {
+                                    Modifier.offset(y = with(LocalDensity.current) { dragOffset.toDp() })
+                                } else Modifier
+                            )
+                            .alpha(if (isDragging) 0.7f else if (draggingIndex != null && !isDropTarget) 0.5f else 1f)
+                            .scale(if (isDragging) 1.05f else 1f)
+                            .pointerInput(index) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        // Long press detected and drag started
+                                        isPlaying = false // Pause auto-scroll
+                                        draggingIndex = index
+                                        dragOffset = 0f
+                                        dropTargetIndex = index
+                                        android.util.Log.d("DRAG_DROP", "✅ Long press drag started on section $index")
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        if (draggingIndex == index) {
+                                            dragOffset += dragAmount.y
+
+                                            // Calculate drop target based on accumulated offset
+                                            val currentY = (sectionPositions[index] ?: 0f) + dragOffset
+                                            var closestIndex = index
+                                            var closestDistance = Float.MAX_VALUE
+
+                                            sectionPositions.forEach { (i, pos) ->
+                                                val distance = kotlin.math.abs(currentY - pos)
+                                                if (distance < closestDistance) {
+                                                    closestDistance = distance
+                                                    closestIndex = i
+                                                }
+                                            }
+
+                                            dropTargetIndex = closestIndex
+                                        }
+                                    },
+                                    onDragEnd = {
+                                        // Handle drop
+                                        if (draggingIndex == index) {
+                                            val toIndex = dropTargetIndex ?: index
+
+                                            if (index != toIndex) {
+                                                android.util.Log.d("DRAG_DROP", "📍 Dropping section $index to position $toIndex")
+
+                                                // Reorder sections
+                                                val newSections = currentSong.sections.toMutableList()
+                                                val movedSection = newSections.removeAt(index)
+                                                newSections.add(toIndex, movedSection)
+
+                                                // Create reordered song
+                                                val reorderedSong = currentSong.copy(sections = newSections)
+
+                                                // Serialize and save
+                                                val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                val newContent = serializer.serialize(reorderedSong)
+
+                                                scope.launch {
+                                                    try {
+                                                        viewModel?.updateSongContent(songId!!, newContent)
+                                                        chordProContent = newContent
+                                                        baseSong = parser.parse(newContent)
+                                                        android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
+                                                    } catch (e: Exception) {
+                                                        android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Reset drag state
+                                        draggingIndex = null
+                                        dragOffset = 0f
+                                        dropTargetIndex = null
+                                    },
+                                    onDragCancel = {
+                                        // Reset drag state on cancel
+                                        draggingIndex = null
+                                        dragOffset = 0f
+                                        dropTargetIndex = null
+                                    }
+                                )
+                            }
+                            .pointerInput(index) {
+                                detectTapGestures(
+                                    onTap = {
+                                        // Simple tap - navigate to section (only if not dragging)
+                                        if (draggingIndex == null) {
+                                            scope.launch {
+                                                val targetPosition = sectionPositions[index] ?: 0f
+                                                val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
+                                                scrollState.scrollTo(jumpTarget)
+                                            }
+                                        }
+                                    }
+                                )
+                            }
                     ) {
-                        // Card with section content (clickable to navigate)
+                        // Card with section content
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = circleSize / 2)
-                                .clickable {
-                                    // DIFFERENT logic from badge click: ALWAYS instant jump
-                                    // Badge click = waits for timing, Card click = instant
-                                    scope.launch {
-                                        val targetPosition = sectionPositions[index] ?: 0f
-                                        val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
-                                        scrollState.scrollTo(jumpTarget)
-                                    }
-                                },
+                                .padding(top = circleSize / 2),
                             border = BorderStroke(2.dp, borderColor),
                             colors = CardDefaults.cardColors(
                                 containerColor = Color(0xFF0E0E0E)
@@ -1169,6 +1274,17 @@ fun PlayerScreen(
                             }
                         }
                     }
+
+                        // Placeholder indicator (shows where section will drop)
+                        if (isDropTarget && draggingIndex != null && draggingIndex != index) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .background(Color(0xFF43A047))
+                                    .align(Alignment.TopCenter)
+                            )
+                        }
 
                         // Header row overlay - ON THE BORDERLINE
                         Row(
@@ -1664,6 +1780,54 @@ fun PlayerScreen(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = compactPaddingV)
                             )
+                        }
+                    }
+                }
+
+
+                // === 6. EDIT SONG ===
+                if (songId != null && onEditSong != null) {
+                    Column(
+                        modifier = if (isLargeScreen) Modifier.weight(1f) else Modifier,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "Edit",
+                            fontSize = compactLabelSize,
+                            color = Color(0xFF888888),
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            modifier = if (isLargeScreen) Modifier.fillMaxWidth() else Modifier,
+                            horizontalArrangement = Arrangement.spacedBy(compactButtonSpacing, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .then(
+                                        if (isLargeScreen) {
+                                            Modifier.weight(1f).widthIn(min = 80.dp)
+                                        } else {
+                                            Modifier.wrapContentWidth()
+                                        }
+                                    )
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(compactBorderRadius))
+                                    .background(Color(0xFF2A2A2A))
+                                    .clickable {
+                                        onEditSong(songId)
+                                    }
+                                    .padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Edit Song",
+                                    fontSize = compactFontSize,
+                                    color = Color(0xFFCCCCCC),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }

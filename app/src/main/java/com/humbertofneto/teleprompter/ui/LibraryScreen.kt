@@ -39,9 +39,11 @@ fun LibraryScreen(
     playlists: List<Playlist> = emptyList(),
     onAddToPlaylist: (Int, Int) -> Unit = { _, _ -> },
     onCreatePlaylistAndAddSong: (String, Int) -> Unit = { _, _ -> },
+    onEditSong: (Int) -> Unit = {},
     selectedTab: Int = 1,
     onTabChange: (Int) -> Unit = {}
 ) {
+    var showSongMenuDialog by remember { mutableStateOf(false) }
     var showAddToPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var deleteCandidate by remember { mutableStateOf<Pair<Song, Int>?>(null) }
@@ -259,7 +261,7 @@ fun LibraryScreen(
                             onClick = { onSongClick(song.id) },
                             onLongClick = {
                                 selectedSong = song
-                                showAddToPlaylistDialog = true
+                                showSongMenuDialog = true
                             },
                             onDeleteClick = { handleDeleteClick(song) },
                             isLandscape = isLandscape,
@@ -277,6 +279,64 @@ fun LibraryScreen(
         if (isLandscape) {
             LandscapeTabRow(selectedTab = selectedTab, onTabChange = onTabChange)
         }
+    }
+
+    // Song Menu Dialog (Edit or Add to Playlist)
+    if (showSongMenuDialog && selectedSong != null) {
+        AlertDialog(
+            onDismissRequest = { showSongMenuDialog = false },
+            containerColor = Color(0xE61E1E1E),
+            shape = RoundedCornerShape(16.dp),
+            title = {
+                Text(
+                    text = "\"${selectedSong!!.title}\"",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Edit button
+                    Button(
+                        onClick = {
+                            showSongMenuDialog = false
+                            onEditSong(selectedSong!!.id)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF43A047)
+                        )
+                    ) {
+                        Text("Edit Song")
+                    }
+
+                    // Add to Playlist button
+                    Button(
+                        onClick = {
+                            showSongMenuDialog = false
+                            showAddToPlaylistDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF42A5F5)
+                        )
+                    ) {
+                        Text("Add to Playlist")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showSongMenuDialog = false }) {
+                    Text("Cancel", color = Color(0xFF9E9E9E))
+                }
+            }
+        )
     }
 
     // Add to Playlist Dialog

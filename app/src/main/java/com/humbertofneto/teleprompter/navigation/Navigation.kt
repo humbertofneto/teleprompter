@@ -5,4 +5,7 @@ sealed class Screen(val route: String) {
     object Player : Screen("player/{songId}") {
         fun createRoute(songId: Int) = "player/$songId"
     }
+    object EditSong : Screen("edit/{songId}") {
+        fun createRoute(songId: Int) = "edit/$songId"
+    }
 }
