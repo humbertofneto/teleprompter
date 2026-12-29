@@ -1452,19 +1452,24 @@ fun PlayerScreen(
                                                 // Create reordered song
                                                 val reorderedSong = currentSong.copy(sections = newSections)
 
-                                                // Serialize and save
+                                                // Serialize
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // Position maps will be automatically recreated by remember(baseSong)
-                                                // when baseSong is updated below (after parse), eliminating timing issues
+                                                // CRITICAL: Update baseSong IMMEDIATELY (synchronously) so UI reflects new order
+                                                // Then clear position maps to force recalculation with correct section order
+                                                baseSong = reorderedSong
+                                                sectionPositions.clear()
+                                                sectionHeights.clear()
+                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated and position maps cleared")
+
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
+                                                // Save asynchronously
                                                 scope.launch {
                                                     try {
                                                         viewModel?.updateSongContent(songId!!, newContent)
                                                         chordProContent = newContent
-                                                        baseSong = parser.parse(newContent)
 
                                                         android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
                                                     } catch (e: Exception) {
