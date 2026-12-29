@@ -364,7 +364,7 @@ fun PlayerScreen(
     // Auto-scroll while dragging
     LaunchedEffect(autoScrollDirection) {
         while (autoScrollDirection != 0) {
-            val scrollAmount = autoScrollDirection * 15 // pixels per frame
+            val scrollAmount = autoScrollDirection * 60 // pixels per frame - increased for better responsiveness
             val newValue = (scrollState.value + scrollAmount).coerceIn(0, scrollState.maxValue)
             scrollState.animateScrollTo(newValue)
             delay(16.milliseconds) // ~60fps
@@ -1041,14 +1041,16 @@ fun PlayerScreen(
                                                 if (draggingSummaryIndex == index) {
                                                     summaryDragOffset += dragAmount.x
 
-                                                    // Calculate drop target based on horizontal position
-                                                    // Simple approach: estimate based on drag distance
+                                                    // Simple drop target calculation based on drag distance
                                                     val totalSections = currentSong.sections.size
-                                                    // Estimate: ~50dp average width per circle + spacing
-                                                    val estimatedWidthPx = 150f
-                                                    val positionChange = (summaryDragOffset / estimatedWidthPx).toInt()
+                                                    // Estimate: ~100px average width per circle + spacing
+                                                    val estimatedWidthPx = 100f
+                                                    val positionChange = (summaryDragOffset / estimatedWidthPx).roundToInt()
                                                     val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
 
+                                                    if (summaryDropTargetIndex != newTarget) {
+                                                        android.util.Log.d("SUMMARY_DRAG", "🎯 Target: $index → $newTarget (offset=${summaryDragOffset.toInt()}px)")
+                                                    }
                                                     summaryDropTargetIndex = newTarget
                                                 }
                                             },
@@ -1058,16 +1060,17 @@ fun PlayerScreen(
                                                     val toIndex = summaryDropTargetIndex ?: index
 
                                                     if (index != toIndex) {
-                                                        android.util.Log.d("SUMMARY_DRAG", "📍 Dropping summary circle $index to position $toIndex")
+                                                        android.util.Log.d("SUMMARY_DRAG", "📍 DROP: from=$index → to=$toIndex")
 
-                                                        // Reorder sections with index adjustment
+                                                        // Simple reorder: remove from old position, insert at new position
                                                         val newSections = currentSong.sections.toMutableList()
                                                         val movedSection = newSections.removeAt(index)
-                                                        // When moving right, adjust target index because removeAt shifts everything
-                                                        val adjustedToIndex = if (index < toIndex) toIndex - 1 else toIndex
-                                                        newSections.add(adjustedToIndex, movedSection)
 
-                                                        android.util.Log.d("SUMMARY_DRAG", "📍 Adjusted drop: from=$index to=$toIndex adjusted=$adjustedToIndex")
+                                                        // After removeAt, if moving down, adjust target
+                                                        val adjustedTarget = if (toIndex > index) toIndex - 1 else toIndex
+                                                        newSections.add(adjustedTarget, movedSection)
+
+                                                        android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $adjustedTarget")
 
                                                         // Create reordered song
                                                         val reorderedSong = currentSong.copy(sections = newSections)
@@ -1280,7 +1283,7 @@ fun PlayerScreen(
                                         if (draggingIndex == index) {
                                             dragOffset += dragAmount.y
 
-                                            // Use dragging section's center to find which section we're overlapping
+                                            // Calculate dragging section's center position
                                             val draggingHeight = sectionHeights[index] ?: 0f
                                             val draggingCenterY = (sectionPositions[index] ?: 0f) + dragOffset + (draggingHeight / 2f)
 
@@ -1295,28 +1298,32 @@ fun PlayerScreen(
                                                 else -> 0 // No auto-scroll
                                             }
 
-                                            // Find which section the dragging center is closest to
-                                            val sortedIndices = sectionPositions.keys.sorted()
-                                            var targetIndex = index
+                                            // Simple gap-based drop target calculation
+                                            // Find which gap (space between sections) the dragging center is in
+                                            val totalSections = currentSong.sections.size
+                                            var newTarget = 0
 
-                                            // Find the section whose center is closest to dragging center
-                                            var minDistance = Float.MAX_VALUE
-                                            for (i in sortedIndices) {
+                                            // Check each section boundary
+                                            for (i in 0 until totalSections) {
+                                                if (i == index) continue // Skip the dragging section itself
+
                                                 val secTop = sectionPositions[i] ?: continue
                                                 val secHeight = sectionHeights[i] ?: 0f
-                                                val secCenter = secTop + (secHeight / 2f)
+                                                val secBottom = secTop + secHeight
 
-                                                val dist = kotlin.math.abs(draggingCenterY - secCenter)
-                                                if (dist < minDistance) {
-                                                    minDistance = dist
-                                                    targetIndex = i
+                                                // If dragging center is below this section's bottom, potential drop is after it
+                                                if (draggingCenterY > secBottom) {
+                                                    newTarget = i + 1
                                                 }
                                             }
 
-                                            if (dropTargetIndex != targetIndex) {
-                                                android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $targetIndex (offset=${dragOffset.toInt()}px)")
+                                            // Clamp to valid range
+                                            newTarget = newTarget.coerceIn(0, totalSections - 1)
+
+                                            if (dropTargetIndex != newTarget) {
+                                                android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $newTarget (centerY=${draggingCenterY.toInt()})")
                                             }
-                                            dropTargetIndex = targetIndex
+                                            dropTargetIndex = newTarget
                                         }
                                     },
                                     onDragEnd = {
@@ -1325,21 +1332,17 @@ fun PlayerScreen(
                                             val toIndex = dropTargetIndex ?: index
 
                                             if (index != toIndex) {
-                                                val oldOrder = currentSong.sections.joinToString(",") { it.type.name.take(2) }
-                                                android.util.Log.d("DRAG_DROP", "📍 DROP: index=$index → toIndex=$toIndex | Before: [$oldOrder]")
+                                                android.util.Log.d("DRAG_DROP", "📍 DROP: from=$index → to=$toIndex")
 
-                                                // Reorder sections
+                                                // Simple reorder: remove from old position, insert at new position
                                                 val newSections = currentSong.sections.toMutableList()
                                                 val movedSection = newSections.removeAt(index)
 
-                                                // Adjust target: after removeAt, indices shift
-                                                // If moving down (index < toIndex), decrement toIndex
-                                                // If moving up (index > toIndex), toIndex stays same
-                                                val finalIndex = if (index < toIndex) toIndex - 1 else toIndex
-                                                newSections.add(finalIndex, movedSection)
+                                                // After removeAt, if we're moving down, adjust target
+                                                val adjustedTarget = if (toIndex > index) toIndex - 1 else toIndex
+                                                newSections.add(adjustedTarget, movedSection)
 
-                                                val newOrder = newSections.joinToString(",") { it.type.name.take(2) }
-                                                android.util.Log.d("DRAG_DROP", "✅ DONE: adjusted to=$finalIndex | After: [$newOrder]")
+                                                android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $adjustedTarget")
 
                                                 // Create reordered song
                                                 val reorderedSong = currentSong.copy(sections = newSections)
