@@ -1410,9 +1410,20 @@ fun PlayerScreen(
                                                 android.util.Log.d("DRAG_DROP", "   Desired order: ${desiredOrder.map { it.arrayIndex }.joinToString(",")}")
 
                                                 // Find where the dragging section ended up in this order
-                                                val pos = desiredOrder.indexOfFirst { it.arrayIndex == index }
-                                                android.util.Log.d("DRAG_DROP", "   📍 Dragging section should be at position $pos")
-                                                pos
+                                                val posInDesiredOrder = desiredOrder.indexOfFirst { it.arrayIndex == index }
+                                                if (posInDesiredOrder < 0) {
+                                                    // Should never happen, but if it does, stay at current position
+                                                    android.util.Log.e("DRAG_DROP", "   ❌ BUG: Dragging section not found in desired order!")
+                                                    index
+                                                } else {
+                                                    // Count how many sections come BEFORE this one in desired order
+                                                    // AND have arrayIndex != index (we'll remove index from array)
+                                                    // This gives us the final insert position
+                                                    val sectionsBefore = desiredOrder.take(posInDesiredOrder)
+                                                    val insertPosition = sectionsBefore.size
+                                                    android.util.Log.d("DRAG_DROP", "   📍 ${sectionsBefore.size} sections before in visual order → insert at $insertPosition")
+                                                    insertPosition
+                                                }
                                             }
 
                                             // Note: newTarget is the FINAL position (after reordering)
@@ -1451,16 +1462,13 @@ fun PlayerScreen(
                                                 android.util.Log.d("DRAG_DROP", "REMOVED ${sectionLabel(movedSection)} from $index")
                                                 android.util.Log.d("DRAG_DROP", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                // toIndex is the FINAL position we want (0-based)
-                                                // After removeAt, the array has (size-1) elements
-                                                // If toIndex > index: the gap from removal is BEFORE toIndex, so insert at (toIndex-1)
-                                                // If toIndex <= index: the gap is AT OR AFTER toIndex, so insert at toIndex
-                                                val insertPos = if (toIndex > index) toIndex - 1 else toIndex
-                                                android.util.Log.d("DRAG_DROP", "INSERT at $insertPos (toIndex=$toIndex, index=$index)")
-                                                newSections.add(insertPos, movedSection)
+                                                // toIndex is already the correct insert position (number of sections before)
+                                                // After removeAt, we insert at toIndex directly
+                                                android.util.Log.d("DRAG_DROP", "INSERT at $toIndex")
+                                                newSections.add(toIndex, movedSection)
 
-                                                android.util.Log.d("DRAG_DROP", "AFTER ADD at $insertPos: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-                                                android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $insertPos")
+                                                android.util.Log.d("DRAG_DROP", "AFTER ADD at $toIndex: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $toIndex")
 
                                                 // Create reordered song (same Section objects, new order)
                                                 val reorderedSong = currentSong.copy(sections = newSections)
@@ -1469,12 +1477,26 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
+                                                // CRITICAL: Recalculate expected positions after reordering
+                                                // If we don't do this, dragging immediately after a drop will use
+                                                // OLD positions, causing wrong drop target calculations
+                                                android.util.Log.d("DRAG_DROP", "🔄 Recalculating expected positions after reorder...")
+
+                                                // Find first section's current top (or use default)
+                                                val firstSectionTop = currentSong.sections.firstOrNull()?.let { sectionPositions[it] } ?: 64f
+                                                var runningY = firstSectionTop
+
+                                                for (sec in newSections) {
+                                                    val height = sectionHeights[sec] ?: 0f
+                                                    sectionPositions[sec] = runningY
+                                                    android.util.Log.d("DRAG_DROP", "   ${sec.type}: top=$runningY")
+                                                    // Add height + spacing (16dp vertical padding * 2 = 32dp ~= 50px at typical density)
+                                                    runningY += height + 50f
+                                                }
+
                                                 // Update baseSong immediately so UI recomposes with new order
-                                                // Position maps still have old positions, but onGloballyPositioned
-                                                // will repopulate them on next render. If user drags again before
-                                                // that happens, the hasAllPositions check will prevent bad reordering.
                                                 baseSong = reorderedSong
-                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated immediately")
+                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated with recalculated positions")
 
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
