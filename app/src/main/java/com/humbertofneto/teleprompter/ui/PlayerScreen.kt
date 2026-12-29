@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.model.Line
+import com.humbertofneto.teleprompter.model.Section
 import com.humbertofneto.teleprompter.model.SectionType
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
