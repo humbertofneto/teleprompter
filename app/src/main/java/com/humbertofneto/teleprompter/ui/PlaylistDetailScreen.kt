@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -60,14 +61,15 @@ fun PlaylistDetailScreen(
     var autoScrollDirection by remember { mutableIntStateOf(0) } // -1 = up, 0 = none, 1 = down
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val scope = rememberCoroutineScope()
 
     // Auto-scroll while dragging
     LaunchedEffect(autoScrollDirection) {
         while (autoScrollDirection != 0) {
             val scrollAmount = autoScrollDirection * 15f // pixels per frame
-            listState.animateScrollBy(scrollAmount)
-            delay(16) // ~60fps
+            listState.scroll {
+                scrollBy(scrollAmount)
+            }
+            delay(16.milliseconds) // ~60fps
         }
     }
 

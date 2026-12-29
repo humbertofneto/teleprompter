@@ -367,7 +367,7 @@ fun PlayerScreen(
             val scrollAmount = autoScrollDirection * 15 // pixels per frame
             val newValue = (scrollState.value + scrollAmount).coerceIn(0, scrollState.maxValue)
             scrollState.animateScrollTo(newValue)
-            delay(16) // ~60fps
+            delay(16.milliseconds) // ~60fps
         }
     }
 
