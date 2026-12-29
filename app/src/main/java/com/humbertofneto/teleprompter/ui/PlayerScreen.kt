@@ -903,11 +903,11 @@ fun PlayerScreen(
                                 // Windows Taskbar-style animation - open space at drop position
                                 val shouldOpenSummarySpace = draggingSummaryIndex != null && summaryDropTargetIndex != null &&
                                     index == summaryDropTargetIndex && draggingSummaryIndex != index
-                                val summaryExtraSpacing by androidx.compose.animation.core.animateDpAsState(
+                                val summaryExtraSpacing by animateDpAsState(
                                     targetValue = if (shouldOpenSummarySpace) 24.dp else 0.dp,
-                                    animationSpec = androidx.compose.animation.core.spring(
-                                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                                        stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMedium
                                     ),
                                     label = "summary_spacing"
                                 )
@@ -1280,11 +1280,11 @@ fun PlayerScreen(
                     // Windows Taskbar-style animation - open space at drop position
                     val shouldOpenSpace = draggingIndex != null && dropTargetIndex != null &&
                         index == dropTargetIndex && draggingIndex != index
-                    val extraSpacing by androidx.compose.animation.core.animateDpAsState(
+                    val extraSpacing by animateDpAsState(
                         targetValue = if (shouldOpenSpace) 60.dp else 0.dp,
-                        animationSpec = androidx.compose.animation.core.spring(
-                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
                         ),
                         label = "section_spacing"
                     )
