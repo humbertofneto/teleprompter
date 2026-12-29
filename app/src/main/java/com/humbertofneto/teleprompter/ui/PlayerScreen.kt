@@ -1406,41 +1406,30 @@ fun PlayerScreen(
                                                 newTarget = index
                                                 android.util.Log.d("DRAG_DROP", "   No other sections, newTarget=$newTarget")
                                             } else {
-                                                // Use 30% from top as decision point (not 50% midpoint) for easier movement
-                                                // This makes it easier to drag sections past each other
+                                                // CORRECT LOGIC: Check where draggingCenterY falls relative to EACH section
+                                                // If ABOVE a section's decision point, target = that section's position
+                                                // If BELOW a section's decision point, target = after that section
                                                 val DECISION_THRESHOLD = 0.3f
 
-                                                // Check if we're before the first section
-                                                val firstDecisionPoint = sortedSections[0].top + (sortedSections[0].height * DECISION_THRESHOLD)
-                                                if (draggingCenterY < firstDecisionPoint) {
-                                                    // Before first section
-                                                    newTarget = sortedSections[0].arrayIndex
-                                                    android.util.Log.d("DRAG_DROP", "   ✓ Before first section (array index ${sortedSections[0].arrayIndex}), newTarget=$newTarget")
-                                                } else {
-                                                    // Check between which two sections we are
-                                                    var found = false
-                                                    for (i in 0 until sortedSections.size - 1) {
-                                                        val sec1 = sortedSections[i]
-                                                        val sec2 = sortedSections[i + 1]
+                                                // Start with assumption: drop at the end
+                                                newTarget = totalSections
 
-                                                        val decision1 = sec1.top + (sec1.height * DECISION_THRESHOLD)
-                                                        val decision2 = sec2.top + (sec2.height * DECISION_THRESHOLD)
+                                                // Check each section in visual order to find where to insert
+                                                for (sec in sortedSections) {
+                                                    val decisionPoint = sec.top + (sec.height * DECISION_THRESHOLD)
 
-                                                        if (draggingCenterY >= decision1 && draggingCenterY < decision2) {
-                                                            // Between sec1 and sec2: insert AFTER sec1
-                                                            newTarget = sec1.arrayIndex + 1
-                                                            android.util.Log.d("DRAG_DROP", "   ✓ Between sections ${sec1.arrayIndex} and ${sec2.arrayIndex}, newTarget=$newTarget")
-                                                            found = true
-                                                            break
-                                                        }
+                                                    if (draggingCenterY < decisionPoint) {
+                                                        // Dragging above this section's decision point
+                                                        // Insert BEFORE this section (at its current array index)
+                                                        newTarget = sec.arrayIndex
+                                                        android.util.Log.d("DRAG_DROP", "   ✓ Above section ${sec.arrayIndex} decision point, newTarget=$newTarget")
+                                                        break
                                                     }
+                                                }
 
-                                                    if (!found) {
-                                                        // After last section
-                                                        val lastSec = sortedSections.last()
-                                                        newTarget = lastSec.arrayIndex + 1
-                                                        android.util.Log.d("DRAG_DROP", "   ✓ After last section (array index ${lastSec.arrayIndex}), newTarget=$newTarget")
-                                                    }
+                                                // If we didn't break (dragging below all sections), newTarget stays at totalSections
+                                                if (newTarget == totalSections) {
+                                                    android.util.Log.d("DRAG_DROP", "   ✓ Below all sections, newTarget=$newTarget")
                                                 }
                                             }
 
