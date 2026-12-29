@@ -555,7 +555,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BottomNavItem(
+private fun RowScope.BottomNavItem(
     iconRes: Int,
     label: String,
     tabIndex: Int,
