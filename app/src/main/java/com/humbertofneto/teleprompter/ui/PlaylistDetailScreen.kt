@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -54,12 +55,28 @@ fun PlaylistDetailScreen(
     var dragOffset by remember { mutableStateOf(0f) }
     var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
+    // Auto-scroll state for drag & drop
+    var autoScrollDirection by remember { mutableStateOf(0) } // -1 = up, 0 = none, 1 = down
+
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    // Auto-scroll while dragging
+    LaunchedEffect(autoScrollDirection) {
+        while (autoScrollDirection != 0) {
+            val scrollAmount = autoScrollDirection * 15f // pixels per frame
+            listState.scrollBy(scrollAmount)
+            kotlinx.coroutines.delay(16) // ~60fps
+        }
+    }
+
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // RESPONSIVE SIZING - Calculate based on actual screen width
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenWidth = maxWidth
+        val screenHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
 
         // Base size calculation - similar to LibraryScreen
         val baseFontPx = (screenWidth.value / 25).coerceIn(14f, 20f)
@@ -179,8 +196,9 @@ fun PlaylistDetailScreen(
                 val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Song list with move up/down buttons
+                    // Song list with drag & drop reordering
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(padding)
                     ) {
@@ -217,9 +235,22 @@ fun PlaylistDetailScreen(
                                         if (draggingIndex == index) {
                                             dragOffset += delta
 
+                                            // Auto-scroll detection: check if dragging near screen edges
+                                            val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
+                                            // Calculate current drag position on screen
+                                            val firstVisibleItemIndex = listState.firstVisibleItemIndex
+                                            val firstVisibleItemOffset = listState.firstVisibleItemScrollOffset
+                                            val estimatedItemHeightPx = 224f
+                                            val dragScreenY = (index - firstVisibleItemIndex) * estimatedItemHeightPx - firstVisibleItemOffset + dragOffset
+
+                                            autoScrollDirection = when {
+                                                dragScreenY < autoScrollZone && listState.canScrollBackward -> -1 // Near top
+                                                dragScreenY > screenHeightPx - autoScrollZone && listState.canScrollForward -> 1 // Near bottom
+                                                else -> 0 // No auto-scroll
+                                            }
+
                                             // Calculate target position based on drag distance
                                             // Estimate: average card ~200px + spacer ~24px = ~224px per item
-                                            val estimatedItemHeightPx = 224f
                                             val positionChange = (dragOffset / estimatedItemHeightPx).roundToInt()
                                             val newTarget = (index + positionChange).coerceIn(0, songs.size - 1)
 
@@ -251,12 +282,14 @@ fun PlaylistDetailScreen(
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     },
                                     onDragCancel = {
                                         android.util.Log.d("PLAYLIST_DRAG", "Drag cancelled")
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     },
                                     isSmallScreen = isSmallScreen,
                                     isLandscape = isLandscape,
