@@ -305,13 +305,14 @@ fun PlaylistDetailScreen(
                                             if (index != toIndex) {
                                                 android.util.Log.d("PLAYLIST_DRAG", "Drop: $index → $toIndex")
 
-                                                // Reorder with index adjustment
+                                                // Reorder: count elements before toIndex (excluding index itself)
+                                                // This gives correct insert position after removal
                                                 val newOrder = songs.toMutableList()
                                                 val movedSong = newOrder.removeAt(index)
-                                                val adjustedToIndex = if (index < toIndex) toIndex - 1 else toIndex
-                                                newOrder.add(adjustedToIndex, movedSong)
+                                                val elementsBefore = (0 until toIndex).count { it != index }
+                                                newOrder.add(elementsBefore, movedSong)
 
-                                                android.util.Log.d("PLAYLIST_DRAG", "Final index: $adjustedToIndex")
+                                                android.util.Log.d("PLAYLIST_DRAG", "Final index: $elementsBefore (toIndex=$toIndex, index=$index)")
                                                 onReorder(newOrder.map { it.id })
                                             }
                                         }
