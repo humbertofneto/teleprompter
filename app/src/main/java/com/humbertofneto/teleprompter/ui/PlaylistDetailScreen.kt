@@ -3,6 +3,7 @@ package com.humbertofneto.teleprompter.ui
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,7 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +48,11 @@ fun PlaylistDetailScreen(
     onReorder: (List<Int>) -> Unit = {}
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+
+    // Drag & drop states
+    var draggingIndex by remember { mutableStateOf<Int?>(null) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -175,29 +185,59 @@ fun PlaylistDetailScreen(
                         contentPadding = PaddingValues(padding)
                     ) {
                         itemsIndexed(songs) { index, song ->
+                            val isDragging = draggingIndex == index
+                            val isDropTarget = dropTargetIndex == index && draggingIndex != null && draggingIndex != index
+
                             PlaylistSongItem(
                                 position = index + 1,
                                 song = song,
                                 onClick = { onPlaySong(song.id) },
                                 onRemove = { onRemoveSong(song) },
-                                onMoveUp = if (index > 0) {
-                                    {
-                                        val newOrder = songs.toMutableList().apply {
-                                            removeAt(index)
-                                            add(index - 1, song)
-                                        }.map { it.id }
-                                        onReorder(newOrder)
+                                isDragging = isDragging,
+                                isDropTarget = isDropTarget,
+                                dragOffset = if (isDragging) dragOffset else 0f,
+                                onDragStart = {
+                                    draggingIndex = index
+                                    dragOffset = 0f
+                                    dropTargetIndex = index
+                                },
+                                onDrag = { delta ->
+                                    if (draggingIndex == index) {
+                                        dragOffset += delta
+
+                                        // Simple calculation: each item is roughly same height
+                                        // Estimate ~60dp per item with spacer
+                                        val itemHeightEstimate = 60f // dp converted to pixels approximately
+                                        val positionChange = (dragOffset / itemHeightEstimate).roundToInt()
+                                        val newTarget = (index + positionChange).coerceIn(0, songs.size - 1)
+                                        dropTargetIndex = newTarget
                                     }
-                                } else null,
-                                onMoveDown = if (index < songs.size - 1) {
-                                    {
-                                        val newOrder = songs.toMutableList().apply {
-                                            removeAt(index)
-                                            add(index + 1, song)
-                                        }.map { it.id }
-                                        onReorder(newOrder)
+                                },
+                                onDragEnd = {
+                                    if (draggingIndex == index) {
+                                        val toIndex = dropTargetIndex ?: index
+
+                                        if (index != toIndex) {
+                                            // Reorder with index adjustment
+                                            val newOrder = songs.toMutableList()
+                                            val movedSong = newOrder.removeAt(index)
+                                            val adjustedToIndex = if (index < toIndex) toIndex - 1 else toIndex
+                                            newOrder.add(adjustedToIndex, movedSong)
+
+                                            onReorder(newOrder.map { it.id })
+                                        }
                                     }
-                                } else null,
+
+                                    // Reset drag state
+                                    draggingIndex = null
+                                    dragOffset = 0f
+                                    dropTargetIndex = null
+                                },
+                                onDragCancel = {
+                                    draggingIndex = null
+                                    dragOffset = 0f
+                                    dropTargetIndex = null
+                                },
                                 isSmallScreen = isSmallScreen,
                                 isLandscape = isLandscape,
                                 titleSize = songTitleSize,
@@ -312,8 +352,13 @@ fun PlaylistSongItem(
     song: Song,
     onClick: () -> Unit,
     onRemove: () -> Unit,
-    onMoveUp: (() -> Unit)? = null,
-    onMoveDown: (() -> Unit)? = null,
+    isDragging: Boolean = false,
+    isDropTarget: Boolean = false,
+    dragOffset: Float = 0f,
+    onDragStart: () -> Unit = {},
+    onDrag: (Float) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+    onDragCancel: () -> Unit = {},
     isSmallScreen: Boolean = false,
     isLandscape: Boolean = false,
     titleSize: TextUnit,
@@ -327,9 +372,23 @@ fun PlaylistSongItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .offset { IntOffset(0, dragOffset.roundToInt()) }
+            .alpha(if (isDragging) 0.7f else 1f)
+            .scale(if (isDragging) 1.02f else if (isDropTarget) 0.98f else 1f)
+            .pointerInput(Unit) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { onDragStart() },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        onDrag(dragAmount.y)
+                    },
+                    onDragEnd = { onDragEnd() },
+                    onDragCancel = { onDragCancel() }
+                )
+            }
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xE61E1E1E)
+            containerColor = if (isDropTarget) Color(0xFF2E4E2E) else Color(0xE61E1E1E)
         ),
         shape = RoundedCornerShape(8.dp)
     ) {
@@ -408,34 +467,6 @@ fun PlaylistSongItem(
                         fontSize = subtitleSize,
                         color = Color(0xFF43A047),
                         modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                }
-            }
-
-            // Move up button
-            if (onMoveUp != null) {
-                IconButton(
-                    onClick = onMoveUp,
-                    modifier = Modifier.size(iconSize)
-                ) {
-                    Text(
-                        text = "↑",
-                        fontSize = iconFontSize,
-                        color = Color(0xFF64B5F6)
-                    )
-                }
-            }
-
-            // Move down button
-            if (onMoveDown != null) {
-                IconButton(
-                    onClick = onMoveDown,
-                    modifier = Modifier.size(iconSize)
-                ) {
-                    Text(
-                        text = "↓",
-                        fontSize = iconFontSize,
-                        color = Color(0xFF64B5F6)
                     )
                 }
             }
