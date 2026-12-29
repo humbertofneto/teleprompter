@@ -202,11 +202,35 @@ fun PlaylistDetailScreen(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(padding)
                     ) {
-                        itemsIndexed(songs) { index, song ->
+                        itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                             val isDragging = draggingIndex == index
                             val showDropIndicatorBefore = dropTargetIndex == index && draggingIndex != null && draggingIndex != index
 
-                            Column {
+                            // Animação tipo Windows Taskbar - itens se afastam quando arrasta algo entre eles
+                            val isNearDropTarget = draggingIndex != null && dropTargetIndex != null &&
+                                (index == dropTargetIndex || index == dropTargetIndex!! - 1)
+                            val extraSpacing by androidx.compose.animation.core.animateDpAsState(
+                                targetValue = if (isNearDropTarget && draggingIndex != index) 32.dp else 0.dp,
+                                animationSpec = androidx.compose.animation.core.spring(
+                                    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                                    stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                                ),
+                                label = "spacing"
+                            )
+
+                            Column(
+                                modifier = Modifier.animateItemPlacement(
+                                    animationSpec = androidx.compose.animation.core.spring(
+                                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                                        stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                                    )
+                                )
+                            ) {
+                                // Espaço extra animado (efeito de "abrir espaço")
+                                if (extraSpacing > 0.dp) {
+                                    Spacer(modifier = Modifier.height(extraSpacing))
+                                }
+
                                 // Drop indicator bar - shows WHERE the dragged item will be inserted
                                 if (showDropIndicatorBefore) {
                                     Box(
