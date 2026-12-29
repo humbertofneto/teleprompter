@@ -1299,7 +1299,7 @@ fun PlayerScreen(
                                             val toIndex = dropTargetIndex ?: index
 
                                             if (index != toIndex) {
-                                                val oldOrder = currentSong.sections.map { it.type.name.take(2) }.joinToString(",")
+                                                val oldOrder = currentSong.sections.joinToString(",") { it.type.name.take(2) }
                                                 android.util.Log.d("DRAG_DROP", "📍 DROP: index=$index → toIndex=$toIndex | Before: [$oldOrder]")
 
                                                 // Reorder sections
@@ -1312,7 +1312,7 @@ fun PlayerScreen(
                                                 val finalIndex = if (index < toIndex) toIndex - 1 else toIndex
                                                 newSections.add(finalIndex, movedSection)
 
-                                                val newOrder = newSections.map { it.type.name.take(2) }.joinToString(",")
+                                                val newOrder = newSections.joinToString(",") { it.type.name.take(2) }
                                                 android.util.Log.d("DRAG_DROP", "✅ DONE: adjusted to=$finalIndex | After: [$newOrder]")
 
                                                 // Create reordered song
