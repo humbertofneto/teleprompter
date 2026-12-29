@@ -1325,9 +1325,9 @@ fun PlayerScreen(
                                             // Calculate new offset
                                             val newOffset = dragOffset + dragAmount.y
 
-                                            // CRITICAL: Limit drag offset to prevent section from going too far up
-                                            // Use 30% of screen height as limit (responsive to all screen sizes/orientations)
-                                            val minOffset = -screenHeightPx * 0.3f
+                                            // CRITICAL: Limit drag offset to allow dragging any section to any position
+                                            // Use 2x screen height (responsive, covers most playlists without being infinite)
+                                            val minOffset = -screenHeightPx * 2f
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
