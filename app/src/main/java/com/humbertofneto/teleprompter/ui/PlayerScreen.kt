@@ -607,11 +607,12 @@ fun PlayerScreen(
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
-                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
+                // CRITICAL: Use Section object as key (not index) for stable identity across reorders
+                val sectionPositions = remember { mutableStateMapOf<com.humbertofneto.teleprompter.model.Section, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<com.humbertofneto.teleprompter.model.Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
-                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
+                        if (sectionPositions.isEmpty() || currentSong == null) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
 
@@ -624,10 +625,10 @@ fun PlayerScreen(
                         val readingLineY = currentScroll + 150f
 
                         // Active section = most advanced section that has reached the reading line
-                        // Optimized: iterate once instead of filter + maxByOrNull
                         var activeIndex = 0
-                        for ((index, position) in sectionPositions) {
-                            if (position <= readingLineY && index > activeIndex) {
+                        currentSong.sections.forEachIndexed { index, section ->
+                            val position = sectionPositions[section]
+                            if (position != null && position <= readingLineY && index > activeIndex) {
                                 activeIndex = index
                             }
                         }
@@ -655,7 +656,8 @@ fun PlayerScreen(
                                 val shouldJump = activeSectionIndex != lastActiveSectionTracked
 
                                 if (shouldJump) {
-                                    val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
+                                    val targetSection = currentSong.sections.getOrNull(currentPending)
+                                    val rawTargetPos = if (targetSection != null) sectionPositions[targetSection]?.toInt() ?: 0 else 0
                                     // Subtract offset (150px) so section appears near top but not at the very top
                                     val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -720,7 +722,8 @@ fun PlayerScreen(
                             // If reached end AND has pending, jump immediately (can't wait for section change)
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
-                                val rawTargetPos = sectionPositions[currentPending2]?.toInt() ?: 0
+                                val targetSection2 = currentSong.sections.getOrNull(currentPending2)
+                                val rawTargetPos = if (targetSection2 != null) sectionPositions[targetSection2]?.toInt() ?: 0 else 0
                                 // Subtract offset (150px) so section appears near top but not at the very top
                                 val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -1121,7 +1124,7 @@ fun PlayerScreen(
                                                         pendingSectionIndex = index
                                                     } else if (!isPlaying) {
                                                         // Not playing: instant jump (consistent with card click)
-                                                        val rawTarget = sectionPositions[index]?.toInt() ?: 0
+                                                        val rawTarget = sectionPositions[section]?.toInt() ?: 0
                                                         // Subtract offset (150px) so section appears near top but not at the very top
                                                         val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
                                                         android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
@@ -1263,8 +1266,8 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
                             .onGloballyPositioned { coordinates ->
-                                sectionPositions[index] = coordinates.positionInParent().y
-                                sectionHeights[index] = coordinates.size.height.toFloat()
+                                sectionPositions[section] = coordinates.positionInParent().y
+                                sectionHeights[section] = coordinates.size.height.toFloat()
                             }
                             .then(
                                 if (isDragging) {
@@ -1291,13 +1294,13 @@ fun PlayerScreen(
 
                                             // CRITICAL: Limit drag offset to prevent section from going above content area
                                             // This prevents the section from overlapping the header/back button
-                                            val sectionTop = sectionPositions[index] ?: 0f
+                                            val sectionTop = sectionPositions[section] ?: 0f
                                             val minOffset = -sectionTop + 50f // 50px buffer from top
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
-                                            val draggingHeight = sectionHeights[index] ?: 0f
-                                            val draggingCenterY = (sectionPositions[index] ?: 0f) + dragOffset + (draggingHeight / 2f)
+                                            val draggingHeight = sectionHeights[section] ?: 0f
+                                            val draggingCenterY = (sectionPositions[section] ?: 0f) + dragOffset + (draggingHeight / 2f)
 
                                             // Auto-scroll detection: check if dragging near screen edges
                                             val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
@@ -1316,11 +1319,11 @@ fun PlayerScreen(
                                             var newTarget = 0
 
                                             // Check each section boundary
-                                            for (i in 0 until totalSections) {
-                                                if (i == index) continue // Skip the dragging section itself
+                                            currentSong.sections.forEachIndexed { i, sec ->
+                                                if (i == index) return@forEachIndexed // Skip the dragging section itself
 
-                                                val secTop = sectionPositions[i] ?: continue
-                                                val secHeight = sectionHeights[i] ?: 0f
+                                                val secTop = sectionPositions[sec] ?: return@forEachIndexed
+                                                val secHeight = sectionHeights[sec] ?: 0f
                                                 val secBottom = secTop + secHeight
 
                                                 // If dragging center is below this section's bottom, potential drop is after it
@@ -1402,7 +1405,7 @@ fun PlayerScreen(
                                         // Simple tap - navigate to section (only if not dragging)
                                         if (draggingIndex == null) {
                                             scope.launch {
-                                                val targetPosition = sectionPositions[index] ?: 0f
+                                                val targetPosition = sectionPositions[section] ?: 0f
                                                 val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
                                                 scrollState.scrollTo(jumpTarget)
                                             }
