@@ -236,8 +236,7 @@ fun EditSongScreen(
                         onValueChange = { chordProContent = it },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 400.dp)
-                            .weight(1f, fill = false),
+                            .weight(1f),
                         textStyle = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontSize = textFieldFontSize,
@@ -261,9 +260,6 @@ fun EditSongScreen(
                             )
                         }
                     )
-
-                    // Extra space to ensure content is visible above keyboard
-                    Spacer(modifier = Modifier.height(300.dp))
                 }
             }
         }
