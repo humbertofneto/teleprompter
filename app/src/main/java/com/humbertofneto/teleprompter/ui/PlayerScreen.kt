@@ -609,8 +609,9 @@ fun PlayerScreen(
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                val sectionPositions = remember { mutableStateMapOf<Section, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Section, Float>() }
+                // Auto-recreate maps when content changes (after drag & drop save) to avoid stale data
+                val sectionPositions = remember(chordProContent) { mutableStateMapOf<Section, Float>() }
+                val sectionHeights = remember(chordProContent) { mutableStateMapOf<Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
@@ -1366,38 +1367,82 @@ fun PlayerScreen(
                                                 else -> 0 // No auto-scroll
                                             }
 
-                                            // Drop target calculation: generous threshold for intuitive dragging
-                                            // Use 40% of section height as the decision point (not exactly middle)
-                                            // This creates larger drop zones that feel more natural
+                                            // Drop target calculation: BUILD DROP ZONES IN VISUAL ORDER
+                                            // The key insight: sections may not appear in array order on screen!
+                                            // We must sort by Y position first, then find which gap we're in
                                             val totalSections = currentSong.sections.size
-                                            var newTarget = 0
                                             android.util.Log.d("DRAG_DROP", "🔍 Detecting target: draggingCenterY=${draggingCenterY.toInt()}, totalSections=$totalSections")
 
-                                            // For each non-dragging section, check if drag center is in lower 60% of it
+                                            // Step 1: Collect all sections with their screen positions (excluding dragging section)
+                                            data class SectionWithPos(val arrayIndex: Int, val section: Section, val top: Float, val height: Float)
+                                            val sectionsWithPositions = mutableListOf<SectionWithPos>()
+
                                             currentSong.sections.forEachIndexed { i, sec ->
                                                 if (i == index) {
                                                     android.util.Log.d("DRAG_DROP", "   Skip section $i (dragging)")
-                                                    return@forEachIndexed // Skip dragging section
+                                                    return@forEachIndexed
                                                 }
 
                                                 val secTop = sectionPositions[sec]
                                                 val secHeight = sectionHeights[sec]
-                                                android.util.Log.d("DRAG_DROP", "   Check section $i: top=$secTop, height=$secHeight")
+                                                android.util.Log.d("DRAG_DROP", "   Section $i: top=$secTop, height=$secHeight")
 
-                                                if (secTop == null || secHeight == null) return@forEachIndexed
-
-                                                // Decision point at 40% from top (generous lower zone)
-                                                val decisionPoint = secTop + (secHeight * 0.4f)
-
-                                                // If drag center is below 40% of this section, drop should be after it
-                                                if (draggingCenterY > decisionPoint) {
-                                                    newTarget = i + 1
-                                                    android.util.Log.d("DRAG_DROP", "   ✓ Below section $i decision point, newTarget=$newTarget")
+                                                if (secTop != null && secHeight != null) {
+                                                    sectionsWithPositions.add(SectionWithPos(i, sec, secTop, secHeight))
                                                 }
                                             }
 
-                                            // Clamp to valid range
-                                            newTarget = newTarget.coerceIn(0, totalSections - 1)
+                                            // Step 2: Sort by visual position (top Y coordinate)
+                                            val sortedSections = sectionsWithPositions.sortedBy { it.top }
+                                            android.util.Log.d("DRAG_DROP", "   Sorted visual order: ${sortedSections.map { it.arrayIndex }.joinToString(",")}")
+
+                                            // Step 3: Find which drop zone we're in
+                                            // Drop zones are defined by midpoints between adjacent sections
+                                            var newTarget = 0  // Default: before first section
+
+                                            if (sortedSections.isEmpty()) {
+                                                // No other sections, stay at current position
+                                                newTarget = index
+                                                android.util.Log.d("DRAG_DROP", "   No other sections, newTarget=$newTarget")
+                                            } else {
+                                                // Check if we're before the first section
+                                                val firstMid = sortedSections[0].top + (sortedSections[0].height * 0.5f)
+                                                if (draggingCenterY < firstMid) {
+                                                    // Before first section
+                                                    newTarget = sortedSections[0].arrayIndex
+                                                    android.util.Log.d("DRAG_DROP", "   ✓ Before first section (array index ${sortedSections[0].arrayIndex}), newTarget=$newTarget")
+                                                } else {
+                                                    // Check between which two sections we are
+                                                    var found = false
+                                                    for (i in 0 until sortedSections.size - 1) {
+                                                        val sec1 = sortedSections[i]
+                                                        val sec2 = sortedSections[i + 1]
+
+                                                        val mid1 = sec1.top + (sec1.height * 0.5f)
+                                                        val mid2 = sec2.top + (sec2.height * 0.5f)
+
+                                                        if (draggingCenterY >= mid1 && draggingCenterY < mid2) {
+                                                            // Between sec1 and sec2: insert AFTER sec1
+                                                            newTarget = sec1.arrayIndex + 1
+                                                            android.util.Log.d("DRAG_DROP", "   ✓ Between sections ${sec1.arrayIndex} and ${sec2.arrayIndex}, newTarget=$newTarget")
+                                                            found = true
+                                                            break
+                                                        }
+                                                    }
+
+                                                    if (!found) {
+                                                        // After last section
+                                                        val lastSec = sortedSections.last()
+                                                        newTarget = lastSec.arrayIndex + 1
+                                                        android.util.Log.d("DRAG_DROP", "   ✓ After last section (array index ${lastSec.arrayIndex}), newTarget=$newTarget")
+                                                    }
+                                                }
+                                            }
+
+                                            // Clamp to valid range [0, totalSections]
+                                            // Note: totalSections is the size BEFORE removal, so valid targets are 0..totalSections
+                                            // The adjustment for removal happens in onDragEnd
+                                            newTarget = newTarget.coerceIn(0, totalSections)
 
                                             if (dropTargetIndex != newTarget) {
                                                 android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $newTarget (centerY=${draggingCenterY.toInt()})")
@@ -1446,11 +1491,9 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // CRITICAL: Clear position maps IMMEDIATELY before async save
-                                                // This prevents UI from using stale positions during next drag
-                                                sectionPositions.clear()
-                                                sectionHeights.clear()
-                                                android.util.Log.d("DRAG_DROP", "🗑️ Position maps cleared")
+                                                // Position maps will be automatically recreated by remember(chordProContent)
+                                                // when chordProContent updates below, eliminating timing issues
+                                                android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
                                                 scope.launch {
                                                     try {
