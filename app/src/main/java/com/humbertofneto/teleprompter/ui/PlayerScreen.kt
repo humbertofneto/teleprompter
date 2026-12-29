@@ -1115,15 +1115,17 @@ fun PlayerScreen(
                                                         val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                         val newContent = serializer.serialize(reorderedSong)
 
+                                                        // CRITICAL: Clear position maps IMMEDIATELY before async save
+                                                        // This prevents UI from using stale positions during next drag
+                                                        sectionPositions.clear()
+                                                        sectionHeights.clear()
+                                                        android.util.Log.d("SUMMARY_DRAG", "🗑️ Position maps cleared")
+
                                                         scope.launch {
                                                             try {
                                                                 viewModel?.updateSongContent(songId!!, newContent)
                                                                 chordProContent = newContent
                                                                 baseSong = parser.parse(newContent)
-
-                                                                // CRITICAL: Clear position maps so they recalculate with new order
-                                                                sectionPositions.clear()
-                                                                sectionHeights.clear()
 
                                                                 android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
                                                             } catch (e: Exception) {
@@ -1444,15 +1446,17 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
+                                                // CRITICAL: Clear position maps IMMEDIATELY before async save
+                                                // This prevents UI from using stale positions during next drag
+                                                sectionPositions.clear()
+                                                sectionHeights.clear()
+                                                android.util.Log.d("DRAG_DROP", "🗑️ Position maps cleared")
+
                                                 scope.launch {
                                                     try {
                                                         viewModel?.updateSongContent(songId!!, newContent)
                                                         chordProContent = newContent
                                                         baseSong = parser.parse(newContent)
-
-                                                        // CRITICAL: Clear position maps so they recalculate with new order
-                                                        sectionPositions.clear()
-                                                        sectionHeights.clear()
 
                                                         android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
                                                     } catch (e: Exception) {
