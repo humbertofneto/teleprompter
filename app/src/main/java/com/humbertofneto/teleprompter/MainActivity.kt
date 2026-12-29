@@ -156,129 +156,73 @@ class MainActivity : ComponentActivity() {
                                     horizontalArrangement = Arrangement.SpaceEvenly,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    // Home button
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .clickable {
-                                                selectedTab = 0
-                                                if (currentRoute?.destination?.route != "tabs") {
-                                                    navController.navigate("tabs") {
-                                                        popUpTo("tabs") { inclusive = false }
-                                                    }
+                                    BottomNavItem(
+                                        iconRes = R.drawable.ic_home_pixel,
+                                        label = "Home",
+                                        tabIndex = 0,
+                                        selectedTab = selectedTab,
+                                        iconSize = iconSize,
+                                        labelFontSize = labelFontSize,
+                                        onClick = {
+                                            selectedTab = 0
+                                            if (currentRoute?.destination?.route != "tabs") {
+                                                navController.navigate("tabs") {
+                                                    popUpTo("tabs") { inclusive = false }
                                                 }
                                             }
-                                            .padding(vertical = 8.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_home_pixel),
-                                            contentDescription = "Home",
-                                            modifier = Modifier.size(iconSize),
-                                            tint = if (selectedTab == 0) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "Home",
-                                            fontSize = labelFontSize,
-                                            color = if (selectedTab == 0) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                    }
+                                        }
+                                    )
 
-                                    // Songs button
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .clickable {
-                                                selectedTab = 1
-                                                if (currentRoute?.destination?.route != "tabs") {
-                                                    navController.navigate("tabs") {
-                                                        popUpTo("tabs") { inclusive = false }
-                                                    }
+                                    BottomNavItem(
+                                        iconRes = R.drawable.ic_library_pixel,
+                                        label = "Songs",
+                                        tabIndex = 1,
+                                        selectedTab = selectedTab,
+                                        iconSize = iconSize,
+                                        labelFontSize = labelFontSize,
+                                        onClick = {
+                                            selectedTab = 1
+                                            if (currentRoute?.destination?.route != "tabs") {
+                                                navController.navigate("tabs") {
+                                                    popUpTo("tabs") { inclusive = false }
                                                 }
                                             }
-                                            .padding(vertical = 8.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_library_pixel),
-                                            contentDescription = "Songs",
-                                            modifier = Modifier.size(iconSize),
-                                            tint = if (selectedTab == 1) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "Songs",
-                                            fontSize = labelFontSize,
-                                            color = if (selectedTab == 1) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                    }
+                                        }
+                                    )
 
-                                    // Gig button
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .clickable {
-                                                selectedTab = 2
-                                                if (currentRoute?.destination?.route != "tabs") {
-                                                    navController.navigate("tabs") {
-                                                        popUpTo("tabs") { inclusive = false }
-                                                    }
+                                    BottomNavItem(
+                                        iconRes = R.drawable.ic_gig_pixel,
+                                        label = "Gig",
+                                        tabIndex = 2,
+                                        selectedTab = selectedTab,
+                                        iconSize = iconSize,
+                                        labelFontSize = labelFontSize,
+                                        onClick = {
+                                            selectedTab = 2
+                                            if (currentRoute?.destination?.route != "tabs") {
+                                                navController.navigate("tabs") {
+                                                    popUpTo("tabs") { inclusive = false }
                                                 }
                                             }
-                                            .padding(vertical = 8.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_gig_pixel),
-                                            contentDescription = "Gig",
-                                            modifier = Modifier.size(iconSize),
-                                            tint = if (selectedTab == 2) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "Gig",
-                                            fontSize = labelFontSize,
-                                            color = if (selectedTab == 2) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                    }
+                                        }
+                                    )
 
-                                    // Config button
-                                    Column(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .clickable {
-                                                selectedTab = 3
-                                                if (currentRoute?.destination?.route != "tabs") {
-                                                    navController.navigate("tabs") {
-                                                        popUpTo("tabs") { inclusive = false }
-                                                    }
+                                    BottomNavItem(
+                                        iconRes = R.drawable.ic_config_pixel,
+                                        label = "Config",
+                                        tabIndex = 3,
+                                        selectedTab = selectedTab,
+                                        iconSize = iconSize,
+                                        labelFontSize = labelFontSize,
+                                        onClick = {
+                                            selectedTab = 3
+                                            if (currentRoute?.destination?.route != "tabs") {
+                                                navController.navigate("tabs") {
+                                                    popUpTo("tabs") { inclusive = false }
                                                 }
                                             }
-                                            .padding(vertical = 8.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_config_pixel),
-                                            contentDescription = "Config",
-                                            modifier = Modifier.size(iconSize),
-                                            tint = if (selectedTab == 3) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "Config",
-                                            fontSize = labelFontSize,
-                                            color = if (selectedTab == 3) Color(0xFF43A047) else Color(0xFF9E9E9E)
-                                        )
-                                    }
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -607,5 +551,42 @@ class MainActivity : ComponentActivity() {
         } catch (_: Exception) {
             false
         }
+    }
+}
+
+@Composable
+private fun BottomNavItem(
+    iconRes: Int,
+    label: String,
+    tabIndex: Int,
+    selectedTab: Int,
+    iconSize: androidx.compose.ui.unit.Dp,
+    labelFontSize: androidx.compose.ui.unit.TextUnit,
+    onClick: () -> Unit
+) {
+    val isSelected = selectedTab == tabIndex
+    val tintColor = if (isSelected) Color(0xFF43A047) else Color(0xFF9E9E9E)
+
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = label,
+            modifier = Modifier.size(iconSize),
+            tint = tintColor
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontSize = labelFontSize,
+            color = tintColor
+        )
     }
 }

@@ -60,8 +60,8 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
             )
         }
 
-        // Insert all entries in a single transaction (atomic operation)
-        playlistDao.addMultipleSongsTransactional(entries)
+        // Insert all entries in a single batch operation (more efficient)
+        playlistDao.addMultipleSongsToPlaylist(entries)
     }
 
     suspend fun removeSongFromPlaylist(playlistId: Int, songId: Int) {
