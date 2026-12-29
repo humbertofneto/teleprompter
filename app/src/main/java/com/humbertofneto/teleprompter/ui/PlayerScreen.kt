@@ -882,6 +882,17 @@ fun PlayerScreen(
                         var tempVerseCount = 0
                         currentSong.sections.forEachIndexed { index, section ->
                             key(index) {
+                                // Drop indicator bar - show BEFORE the drop target position
+                                if (summaryDropTargetIndex == index && draggingSummaryIndex != null && draggingSummaryIndex != index) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(4.dp)
+                                            .height(summaryCircleSize * 0.8f)
+                                            .background(Color(0xFF43A047), shape = RoundedCornerShape(2.dp))
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                }
+
                                 // Count verses for numbering
                                 if (section.type == SectionType.VERSE) {
                                     tempVerseCount++
@@ -983,7 +994,6 @@ fun PlayerScreen(
                             }
 
                             val isDraggingSummary = draggingSummaryIndex == index
-                            val isDropTargetSummary = summaryDropTargetIndex == index
 
                             Box(
                                 modifier = Modifier
@@ -992,14 +1002,10 @@ fun PlayerScreen(
                                             Modifier.offset(x = with(LocalDensity.current) { summaryDragOffset.toDp() })
                                         } else Modifier
                                     )
-                                    .alpha(if (isDraggingSummary) 0.7f else if (draggingSummaryIndex != null && !isDropTargetSummary) 0.5f else pulseAlpha)
+                                    .alpha(if (isDraggingSummary) 0.7f else if (draggingSummaryIndex != null) 0.5f else pulseAlpha)
                                     .scale(if (isDraggingSummary) 1.1f else 1f)
                                     .size(height = summaryCircleSize, width = summaryCircleWidth)
-                                    .border(
-                                        width = if (isDropTargetSummary && draggingSummaryIndex != null && draggingSummaryIndex != index) 3.dp else 2.dp,
-                                        color = if (isDropTargetSummary && draggingSummaryIndex != null && draggingSummaryIndex != index) Color(0xFF43A047) else circleColor,
-                                        shape = RoundedCornerShape(50)
-                                    )
+                                    .border(2.dp, circleColor, RoundedCornerShape(50))
                                     .background(Color(0xFF0E0E0E))
                                     .pointerInput(index) {
                                         detectDragGesturesAfterLongPress(
