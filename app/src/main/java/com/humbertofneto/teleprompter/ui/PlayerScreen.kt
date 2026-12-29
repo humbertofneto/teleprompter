@@ -609,9 +609,10 @@ fun PlayerScreen(
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                // Auto-recreate maps when content changes (after drag & drop save) to avoid stale data
-                val sectionPositions = remember(chordProContent) { mutableStateMapOf<Section, Float>() }
-                val sectionHeights = remember(chordProContent) { mutableStateMapOf<Section, Float>() }
+                // Auto-recreate maps when baseSong changes (not chordProContent!) to avoid timing issues
+                // baseSong changes after async parse, ensuring currentSong.sections is correct before maps are recreated
+                val sectionPositions = remember(baseSong) { mutableStateMapOf<Section, Float>() }
+                val sectionHeights = remember(baseSong) { mutableStateMapOf<Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
