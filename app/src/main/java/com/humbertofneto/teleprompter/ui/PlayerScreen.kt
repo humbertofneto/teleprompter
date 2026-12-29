@@ -1083,12 +1083,19 @@ fun PlayerScreen(
 
                                                         // Simple reorder: remove from old position, insert at new position
                                                         val newSections = currentSong.sections.toMutableList()
+
+                                                        // LOG: Original order
+                                                        android.util.Log.d("SUMMARY_DRAG", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${s.type}" }.joinToString(", ")}")
+
                                                         val movedSection = newSections.removeAt(index)
+                                                        android.util.Log.d("SUMMARY_DRAG", "REMOVED ${movedSection.type} from $index")
+                                                        android.util.Log.d("SUMMARY_DRAG", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${s.type}" }.joinToString(", ")}")
 
                                                         // After removeAt, if moving down, adjust target
                                                         val adjustedTarget = if (toIndex > index) toIndex - 1 else toIndex
                                                         newSections.add(adjustedTarget, movedSection)
 
+                                                        android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $adjustedTarget: ${newSections.mapIndexed { i, s -> "$i:${s.type}" }.joinToString(", ")}")
                                                         android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $adjustedTarget")
 
                                                         // Create reordered song
@@ -1385,12 +1392,19 @@ fun PlayerScreen(
 
                                                 // Simple reorder: remove from old position, insert at new position
                                                 val newSections = currentSong.sections.toMutableList()
+
+                                                // LOG: Original order
+                                                android.util.Log.d("DRAG_DROP", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${s.type}" }.joinToString(", ")}")
+
                                                 val movedSection = newSections.removeAt(index)
+                                                android.util.Log.d("DRAG_DROP", "REMOVED ${movedSection.type} from $index")
+                                                android.util.Log.d("DRAG_DROP", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${s.type}" }.joinToString(", ")}")
 
                                                 // After removeAt, if we're moving down, adjust target
                                                 val adjustedTarget = if (toIndex > index) toIndex - 1 else toIndex
                                                 newSections.add(adjustedTarget, movedSection)
 
+                                                android.util.Log.d("DRAG_DROP", "AFTER ADD at $adjustedTarget: ${newSections.mapIndexed { i, s -> "$i:${s.type}" }.joinToString(", ")}")
                                                 android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $adjustedTarget")
 
                                                 // Create reordered song
