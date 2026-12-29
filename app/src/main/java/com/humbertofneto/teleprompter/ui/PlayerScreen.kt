@@ -1085,11 +1085,11 @@ fun PlayerScreen(
                                                         val newSections = currentSong.sections.toMutableList()
 
                                                         // LOG: Original order (with first words to distinguish sections)
-                                                        val sectionLabel = { s: com.humbertofneto.teleprompter.model.Section ->
+                                                        val sectionLabel = { s: Section ->
                                                             val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
                                                                 when (it) {
-                                                                    is com.humbertofneto.teleprompter.model.LinePart.Text -> it.text
-                                                                    is com.humbertofneto.teleprompter.model.LinePart.ChordedText -> it.text
+                                                                    is LinePart.Text -> it.text
+                                                                    is LinePart.ChordedText -> it.text
                                                                 }
                                                             }?.take(15) ?: ""
                                                             "${s.type}(${preview}...)"
@@ -1403,11 +1403,11 @@ fun PlayerScreen(
                                                 val newSections = currentSong.sections.toMutableList()
 
                                                 // LOG: Original order (with first words to distinguish sections)
-                                                val sectionLabel = { s: com.humbertofneto.teleprompter.model.Section ->
+                                                val sectionLabel = { s: Section ->
                                                     val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
                                                         when (it) {
-                                                            is com.humbertofneto.teleprompter.model.LinePart.Text -> it.text
-                                                            is com.humbertofneto.teleprompter.model.LinePart.ChordedText -> it.text
+                                                            is LinePart.Text -> it.text
+                                                            is LinePart.ChordedText -> it.text
                                                         }
                                                     }?.take(15) ?: ""
                                                     "${s.type}(${preview}...)"
