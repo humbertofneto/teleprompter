@@ -1325,10 +1325,10 @@ fun PlayerScreen(
                                             // Calculate new offset
                                             val newOffset = dragOffset + dragAmount.y
 
-                                            // CRITICAL: Limit drag offset to prevent section from going above content area
-                                            // This prevents the section from overlapping the header/back button
-                                            val sectionTop = sectionPositions[section] ?: 0f
-                                            val minOffset = -sectionTop + 10f // 10px buffer from top (generous for dragging)
+                                            // CRITICAL: Limit drag offset to prevent section from going too far up
+                                            // Use fixed absolute limit (not relative to section position)
+                                            // -400px allows dragging up freely to detect all targets above
+                                            val minOffset = -400f
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
