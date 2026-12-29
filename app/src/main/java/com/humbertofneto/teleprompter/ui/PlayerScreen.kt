@@ -1119,22 +1119,15 @@ fun PlayerScreen(
                                                         val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                         val newContent = serializer.serialize(reorderedSong)
 
-                                                        // CRITICAL: Recalculate expected positions after reordering
-                                                        // Same as main drag & drop to prevent stale position bugs
-                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 Recalculating expected positions after reorder...")
-
-                                                        val firstSectionTop = currentSong.sections.firstOrNull()?.let { sectionPositions[it] } ?: 64f
-                                                        var runningY = firstSectionTop
-
-                                                        for (sec in newSections) {
-                                                            val height = sectionHeights[sec] ?: 0f
-                                                            sectionPositions[sec] = runningY
-                                                            runningY += height + 50f
-                                                        }
+                                                        // CRITICAL: Clear position/height maps to force repopulation
+                                                        // Don't recalculate manually - let onGloballyPositioned populate with REAL positions
+                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 Clearing position maps to force repopulation")
+                                                        sectionPositions.clear()
+                                                        sectionHeights.clear()
 
                                                         // Update baseSong immediately so UI recomposes with new order
                                                         baseSong = reorderedSong
-                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated with recalculated positions")
+                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated, waiting for onGloballyPositioned")
 
                                                         scope.launch {
                                                             try {
@@ -1489,26 +1482,16 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // CRITICAL: Recalculate expected positions after reordering
-                                                // If we don't do this, dragging immediately after a drop will use
-                                                // OLD positions, causing wrong drop target calculations
-                                                android.util.Log.d("DRAG_DROP", "🔄 Recalculating expected positions after reorder...")
-
-                                                // Find first section's current top (or use default)
-                                                val firstSectionTop = currentSong.sections.firstOrNull()?.let { sectionPositions[it] } ?: 64f
-                                                var runningY = firstSectionTop
-
-                                                for (sec in newSections) {
-                                                    val height = sectionHeights[sec] ?: 0f
-                                                    sectionPositions[sec] = runningY
-                                                    android.util.Log.d("DRAG_DROP", "   ${sec.type}: top=$runningY")
-                                                    // Add height + spacing (16dp vertical padding * 2 = 32dp ~= 50px at typical density)
-                                                    runningY += height + 50f
-                                                }
+                                                // CRITICAL: Clear position/height maps so they get repopulated by onGloballyPositioned
+                                                // DON'T try to recalculate positions manually - the math is wrong (missing padding/spacing)
+                                                // Instead, force UI to repopulate maps with REAL positions on next render
+                                                android.util.Log.d("DRAG_DROP", "🔄 Clearing position maps to force repopulation")
+                                                sectionPositions.clear()
+                                                sectionHeights.clear()
 
                                                 // Update baseSong immediately so UI recomposes with new order
                                                 baseSong = reorderedSong
-                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated with recalculated positions")
+                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated, waiting for onGloballyPositioned to repopulate positions")
 
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
