@@ -609,8 +609,8 @@ fun PlayerScreen(
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                val sectionPositions = remember { mutableStateMapOf<com.humbertofneto.teleprompter.model.Section, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<com.humbertofneto.teleprompter.model.Section, Float>() }
+                val sectionPositions = remember { mutableStateMapOf<Section, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
@@ -782,7 +782,7 @@ fun PlayerScreen(
                 }
 
                 // Helper function to abbreviate section labels for summary circles
-                fun abbreviateLabel(section: com.humbertofneto.teleprompter.model.Section, verseNumber: Int): String {
+                fun abbreviateLabel(section: Section, verseNumber: Int): String {
                     // If custom label exists, try to abbreviate it intelligently
                     val customLabel = section.label
                     if (customLabel != null) {
