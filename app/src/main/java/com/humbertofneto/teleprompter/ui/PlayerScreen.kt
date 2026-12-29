@@ -1084,6 +1084,11 @@ fun PlayerScreen(
                                                                 viewModel?.updateSongContent(songId!!, newContent)
                                                                 chordProContent = newContent
                                                                 baseSong = parser.parse(newContent)
+
+                                                                // CRITICAL: Clear position maps so they recalculate with new order
+                                                                sectionPositions.clear()
+                                                                sectionHeights.clear()
+
                                                                 android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
                                                             } catch (e: Exception) {
                                                                 android.util.Log.e("SUMMARY_DRAG", "❌ Save failed: ${e.message}")
@@ -1356,6 +1361,11 @@ fun PlayerScreen(
                                                         viewModel?.updateSongContent(songId!!, newContent)
                                                         chordProContent = newContent
                                                         baseSong = parser.parse(newContent)
+
+                                                        // CRITICAL: Clear position maps so they recalculate with new order
+                                                        sectionPositions.clear()
+                                                        sectionHeights.clear()
+
                                                         android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
                                                     } catch (e: Exception) {
                                                         android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
