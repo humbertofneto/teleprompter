@@ -119,7 +119,7 @@ fun ConfigScreen() {
                         color = Color(0xFF9E9E9E)
                     )
                     Text(
-                        text = "2.0.1",
+                        text = "2.1.0",
                         fontSize = valueSize,
                         color = Color.White
                     )
