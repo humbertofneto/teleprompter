@@ -15,12 +15,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -51,22 +52,39 @@ fun PlaylistDetailScreen(
 
     // Drag & drop states
     var draggingIndex by remember { mutableStateOf<Int?>(null) }
-    var dragOffset by remember { mutableStateOf(0f) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
+
+    // Auto-scroll state for drag & drop
+    var autoScrollDirection by remember { mutableIntStateOf(0) } // -1 = up, 0 = none, 1 = down
+
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    // Auto-scroll while dragging
+    LaunchedEffect(autoScrollDirection) {
+        while (autoScrollDirection != 0) {
+            val scrollAmount = autoScrollDirection * 15f // pixels per frame
+            listState.scroll {
+                scrollBy(scrollAmount)
+            }
+            delay(16.milliseconds) // ~60fps
+        }
+    }
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // RESPONSIVE SIZING - Calculate based on actual screen width
+    @Suppress("UnusedBoxWithConstraintsScope")
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenWidth = maxWidth
+        val screenHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
 
         // Base size calculation - similar to LibraryScreen
         val baseFontPx = (screenWidth.value / 25).coerceIn(14f, 20f)
 
         // Responsive sizes
         val headerPadding = if (isLandscape) 8.dp else 16.dp
-        val backButtonSize = (baseFontPx * 0.85f).sp
         val titleSize = (baseFontPx * 1.3f).sp
         val countSize = (baseFontPx * 0.7f).sp
 
@@ -174,21 +192,48 @@ fun PlaylistDetailScreen(
                 }
             }
         } else {
+            @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isSmallScreen = maxWidth < 400.dp
                 val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
 
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Song list with move up/down buttons
+                    // Song list with drag & drop reordering
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(padding)
                     ) {
-                        itemsIndexed(songs) { index, song ->
+                        itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                             val isDragging = draggingIndex == index
                             val showDropIndicatorBefore = dropTargetIndex == index && draggingIndex != null && draggingIndex != index
 
-                            Column {
+                            // Windows Taskbar-style animation - items open space when dragging between them
+                            val isNearDropTarget = draggingIndex != null && dropTargetIndex != null &&
+                                (index == dropTargetIndex || index == dropTargetIndex!! - 1)
+                            val extraSpacing by androidx.compose.animation.core.animateDpAsState(
+                                targetValue = if (isNearDropTarget && draggingIndex != index) 32.dp else 0.dp,
+                                animationSpec = androidx.compose.animation.core.spring(
+                                    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                                    stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                                ),
+                                label = "spacing"
+                            )
+
+                            @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+                            Column(
+                                modifier = Modifier.animateItemPlacement(
+                                    animationSpec = androidx.compose.animation.core.spring(
+                                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                                        stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                                    )
+                                )
+                            ) {
+                                // Animated extra spacing - creates "open space" effect
+                                if (extraSpacing > 0.dp) {
+                                    Spacer(modifier = Modifier.height(extraSpacing))
+                                }
+
                                 // Drop indicator bar - shows WHERE the dragged item will be inserted
                                 if (showDropIndicatorBefore) {
                                     Box(
@@ -206,7 +251,6 @@ fun PlaylistDetailScreen(
                                     onClick = { onPlaySong(song.id) },
                                     onRemove = { onRemoveSong(song) },
                                     isDragging = isDragging,
-                                    dragOffset = 0f, // No visual offset - keep in place
                                     onDragStart = {
                                         draggingIndex = index
                                         dragOffset = 0f
@@ -217,9 +261,22 @@ fun PlaylistDetailScreen(
                                         if (draggingIndex == index) {
                                             dragOffset += delta
 
+                                            // Auto-scroll detection: check if dragging near screen edges
+                                            val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
+                                            // Calculate current drag position on screen
+                                            val firstVisibleItemIndex = listState.firstVisibleItemIndex
+                                            val firstVisibleItemOffset = listState.firstVisibleItemScrollOffset
+                                            val estimatedItemHeightPx = 224f
+                                            val dragScreenY = (index - firstVisibleItemIndex) * estimatedItemHeightPx - firstVisibleItemOffset + dragOffset
+
+                                            autoScrollDirection = when {
+                                                dragScreenY < autoScrollZone && listState.canScrollBackward -> -1 // Near top
+                                                dragScreenY > screenHeightPx - autoScrollZone && listState.canScrollForward -> 1 // Near bottom
+                                                else -> 0 // No auto-scroll
+                                            }
+
                                             // Calculate target position based on drag distance
                                             // Estimate: average card ~200px + spacer ~24px = ~224px per item
-                                            val estimatedItemHeightPx = 224f
                                             val positionChange = (dragOffset / estimatedItemHeightPx).roundToInt()
                                             val newTarget = (index + positionChange).coerceIn(0, songs.size - 1)
 
@@ -251,12 +308,14 @@ fun PlaylistDetailScreen(
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     },
                                     onDragCancel = {
                                         android.util.Log.d("PLAYLIST_DRAG", "Drag cancelled")
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     },
                                     isSmallScreen = isSmallScreen,
                                     isLandscape = isLandscape,
@@ -385,7 +444,6 @@ fun PlaylistSongItem(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     isDragging: Boolean = false,
-    dragOffset: Float = 0f,
     onDragStart: () -> Unit = {},
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
@@ -456,7 +514,7 @@ fun PlaylistSongItem(
                         if (!song.key.isNullOrBlank()) {
                             append(" - ")
                             withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
-                                append("${song.key}")
+                                append(song.key)
                             }
                         }
                     },
@@ -532,6 +590,7 @@ fun AddSongsDialog(
 
     var selectedSongs by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
+    @Suppress("UnusedBoxWithConstraintsScope")
     BoxWithConstraints {
         val isSmallScreen = maxWidth < 360.dp
         val titleSize = if (isSmallScreen) 16.sp else 18.sp

@@ -354,9 +354,22 @@ fun PlayerScreen(
     var summaryDragOffset by remember { mutableFloatStateOf(0f) }
     var summaryDropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
+    // Auto-scroll state for drag & drop
+    var autoScrollDirection by remember { mutableIntStateOf(0) } // -1 = up, 0 = none, 1 = down
+
     val scope = rememberCoroutineScope()
 
     val scrollState = rememberScrollState()
+
+    // Auto-scroll while dragging
+    LaunchedEffect(autoScrollDirection) {
+        while (autoScrollDirection != 0) {
+            val scrollAmount = autoScrollDirection * 15 // pixels per frame
+            val newValue = (scrollState.value + scrollAmount).coerceIn(0, scrollState.maxValue)
+            scrollState.animateScrollTo(newValue)
+            delay(16.milliseconds) // ~60fps
+        }
+    }
 
     // State for pending section navigation (when user clicks summary circle during playback)
     // MUST be defined here (not inside BoxWithConstraints) so auto-scroll can access it
@@ -581,6 +594,8 @@ fun PlayerScreen(
                     .fillMaxWidth()
             ) {
                 val density = LocalDensity.current
+                val screenHeightPx = with(density) { maxHeight.toPx() }
+
                 // Calculate available width considering ALL paddings: contentPadding, cardInnerPadding, border, and safety margin
                 val totalHorizontalPadding = with(density) {
                     (contentPadding * 2).toPx() + (cardInnerPadding * 2).toPx() + (2.dp * 2).toPx() // border width
@@ -1269,6 +1284,17 @@ fun PlayerScreen(
                                             val draggingHeight = sectionHeights[index] ?: 0f
                                             val draggingCenterY = (sectionPositions[index] ?: 0f) + dragOffset + (draggingHeight / 2f)
 
+                                            // Auto-scroll detection: check if dragging near screen edges
+                                            val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
+                                            val draggingScreenY = draggingCenterY - scrollState.value
+
+                                            autoScrollDirection = when {
+                                                draggingScreenY < autoScrollZone && scrollState.value > 0 -> -1 // Near top, scroll up
+                                                draggingScreenY > screenHeightPx - autoScrollZone &&
+                                                    scrollState.value < scrollState.maxValue -> 1 // Near bottom, scroll down
+                                                else -> 0 // No auto-scroll
+                                            }
+
                                             // Find which section the dragging center is closest to
                                             val sortedIndices = sectionPositions.keys.sorted()
                                             var targetIndex = index
@@ -1339,12 +1365,14 @@ fun PlayerScreen(
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     },
                                     onDragCancel = {
                                         // Reset drag state on cancel
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     }
                                 )
                             }
