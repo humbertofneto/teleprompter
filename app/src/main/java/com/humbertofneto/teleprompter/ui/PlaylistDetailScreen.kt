@@ -63,7 +63,7 @@ fun PlaylistDetailScreen(
     // Auto-scroll while dragging
     LaunchedEffect(autoScrollDirection) {
         while (autoScrollDirection != 0) {
-            val scrollAmount = autoScrollDirection * 15f // pixels per frame
+            val scrollAmount = autoScrollDirection * 60f // pixels per frame - increased for better responsiveness
             listState.scroll {
                 scrollBy(scrollAmount)
             }
