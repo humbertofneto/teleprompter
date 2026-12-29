@@ -1313,21 +1313,21 @@ fun PlayerScreen(
                                                 else -> 0 // No auto-scroll
                                             }
 
-                                            // Simple gap-based drop target calculation
-                                            // Find which gap (space between sections) the dragging center is in
+                                            // Drop target calculation: find which section the drag center is closest to
+                                            // Use the MIDDLE of each section as the decision point
                                             val totalSections = currentSong.sections.size
                                             var newTarget = 0
 
-                                            // Check each section boundary
+                                            // For each non-dragging section, check if drag center is below its middle
                                             currentSong.sections.forEachIndexed { i, sec ->
-                                                if (i == index) return@forEachIndexed // Skip the dragging section itself
+                                                if (i == index) return@forEachIndexed // Skip dragging section
 
                                                 val secTop = sectionPositions[sec] ?: return@forEachIndexed
                                                 val secHeight = sectionHeights[sec] ?: 0f
-                                                val secBottom = secTop + secHeight
+                                                val secMiddle = secTop + (secHeight / 2f)
 
-                                                // If dragging center is below this section's bottom, potential drop is after it
-                                                if (draggingCenterY > secBottom) {
+                                                // If drag center is below the middle of this section, drop should be after it
+                                                if (draggingCenterY > secMiddle) {
                                                     newTarget = i + 1
                                                 }
                                             }
