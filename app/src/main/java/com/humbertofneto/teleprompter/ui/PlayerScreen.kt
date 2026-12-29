@@ -609,10 +609,10 @@ fun PlayerScreen(
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                // Auto-recreate maps when baseSong changes (not chordProContent!) to avoid timing issues
-                // baseSong changes after async parse, ensuring currentSong.sections is correct before maps are recreated
-                val sectionPositions = remember(baseSong) { mutableStateMapOf<Section, Float>() }
-                val sectionHeights = remember(baseSong) { mutableStateMapOf<Section, Float>() }
+                // DON'T use remember(baseSong) - would clear maps on update, breaking subsequent drags
+                // Let old Section objects naturally garbage collect when no longer referenced
+                val sectionPositions = remember { mutableStateMapOf<Section, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
@@ -1374,6 +1374,7 @@ fun PlayerScreen(
                                             // Build list of ALL sections with their Y positions
                                             data class SectionPos(val arrayIndex: Int, val centerY: Float)
                                             val allSectionsWithY = mutableListOf<SectionPos>()
+                                            var hasAllPositions = true
 
                                             currentSong.sections.forEachIndexed { i, sec ->
                                                 val y = if (i == index) {
@@ -1385,7 +1386,10 @@ fun PlayerScreen(
                                                     val height = sectionHeights[sec]
                                                     if (top != null && height != null) {
                                                         top + (height / 2f)
-                                                    } else null
+                                                    } else {
+                                                        hasAllPositions = false
+                                                        null
+                                                    }
                                                 }
 
                                                 if (y != null) {
@@ -1394,13 +1398,22 @@ fun PlayerScreen(
                                                 }
                                             }
 
-                                            // Sort by Y position - this is the desired final order!
-                                            val desiredOrder = allSectionsWithY.sortedBy { it.centerY }
-                                            android.util.Log.d("DRAG_DROP", "   Desired order: ${desiredOrder.map { it.arrayIndex }.joinToString(",")}")
+                                            // CRITICAL: If any section is missing position data, DON'T reorder
+                                            // This prevents bugs when dragging immediately after another drag
+                                            // (before onGloballyPositioned has repopulated the maps)
+                                            val newTarget = if (!hasAllPositions) {
+                                                android.util.Log.d("DRAG_DROP", "   ⚠️ Missing position data, keeping at index $index")
+                                                index  // Stay at current position
+                                            } else {
+                                                // Sort by Y position - this is the desired final order!
+                                                val desiredOrder = allSectionsWithY.sortedBy { it.centerY }
+                                                android.util.Log.d("DRAG_DROP", "   Desired order: ${desiredOrder.map { it.arrayIndex }.joinToString(",")}")
 
-                                            // Find where the dragging section ended up in this order
-                                            val newTarget = desiredOrder.indexOfFirst { it.arrayIndex == index }
-                                            android.util.Log.d("DRAG_DROP", "   📍 Dragging section should be at position $newTarget")
+                                                // Find where the dragging section ended up in this order
+                                                val pos = desiredOrder.indexOfFirst { it.arrayIndex == index }
+                                                android.util.Log.d("DRAG_DROP", "   📍 Dragging section should be at position $pos")
+                                                pos
+                                            }
 
                                             // Note: newTarget is the FINAL position (after reordering)
                                             // The reorder logic below will handle the remove+insert
@@ -1449,19 +1462,19 @@ fun PlayerScreen(
                                                 android.util.Log.d("DRAG_DROP", "AFTER ADD at $insertPos: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
                                                 android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $insertPos")
 
-                                                // Create reordered song
+                                                // Create reordered song (same Section objects, new order)
                                                 val reorderedSong = currentSong.copy(sections = newSections)
 
                                                 // Serialize
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // CRITICAL: Update baseSong IMMEDIATELY (synchronously) so UI reflects new order
-                                                // Then clear position maps to force recalculation with correct section order
+                                                // Update baseSong immediately so UI recomposes with new order
+                                                // Position maps still have old positions, but onGloballyPositioned
+                                                // will repopulate them on next render. If user drags again before
+                                                // that happens, the hasAllPositions check will prevent bad reordering.
                                                 baseSong = reorderedSong
-                                                sectionPositions.clear()
-                                                sectionHeights.clear()
-                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated and position maps cleared")
+                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated immediately")
 
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
