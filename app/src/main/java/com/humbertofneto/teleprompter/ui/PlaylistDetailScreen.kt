@@ -65,7 +65,7 @@ fun PlaylistDetailScreen(
     LaunchedEffect(autoScrollDirection) {
         while (autoScrollDirection != 0) {
             val scrollAmount = autoScrollDirection * 15f // pixels per frame
-            listState.scrollBy(scrollAmount)
+            listState.animateScrollBy(scrollAmount)
             kotlinx.coroutines.delay(16) // ~60fps
         }
     }

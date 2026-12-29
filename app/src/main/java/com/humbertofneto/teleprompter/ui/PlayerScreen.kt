@@ -365,7 +365,8 @@ fun PlayerScreen(
     LaunchedEffect(autoScrollDirection) {
         while (autoScrollDirection != 0) {
             val scrollAmount = autoScrollDirection * 15 // pixels per frame
-            scrollState.scrollBy(scrollAmount.toFloat())
+            val newValue = (scrollState.value + scrollAmount).coerceIn(0, scrollState.maxValue)
+            scrollState.scrollTo(newValue)
             kotlinx.coroutines.delay(16) // ~60fps
         }
     }
