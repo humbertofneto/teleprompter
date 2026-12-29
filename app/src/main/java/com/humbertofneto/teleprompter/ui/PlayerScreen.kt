@@ -1338,9 +1338,11 @@ fun PlayerScreen(
                                     },
                                     onDrag = { change, dragAmount ->
                                         change.consume()
+                                        android.util.Log.d("DRAG_DROP", "⚡ onDrag called: index=$index, dragAmount=${dragAmount.y.toInt()}px")
                                         if (draggingIndex == index) {
                                             // Calculate new offset
                                             val newOffset = dragOffset + dragAmount.y
+                                            android.util.Log.d("DRAG_DROP", "📏 newOffset=$newOffset, dragOffset=$dragOffset")
 
                                             // CRITICAL: Limit drag offset to allow dragging any section to any position
                                             // Use 2x screen height (responsive, covers most playlists without being infinite)
@@ -1367,19 +1369,28 @@ fun PlayerScreen(
                                             // This creates larger drop zones that feel more natural
                                             val totalSections = currentSong.sections.size
                                             var newTarget = 0
+                                            android.util.Log.d("DRAG_DROP", "🔍 Detecting target: draggingCenterY=${draggingCenterY.toInt()}, totalSections=$totalSections")
 
                                             // For each non-dragging section, check if drag center is in lower 60% of it
                                             currentSong.sections.forEachIndexed { i, sec ->
-                                                if (i == index) return@forEachIndexed // Skip dragging section
+                                                if (i == index) {
+                                                    android.util.Log.d("DRAG_DROP", "   Skip section $i (dragging)")
+                                                    return@forEachIndexed // Skip dragging section
+                                                }
 
-                                                val secTop = sectionPositions[sec] ?: return@forEachIndexed
-                                                val secHeight = sectionHeights[sec] ?: 0f
+                                                val secTop = sectionPositions[sec]
+                                                val secHeight = sectionHeights[sec]
+                                                android.util.Log.d("DRAG_DROP", "   Check section $i: top=$secTop, height=$secHeight")
+
+                                                if (secTop == null || secHeight == null) return@forEachIndexed
+
                                                 // Decision point at 40% from top (generous lower zone)
                                                 val decisionPoint = secTop + (secHeight * 0.4f)
 
                                                 // If drag center is below 40% of this section, drop should be after it
                                                 if (draggingCenterY > decisionPoint) {
                                                     newTarget = i + 1
+                                                    android.util.Log.d("DRAG_DROP", "   ✓ Below section $i decision point, newTarget=$newTarget")
                                                 }
                                             }
 
