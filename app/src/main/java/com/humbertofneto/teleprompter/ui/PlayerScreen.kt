@@ -783,6 +783,7 @@ fun PlayerScreen(
                             lower.contains("interlude") -> "IN"
                             lower.contains("intro") -> "I"
                             lower.contains("outro") -> "O"
+                            lower.contains("ending") -> "EN"
                             lower.contains("instrumental") || lower.contains("inst") -> "INST"
                             lower.contains("tab") -> "T"
                             // If label doesn't match patterns, use first 1-2 chars
@@ -797,6 +798,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
                         SectionType.OUTRO -> "O"
+                        SectionType.ENDING -> "EN"
                         SectionType.INTERLUDE -> "IN"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "T"
@@ -895,6 +897,7 @@ fun PlayerScreen(
                                 SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                                 SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                                 SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                                SectionType.ENDING -> Color(0xFFEC407A) // Pink
                                 SectionType.INTERLUDE -> Color(0xFF26C6DA) // Cyan
                                 SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                                 SectionType.TAB -> Color(0xFF78909C) // Blue-gray
@@ -1147,6 +1150,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> "BRIDGE"
                         SectionType.INTRO -> "INTRO"
                         SectionType.OUTRO -> "OUTRO"
+                        SectionType.ENDING -> "ENDING"
                         SectionType.INTERLUDE -> "INTERLUDE"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "TAB"
@@ -1161,6 +1165,7 @@ fun PlayerScreen(
                         SectionType.BRIDGE -> Color(0xFFAB47BC) // Purple
                         SectionType.INTRO -> Color(0xFF42A5F5) // Blue
                         SectionType.OUTRO -> Color(0xFFEF5350) // Red
+                        SectionType.ENDING -> Color(0xFFEC407A) // Pink
                         SectionType.INTERLUDE -> Color(0xFF26C6DA) // Cyan
                         SectionType.INST -> Color(0xFFFFEB3B) // Yellow
                         SectionType.TAB -> Color(0xFF78909C) // Blue-gray
@@ -1188,13 +1193,14 @@ fun PlayerScreen(
                         if (isActive) sectionColor else Color(0xFFC8B895)
                     }
 
-                    // Circle identifier label (V1, C, B, I, O, IN, INST, T)
+                    // Circle identifier label (V1, C, B, I, O, EN, IN, INST, T)
                     val circleLabel = when (section.type) {
                         SectionType.VERSE -> "V$verseCount"
                         SectionType.CHORUS -> "C"
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
                         SectionType.OUTRO -> "O"
+                        SectionType.ENDING -> "EN"
                         SectionType.INTERLUDE -> "IN"
                         SectionType.INST -> "INST"
                         SectionType.TAB -> "T"
