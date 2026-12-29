@@ -609,10 +609,10 @@ fun PlayerScreen(
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                // DON'T use remember(baseSong) - would clear maps on update, breaking subsequent drags
-                // Let old Section objects naturally garbage collect when no longer referenced
-                val sectionPositions = remember { mutableStateMapOf<Section, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Section, Float>() }
+                // Auto-recreate maps when baseSong changes to force repopulation with correct positions
+                // This ensures positions are measured AFTER reordering, not before
+                val sectionPositions = remember(baseSong) { mutableStateMapOf<Section, Float>() }
+                val sectionHeights = remember(baseSong) { mutableStateMapOf<Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
@@ -1119,15 +1119,10 @@ fun PlayerScreen(
                                                         val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                         val newContent = serializer.serialize(reorderedSong)
 
-                                                        // CRITICAL: Clear position/height maps to force repopulation
-                                                        // Don't recalculate manually - let onGloballyPositioned populate with REAL positions
-                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 Clearing position maps to force repopulation")
-                                                        sectionPositions.clear()
-                                                        sectionHeights.clear()
-
-                                                        // Update baseSong immediately so UI recomposes with new order
+                                                        // Update baseSong immediately
+                                                        // Position maps use remember(baseSong), so auto-recreate on next recomposition
                                                         baseSong = reorderedSong
-                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated, waiting for onGloballyPositioned")
+                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated - position maps will recreate")
 
                                                         scope.launch {
                                                             try {
@@ -1482,16 +1477,11 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // CRITICAL: Clear position/height maps so they get repopulated by onGloballyPositioned
-                                                // DON'T try to recalculate positions manually - the math is wrong (missing padding/spacing)
-                                                // Instead, force UI to repopulate maps with REAL positions on next render
-                                                android.util.Log.d("DRAG_DROP", "🔄 Clearing position maps to force repopulation")
-                                                sectionPositions.clear()
-                                                sectionHeights.clear()
-
-                                                // Update baseSong immediately so UI recomposes with new order
+                                                // Update baseSong immediately
+                                                // Position maps use remember(baseSong), so they'll auto-recreate (empty) on next recomposition
+                                                // Then onGloballyPositioned will repopulate with CORRECT positions from reordered UI
                                                 baseSong = reorderedSong
-                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated, waiting for onGloballyPositioned to repopulate positions")
+                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated - position maps will recreate on recomposition")
 
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
