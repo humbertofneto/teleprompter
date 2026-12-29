@@ -1045,7 +1045,7 @@ fun PlayerScreen(
                                                     val totalSections = currentSong.sections.size
                                                     // Estimate: ~100px average width per circle + spacing
                                                     val estimatedWidthPx = 100f
-                                                    val positionChange = (summaryDragOffset / estimatedWidthPx).roundToInt()
+                                                    val positionChange = kotlin.math.round(summaryDragOffset / estimatedWidthPx).toInt()
                                                     val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
 
                                                     if (summaryDropTargetIndex != newTarget) {
