@@ -1368,75 +1368,42 @@ fun PlayerScreen(
                                                 else -> 0 // No auto-scroll
                                             }
 
-                                            // Drop target calculation: BUILD DROP ZONES IN VISUAL ORDER
-                                            // The key insight: sections may not appear in array order on screen!
-                                            // We must sort by Y position first, then find which gap we're in
-                                            val totalSections = currentSong.sections.size
-                                            android.util.Log.d("DRAG_DROP", "🔍 Detecting target: draggingCenterY=${draggingCenterY.toInt()}, totalSections=$totalSections")
+                                            // SIMPLIFIED DROP LOGIC: Just count how many sections are visually above
+                                            android.util.Log.d("DRAG_DROP", "🔍 DROP TARGET: draggingCenterY=${draggingCenterY.toInt()}")
 
-                                            // Step 1: Collect all sections with their screen positions (excluding dragging section)
-                                            data class SectionWithPos(val arrayIndex: Int, val section: Section, val top: Float, val height: Float)
-                                            val sectionsWithPositions = mutableListOf<SectionWithPos>()
+                                            // Build list of ALL sections with their Y positions
+                                            data class SectionPos(val arrayIndex: Int, val centerY: Float)
+                                            val allSectionsWithY = mutableListOf<SectionPos>()
 
                                             currentSong.sections.forEachIndexed { i, sec ->
-                                                if (i == index) {
-                                                    android.util.Log.d("DRAG_DROP", "   Skip section $i (dragging)")
-                                                    return@forEachIndexed
+                                                val y = if (i == index) {
+                                                    // Use dragging position for the section being dragged
+                                                    draggingCenterY
+                                                } else {
+                                                    // Use actual position for other sections
+                                                    val top = sectionPositions[sec]
+                                                    val height = sectionHeights[sec]
+                                                    if (top != null && height != null) {
+                                                        top + (height / 2f)
+                                                    } else null
                                                 }
 
-                                                val secTop = sectionPositions[sec]
-                                                val secHeight = sectionHeights[sec]
-                                                android.util.Log.d("DRAG_DROP", "   Section $i: top=$secTop, height=$secHeight")
-
-                                                if (secTop != null && secHeight != null) {
-                                                    sectionsWithPositions.add(SectionWithPos(i, sec, secTop, secHeight))
-                                                }
-                                            }
-
-                                            // Step 2: Sort by visual position (top Y coordinate)
-                                            val sortedSections = sectionsWithPositions.sortedBy { it.top }
-                                            android.util.Log.d("DRAG_DROP", "   Sorted visual order: ${sortedSections.map { it.arrayIndex }.joinToString(",")}")
-
-                                            // Step 3: Find which drop zone we're in
-                                            // Drop zones are defined by midpoints between adjacent sections
-                                            var newTarget = 0  // Default: before first section
-
-                                            if (sortedSections.isEmpty()) {
-                                                // No other sections, stay at current position
-                                                newTarget = index
-                                                android.util.Log.d("DRAG_DROP", "   No other sections, newTarget=$newTarget")
-                                            } else {
-                                                // CORRECT LOGIC: Check where draggingCenterY falls relative to EACH section
-                                                // If ABOVE a section's decision point, target = that section's position
-                                                // If BELOW a section's decision point, target = after that section
-                                                val DECISION_THRESHOLD = 0.3f
-
-                                                // Start with assumption: drop at the end
-                                                newTarget = totalSections
-
-                                                // Check each section in visual order to find where to insert
-                                                for (sec in sortedSections) {
-                                                    val decisionPoint = sec.top + (sec.height * DECISION_THRESHOLD)
-
-                                                    if (draggingCenterY < decisionPoint) {
-                                                        // Dragging above this section's decision point
-                                                        // Insert BEFORE this section (at its current array index)
-                                                        newTarget = sec.arrayIndex
-                                                        android.util.Log.d("DRAG_DROP", "   ✓ Above section ${sec.arrayIndex} decision point, newTarget=$newTarget")
-                                                        break
-                                                    }
-                                                }
-
-                                                // If we didn't break (dragging below all sections), newTarget stays at totalSections
-                                                if (newTarget == totalSections) {
-                                                    android.util.Log.d("DRAG_DROP", "   ✓ Below all sections, newTarget=$newTarget")
+                                                if (y != null) {
+                                                    allSectionsWithY.add(SectionPos(i, y))
+                                                    android.util.Log.d("DRAG_DROP", "   Section $i: centerY=${y.toInt()}")
                                                 }
                                             }
 
-                                            // Clamp to valid range [0, totalSections]
-                                            // Note: totalSections is the size BEFORE removal, so valid targets are 0..totalSections
-                                            // The adjustment for removal happens in onDragEnd
-                                            newTarget = newTarget.coerceIn(0, totalSections)
+                                            // Sort by Y position - this is the desired final order!
+                                            val desiredOrder = allSectionsWithY.sortedBy { it.centerY }
+                                            android.util.Log.d("DRAG_DROP", "   Desired order: ${desiredOrder.map { it.arrayIndex }.joinToString(",")}")
+
+                                            // Find where the dragging section ended up in this order
+                                            val newTarget = desiredOrder.indexOfFirst { it.arrayIndex == index }
+                                            android.util.Log.d("DRAG_DROP", "   📍 Dragging section should be at position $newTarget")
+
+                                            // Note: newTarget is the FINAL position (after reordering)
+                                            // The reorder logic below will handle the remove+insert
 
                                             if (dropTargetIndex != newTarget) {
                                                 android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $newTarget (centerY=${draggingCenterY.toInt()})")
@@ -1471,12 +1438,16 @@ fun PlayerScreen(
                                                 android.util.Log.d("DRAG_DROP", "REMOVED ${sectionLabel(movedSection)} from $index")
                                                 android.util.Log.d("DRAG_DROP", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                // After removeAt, if we're moving down, adjust target
-                                                val adjustedTarget = if (toIndex > index) toIndex - 1 else toIndex
-                                                newSections.add(adjustedTarget, movedSection)
+                                                // toIndex is the FINAL position we want (0-based)
+                                                // After removeAt, the array has (size-1) elements
+                                                // If toIndex > index: the gap from removal is BEFORE toIndex, so insert at (toIndex-1)
+                                                // If toIndex <= index: the gap is AT OR AFTER toIndex, so insert at toIndex
+                                                val insertPos = if (toIndex > index) toIndex - 1 else toIndex
+                                                android.util.Log.d("DRAG_DROP", "INSERT at $insertPos (toIndex=$toIndex, index=$index)")
+                                                newSections.add(insertPos, movedSection)
 
-                                                android.util.Log.d("DRAG_DROP", "AFTER ADD at $adjustedTarget: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-                                                android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $adjustedTarget")
+                                                android.util.Log.d("DRAG_DROP", "AFTER ADD at $insertPos: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $insertPos")
 
                                                 // Create reordered song
                                                 val reorderedSong = currentSong.copy(sections = newSections)
