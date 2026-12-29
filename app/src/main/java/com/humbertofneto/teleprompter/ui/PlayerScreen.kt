@@ -355,7 +355,7 @@ fun PlayerScreen(
     var summaryDropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     // Auto-scroll state for drag & drop
-    var autoScrollDirection by remember { mutableStateOf(0) } // -1 = up, 0 = none, 1 = down
+    var autoScrollDirection by remember { mutableIntStateOf(0) } // -1 = up, 0 = none, 1 = down
 
     val scope = rememberCoroutineScope()
 
@@ -366,8 +366,8 @@ fun PlayerScreen(
         while (autoScrollDirection != 0) {
             val scrollAmount = autoScrollDirection * 15 // pixels per frame
             val newValue = (scrollState.value + scrollAmount).coerceIn(0, scrollState.maxValue)
-            scrollState.scrollTo(newValue)
-            kotlinx.coroutines.delay(16) // ~60fps
+            scrollState.animateScrollTo(newValue)
+            delay(16) // ~60fps
         }
     }
 
