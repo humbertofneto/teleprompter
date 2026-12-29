@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -54,7 +53,7 @@ fun PlaylistDetailScreen(
 
     // Drag & drop states
     var draggingIndex by remember { mutableStateOf<Int?>(null) }
-    var dragOffset by remember { mutableStateOf(0f) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     // Auto-scroll state for drag & drop
@@ -86,7 +85,6 @@ fun PlaylistDetailScreen(
 
         // Responsive sizes
         val headerPadding = if (isLandscape) 8.dp else 16.dp
-        val backButtonSize = (baseFontPx * 0.85f).sp
         val titleSize = (baseFontPx * 1.3f).sp
         val countSize = (baseFontPx * 0.7f).sp
 
@@ -209,7 +207,7 @@ fun PlaylistDetailScreen(
                             val isDragging = draggingIndex == index
                             val showDropIndicatorBefore = dropTargetIndex == index && draggingIndex != null && draggingIndex != index
 
-                            // Animação tipo Windows Taskbar - itens se afastam quando arrasta algo entre eles
+                            // Windows Taskbar-style animation - items open space when dragging between them
                             val isNearDropTarget = draggingIndex != null && dropTargetIndex != null &&
                                 (index == dropTargetIndex || index == dropTargetIndex!! - 1)
                             val extraSpacing by androidx.compose.animation.core.animateDpAsState(
@@ -221,6 +219,7 @@ fun PlaylistDetailScreen(
                                 label = "spacing"
                             )
 
+                            @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
                             Column(
                                 modifier = Modifier.animateItemPlacement(
                                     animationSpec = androidx.compose.animation.core.spring(
@@ -229,7 +228,7 @@ fun PlaylistDetailScreen(
                                     )
                                 )
                             ) {
-                                // Espaço extra animado (efeito de "abrir espaço")
+                                // Animated extra spacing - creates "open space" effect
                                 if (extraSpacing > 0.dp) {
                                     Spacer(modifier = Modifier.height(extraSpacing))
                                 }
@@ -251,7 +250,6 @@ fun PlaylistDetailScreen(
                                     onClick = { onPlaySong(song.id) },
                                     onRemove = { onRemoveSong(song) },
                                     isDragging = isDragging,
-                                    dragOffset = 0f, // No visual offset - keep in place
                                     onDragStart = {
                                         draggingIndex = index
                                         dragOffset = 0f
@@ -445,7 +443,6 @@ fun PlaylistSongItem(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     isDragging: Boolean = false,
-    dragOffset: Float = 0f,
     onDragStart: () -> Unit = {},
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
@@ -516,7 +513,7 @@ fun PlaylistSongItem(
                         if (!song.key.isNullOrBlank()) {
                             append(" - ")
                             withStyle(style = SpanStyle(color = Color(0xFF43A047))) {
-                                append("${song.key}")
+                                append(song.key)
                             }
                         }
                     },
