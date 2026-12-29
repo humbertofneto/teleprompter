@@ -208,11 +208,12 @@ fun PlaylistDetailScreen(
                             val isDragging = draggingIndex == index
                             val showDropIndicatorBefore = dropTargetIndex == index && draggingIndex != null && draggingIndex != index
 
-                            // Windows Taskbar-style animation - items open space when dragging between them
-                            val isNearDropTarget = draggingIndex != null && dropTargetIndex != null &&
-                                (index == dropTargetIndex || index == dropTargetIndex!! - 1)
+                            // Windows Taskbar-style animation - open space ONLY at exact drop position
+                            // Space opens BEFORE the target index (above it)
+                            val shouldOpenSpace = draggingIndex != null && dropTargetIndex != null &&
+                                index == dropTargetIndex && draggingIndex != index
                             val extraSpacing by androidx.compose.animation.core.animateDpAsState(
-                                targetValue = if (isNearDropTarget && draggingIndex != index) 32.dp else 0.dp,
+                                targetValue = if (shouldOpenSpace) 48.dp else 0.dp,
                                 animationSpec = androidx.compose.animation.core.spring(
                                     dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
                                     stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
@@ -263,10 +264,9 @@ fun PlaylistDetailScreen(
 
                                             // Auto-scroll detection: check if dragging near screen edges
                                             val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
-                                            // Calculate current drag position on screen
                                             val firstVisibleItemIndex = listState.firstVisibleItemIndex
                                             val firstVisibleItemOffset = listState.firstVisibleItemScrollOffset
-                                            val estimatedItemHeightPx = 224f
+                                            val estimatedItemHeightPx = 100f // Simpler estimate
                                             val dragScreenY = (index - firstVisibleItemIndex) * estimatedItemHeightPx - firstVisibleItemOffset + dragOffset
 
                                             autoScrollDirection = when {
@@ -275,13 +275,25 @@ fun PlaylistDetailScreen(
                                                 else -> 0 // No auto-scroll
                                             }
 
-                                            // Calculate target position based on drag distance
-                                            // Estimate: average card ~200px + spacer ~24px = ~224px per item
-                                            val positionChange = (dragOffset / estimatedItemHeightPx).roundToInt()
-                                            val newTarget = (index + positionChange).coerceIn(0, songs.size - 1)
+                                            // Simple gap-based target calculation
+                                            // If dragging down (positive offset), target increases
+                                            // If dragging up (negative offset), target decreases
+                                            // Each item is ~100px, so divide offset by 100
+                                            val positionChange = (dragOffset / 100f).toInt()
+                                            var newTarget = (index + positionChange).coerceIn(0, songs.size - 1)
+
+                                            // Adjust: if moving down and crossed halfway, go to next position
+                                            val remainder = dragOffset % 100f
+                                            if (positionChange > 0 && remainder > 50f && newTarget < songs.size - 1) {
+                                                newTarget += 1
+                                            } else if (positionChange < 0 && remainder < -50f && newTarget > 0) {
+                                                newTarget -= 1
+                                            }
+
+                                            newTarget = newTarget.coerceIn(0, songs.size - 1)
 
                                             if (dropTargetIndex != newTarget) {
-                                                android.util.Log.d("PLAYLIST_DRAG", "Target: $index → $newTarget (offset=${dragOffset.toInt()}px, change=$positionChange)")
+                                                android.util.Log.d("PLAYLIST_DRAG", "🎯 Target: $index → $newTarget (offset=${dragOffset.toInt()}px)")
                                                 dropTargetIndex = newTarget
                                             }
                                         }
