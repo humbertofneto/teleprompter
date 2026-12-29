@@ -887,7 +887,7 @@ fun PlayerScreen(
                                     Box(
                                         modifier = Modifier
                                             .width(4.dp)
-                                            .height(summaryCircleSize * 0.8f)
+                                            .height(32.dp)
                                             .background(Color(0xFF43A047), shape = RoundedCornerShape(2.dp))
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
