@@ -1005,7 +1005,11 @@ fun PlayerScreen(
                                     .alpha(if (isDraggingSummary) 0.7f else if (draggingSummaryIndex != null) 0.5f else pulseAlpha)
                                     .scale(if (isDraggingSummary) 1.1f else 1f)
                                     .size(height = summaryCircleSize, width = summaryCircleWidth)
-                                    .border(2.dp, circleColor, RoundedCornerShape(50))
+                                    .border(
+                                        width = if (isDraggingSummary) 3.dp else 2.dp,
+                                        color = if (isDraggingSummary) Color(0xFF43A047) else circleColor,
+                                        shape = RoundedCornerShape(50)
+                                    )
                                     .background(Color(0xFF0E0E0E))
                                     .pointerInput(index) {
                                         detectDragGesturesAfterLongPress(
