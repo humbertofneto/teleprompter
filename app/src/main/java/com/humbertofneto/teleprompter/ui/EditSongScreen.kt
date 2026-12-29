@@ -261,6 +261,9 @@ fun EditSongScreen(
                             )
                         }
                     )
+
+                    // Extra space to ensure content is visible above keyboard
+                    Spacer(modifier = Modifier.height(300.dp))
                 }
             }
         }
