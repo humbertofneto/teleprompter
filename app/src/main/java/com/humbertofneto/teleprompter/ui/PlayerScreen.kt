@@ -1496,8 +1496,8 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // Position maps will be automatically recreated by remember(chordProContent)
-                                                // when chordProContent updates below, eliminating timing issues
+                                                // Position maps will be automatically recreated by remember(baseSong)
+                                                // when baseSong is updated below (after parse), eliminating timing issues
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
                                                 scope.launch {
