@@ -15,7 +15,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.Modifier
@@ -76,6 +75,7 @@ fun PlaylistDetailScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // RESPONSIVE SIZING - Calculate based on actual screen width
+    @Suppress("UnusedBoxWithConstraintsScope")
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val screenWidth = maxWidth
         val screenHeightPx = with(androidx.compose.ui.platform.LocalDensity.current) { maxHeight.toPx() }
@@ -192,6 +192,7 @@ fun PlaylistDetailScreen(
                 }
             }
         } else {
+            @Suppress("UnusedBoxWithConstraintsScope")
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val isSmallScreen = maxWidth < 400.dp
                 val padding = if (isLandscape) 8.dp else if (isSmallScreen) 12.dp else 16.dp
@@ -589,6 +590,7 @@ fun AddSongsDialog(
 
     var selectedSongs by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
+    @Suppress("UnusedBoxWithConstraintsScope")
     BoxWithConstraints {
         val isSmallScreen = maxWidth < 360.dp
         val titleSize = if (isSmallScreen) 16.sp else 18.sp
