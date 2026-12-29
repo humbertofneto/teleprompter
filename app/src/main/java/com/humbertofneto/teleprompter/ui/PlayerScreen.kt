@@ -1261,6 +1261,23 @@ fun PlayerScreen(
                     val isDragging = draggingIndex == index
                     val isDropTarget = dropTargetIndex == index
 
+                    // Windows Taskbar-style animation - open space at drop position
+                    val shouldOpenSpace = draggingIndex != null && dropTargetIndex != null &&
+                        index == dropTargetIndex && draggingIndex != index
+                    val extraSpacing by androidx.compose.animation.core.animateDpAsState(
+                        targetValue = if (shouldOpenSpace) 60.dp else 0.dp,
+                        animationSpec = androidx.compose.animation.core.spring(
+                            dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                        ),
+                        label = "section_spacing"
+                    )
+
+                    // Extra spacing before this section to show drop position
+                    if (extraSpacing > 0.dp) {
+                        Spacer(modifier = Modifier.height(extraSpacing))
+                    }
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1295,7 +1312,7 @@ fun PlayerScreen(
                                             // CRITICAL: Limit drag offset to prevent section from going above content area
                                             // This prevents the section from overlapping the header/back button
                                             val sectionTop = sectionPositions[section] ?: 0f
-                                            val minOffset = -sectionTop + 50f // 50px buffer from top
+                                            val minOffset = -sectionTop + 10f // 10px buffer from top (generous for dragging)
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
@@ -1313,21 +1330,23 @@ fun PlayerScreen(
                                                 else -> 0 // No auto-scroll
                                             }
 
-                                            // Drop target calculation: find which section the drag center is closest to
-                                            // Use the MIDDLE of each section as the decision point
+                                            // Drop target calculation: generous threshold for intuitive dragging
+                                            // Use 40% of section height as the decision point (not exactly middle)
+                                            // This creates larger drop zones that feel more natural
                                             val totalSections = currentSong.sections.size
                                             var newTarget = 0
 
-                                            // For each non-dragging section, check if drag center is below its middle
+                                            // For each non-dragging section, check if drag center is in lower 60% of it
                                             currentSong.sections.forEachIndexed { i, sec ->
                                                 if (i == index) return@forEachIndexed // Skip dragging section
 
                                                 val secTop = sectionPositions[sec] ?: return@forEachIndexed
                                                 val secHeight = sectionHeights[sec] ?: 0f
-                                                val secMiddle = secTop + (secHeight / 2f)
+                                                // Decision point at 40% from top (generous lower zone)
+                                                val decisionPoint = secTop + (secHeight * 0.4f)
 
-                                                // If drag center is below the middle of this section, drop should be after it
-                                                if (draggingCenterY > secMiddle) {
+                                                // If drag center is below 40% of this section, drop should be after it
+                                                if (draggingCenterY > decisionPoint) {
                                                     newTarget = i + 1
                                                 }
                                             }
@@ -1466,16 +1485,7 @@ fun PlayerScreen(
                         }
                     }
 
-                        // Placeholder indicator (shows where section will drop)
-                        if (isDropTarget && draggingIndex != null && draggingIndex != index) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .background(Color(0xFF43A047))
-                                    .align(Alignment.TopCenter)
-                            )
-                        }
+                        // Drop indicator removed - now using animated spacing above
 
                         // Header row overlay - ON THE BORDERLINE
                         Row(
