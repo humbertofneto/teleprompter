@@ -1103,31 +1103,43 @@ fun PlayerScreen(
                                                         android.util.Log.d("SUMMARY_DRAG", "REMOVED ${sectionLabel(movedSection)} from $index")
                                                         android.util.Log.d("SUMMARY_DRAG", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                        // After removeAt, if moving down, adjust target
-                                                        val adjustedTarget = if (toIndex > index) toIndex - 1 else toIndex
-                                                        newSections.add(adjustedTarget, movedSection)
+                                                        // toIndex is calculated as final position (index + positionChange)
+                                                        // Count how many elements come before toIndex in original array (excluding index itself)
+                                                        val elementsBefore = (0 until toIndex).count { it != index }
+                                                        android.util.Log.d("SUMMARY_DRAG", "INSERT at $elementsBefore (toIndex=$toIndex, index=$index)")
+                                                        newSections.add(elementsBefore, movedSection)
 
-                                                        android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $adjustedTarget: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-                                                        android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $adjustedTarget")
+                                                        android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $elementsBefore: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                        android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $elementsBefore")
 
                                                         // Create reordered song
                                                         val reorderedSong = currentSong.copy(sections = newSections)
 
-                                                        // Serialize and save
+                                                        // Serialize
                                                         val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                         val newContent = serializer.serialize(reorderedSong)
 
-                                                        // CRITICAL: Clear position maps IMMEDIATELY before async save
-                                                        // This prevents UI from using stale positions during next drag
-                                                        sectionPositions.clear()
-                                                        sectionHeights.clear()
-                                                        android.util.Log.d("SUMMARY_DRAG", "🗑️ Position maps cleared")
+                                                        // CRITICAL: Recalculate expected positions after reordering
+                                                        // Same as main drag & drop to prevent stale position bugs
+                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 Recalculating expected positions after reorder...")
+
+                                                        val firstSectionTop = currentSong.sections.firstOrNull()?.let { sectionPositions[it] } ?: 64f
+                                                        var runningY = firstSectionTop
+
+                                                        for (sec in newSections) {
+                                                            val height = sectionHeights[sec] ?: 0f
+                                                            sectionPositions[sec] = runningY
+                                                            runningY += height + 50f
+                                                        }
+
+                                                        // Update baseSong immediately so UI recomposes with new order
+                                                        baseSong = reorderedSong
+                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated with recalculated positions")
 
                                                         scope.launch {
                                                             try {
                                                                 viewModel?.updateSongContent(songId!!, newContent)
                                                                 chordProContent = newContent
-                                                                baseSong = parser.parse(newContent)
 
                                                                 android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
                                                             } catch (e: Exception) {
