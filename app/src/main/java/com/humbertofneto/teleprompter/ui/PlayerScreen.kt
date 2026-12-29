@@ -346,12 +346,12 @@ fun PlayerScreen(
 
     // Drag & drop states (main sections)
     var draggingIndex by remember { mutableStateOf<Int?>(null) }
-    var dragOffset by remember { mutableStateOf(0f) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     var dropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     // Drag & drop states (summary circles)
     var draggingSummaryIndex by remember { mutableStateOf<Int?>(null) }
-    var summaryDragOffset by remember { mutableStateOf(0f) }
+    var summaryDragOffset by remember { mutableFloatStateOf(0f) }
     var summaryDropTargetIndex by remember { mutableStateOf<Int?>(null) }
 
     val scope = rememberCoroutineScope()
@@ -1014,10 +1014,11 @@ fun PlayerScreen(
                                                     summaryDragOffset += dragAmount.x
 
                                                     // Calculate drop target based on horizontal position
-                                                    // Simple approach: for each summary circle width moved, switch target
+                                                    // Simple approach: estimate based on drag distance
                                                     val totalSections = currentSong.sections.size
-                                                    val avgWidth = summaryCircleWidth.value * density
-                                                    val positionChange = (summaryDragOffset / avgWidth).toInt()
+                                                    // Estimate: ~50dp average width per circle + spacing
+                                                    val estimatedWidthPx = 150f
+                                                    val positionChange = (summaryDragOffset / estimatedWidthPx).toInt()
                                                     val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
 
                                                     summaryDropTargetIndex = newTarget
