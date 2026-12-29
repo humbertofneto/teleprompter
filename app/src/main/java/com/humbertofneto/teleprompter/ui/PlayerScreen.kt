@@ -612,7 +612,7 @@ fun PlayerScreen(
                 val sectionHeights = remember { mutableStateMapOf<com.humbertofneto.teleprompter.model.Section, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
-                        if (sectionPositions.isEmpty() || currentSong == null) return@derivedStateOf 0
+                        if (sectionPositions.isEmpty()) return@derivedStateOf 0
 
                         val currentScroll = scrollState.value.toFloat()
 
