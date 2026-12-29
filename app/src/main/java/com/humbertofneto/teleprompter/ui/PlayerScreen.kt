@@ -900,15 +900,21 @@ fun PlayerScreen(
                         var tempVerseCount = 0
                         currentSong.sections.forEachIndexed { index, section ->
                             key(index) {
-                                // Drop indicator bar - show BEFORE the drop target position
-                                if (summaryDropTargetIndex == index && draggingSummaryIndex != null && draggingSummaryIndex != index) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(4.dp)
-                                            .height(32.dp)
-                                            .background(Color(0xFF43A047), shape = RoundedCornerShape(2.dp))
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                // Windows Taskbar-style animation - open space at drop position
+                                val shouldOpenSummarySpace = draggingSummaryIndex != null && summaryDropTargetIndex != null &&
+                                    index == summaryDropTargetIndex && draggingSummaryIndex != index
+                                val summaryExtraSpacing by androidx.compose.animation.core.animateDpAsState(
+                                    targetValue = if (shouldOpenSummarySpace) 24.dp else 0.dp,
+                                    animationSpec = androidx.compose.animation.core.spring(
+                                        dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
+                                        stiffness = androidx.compose.animation.core.Spring.StiffnessMedium
+                                    ),
+                                    label = "summary_spacing"
+                                )
+
+                                // Extra spacing before this circle to show drop position
+                                if (summaryExtraSpacing > 0.dp) {
+                                    Spacer(modifier = Modifier.width(summaryExtraSpacing))
                                 }
 
                                 // Count verses for numbering
@@ -1044,11 +1050,21 @@ fun PlayerScreen(
                                                 if (draggingSummaryIndex == index) {
                                                     summaryDragOffset += dragAmount.x
 
-                                                    // Simple drop target calculation based on drag distance
+                                                    // Drop target calculation with generous threshold
+                                                    // Use 70px per circle estimate with 40% threshold (30px)
                                                     val totalSections = currentSong.sections.size
-                                                    // Estimate: ~100px average width per circle + spacing
-                                                    val estimatedWidthPx = 100f
-                                                    val positionChange = kotlin.math.round(summaryDragOffset / estimatedWidthPx).toInt()
+                                                    val estimatedWidthPx = 70f
+                                                    val threshold = 30f // 40% of 70px for intuitive drops
+
+                                                    // Calculate position change with threshold
+                                                    val positionChange = if (summaryDragOffset > threshold) {
+                                                        ((summaryDragOffset - threshold) / estimatedWidthPx).toInt() + 1
+                                                    } else if (summaryDragOffset < -threshold) {
+                                                        ((summaryDragOffset + threshold) / estimatedWidthPx).toInt() - 1
+                                                    } else {
+                                                        0
+                                                    }
+
                                                     val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
 
                                                     if (summaryDropTargetIndex != newTarget) {
