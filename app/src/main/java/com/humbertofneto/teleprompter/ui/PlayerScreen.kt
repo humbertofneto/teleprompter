@@ -1326,9 +1326,8 @@ fun PlayerScreen(
                                             val newOffset = dragOffset + dragAmount.y
 
                                             // CRITICAL: Limit drag offset to prevent section from going too far up
-                                            // Use fixed absolute limit (not relative to section position)
-                                            // -400px allows dragging up freely to detect all targets above
-                                            val minOffset = -400f
+                                            // Use 30% of screen height as limit (responsive to all screen sizes/orientations)
+                                            val minOffset = -screenHeightPx * 0.3f
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
