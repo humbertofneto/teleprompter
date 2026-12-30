@@ -1322,6 +1322,7 @@ fun PlayerScreen(
                             .onGloballyPositioned { coordinates ->
                                 sectionPositions[section.id] = coordinates.positionInParent().y
                                 sectionHeights[section.id] = coordinates.size.height.toFloat()
+                                android.util.Log.d("DRAG_DROP", "📍 Section $index (${section.type}) ID=${section.id.take(8)} saved Y=${coordinates.positionInParent().y.toInt()}")
                             }
                             .then(
                                 if (isDragging) {
@@ -1355,7 +1356,11 @@ fun PlayerScreen(
 
                                             // Calculate dragging section's center position
                                             val draggingHeight = sectionHeights[section.id] ?: 0f
-                                            val draggingCenterY = (sectionPositions[section.id] ?: 0f) + dragOffset + (draggingHeight / 2f)
+                                            val draggingTop = sectionPositions[section.id]
+                                            if (draggingTop == null) {
+                                                android.util.Log.e("DRAG_DROP", "❌ MISSING POSITION for dragging section $index ID=${section.id.take(8)}")
+                                            }
+                                            val draggingCenterY = (draggingTop ?: 0f) + dragOffset + (draggingHeight / 2f)
 
                                             // Auto-scroll detection: check if dragging near screen edges
                                             val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
@@ -1369,7 +1374,7 @@ fun PlayerScreen(
                                             }
 
                                             // SIMPLIFIED DROP LOGIC: Just count how many sections are visually above
-                                            android.util.Log.d("DRAG_DROP", "🔍 DROP TARGET: draggingCenterY=${draggingCenterY.toInt()}")
+                                            android.util.Log.d("DRAG_DROP", "🔍 DROP TARGET: draggingCenterY=${draggingCenterY.toInt()}, section $index ID=${section.id.take(8)}")
 
                                             // Build list of ALL sections with their Y positions
                                             data class SectionPos(val arrayIndex: Int, val centerY: Float)
@@ -1384,11 +1389,12 @@ fun PlayerScreen(
                                                     // Use actual position for other sections
                                                     val top = sectionPositions[sec.id]
                                                     val height = sectionHeights[sec.id]
-                                                    if (top != null && height != null) {
-                                                        top + (height / 2f)
-                                                    } else {
+                                                    if (top == null || height == null) {
+                                                        android.util.Log.e("DRAG_DROP", "   ❌ Section $i (${sec.type}) ID=${sec.id.take(8)} MISSING position!")
                                                         hasAllPositions = false
                                                         null
+                                                    } else {
+                                                        top + (height / 2f)
                                                     }
                                                 }
 
