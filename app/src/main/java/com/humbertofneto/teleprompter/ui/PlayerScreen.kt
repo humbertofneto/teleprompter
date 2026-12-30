@@ -912,7 +912,7 @@ fun PlayerScreen(
                                     Box(
                                         modifier = Modifier
                                             .width(4.dp)
-                                            .height(summaryCircleSize)
+                                            .height(40.dp)  // Fixed height for drop indicator
                                             .background(
                                                 color = Color(0xFF43A047),
                                                 shape = RoundedCornerShape(2.dp)
