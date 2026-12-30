@@ -609,10 +609,21 @@ fun PlayerScreen(
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
                 // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                // Auto-recreate maps when baseSong changes to force repopulation with correct positions
-                // This ensures positions are measured AFTER reordering, not before
-                val sectionPositions = remember(baseSong) { mutableStateMapOf<Section, Float>() }
-                val sectionHeights = remember(baseSong) { mutableStateMapOf<Section, Float>() }
+                val sectionPositions = remember { mutableStateMapOf<Section, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<Section, Float>() }
+
+                // CRITICAL: Use SideEffect to clear maps SYNCHRONOUSLY when baseSong changes
+                // SideEffect runs DURING composition (not after like LaunchedEffect)
+                // This ensures maps are cleared BEFORE onGloballyPositioned runs in this composition
+                val lastBaseSong = remember { mutableStateOf(baseSong) }
+                SideEffect {
+                    if (lastBaseSong.value !== baseSong) {
+                        sectionPositions.clear()
+                        sectionHeights.clear()
+                        lastBaseSong.value = baseSong
+                        android.util.Log.d("DRAG_DROP", "🔄 Position maps cleared in SideEffect (baseSong changed)")
+                    }
+                }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
