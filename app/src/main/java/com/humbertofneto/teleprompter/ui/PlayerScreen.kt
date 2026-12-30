@@ -880,6 +880,17 @@ fun PlayerScreen(
                         Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
                     }
 
+                    // CRITICAL: Build verse numbers map ONCE for BOTH summary circles AND cards
+                    // This ensures both use the SAME numbering - single source of truth
+                    val verseNumbers = mutableMapOf<String, Int>()
+                    var verseCounter = 0
+                    currentSong.sections.forEach { section ->
+                        if (section.type == SectionType.VERSE) {
+                            verseCounter++
+                            verseNumbers[section.id] = verseCounter
+                        }
+                    }
+
                     // Section Navigation Summary Row (fixed below title/metadata)
                     // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
                     val isLargeScreen = screenWidth >= 600.dp
@@ -911,15 +922,6 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Build verse numbers map based on CURRENT array order (same as cards)
-                        val summaryVerseNumbers = mutableMapOf<String, Int>()
-                        var summaryVerseCounter = 0
-                        currentSong.sections.forEach { section ->
-                            if (section.type == SectionType.VERSE) {
-                                summaryVerseCounter++
-                                summaryVerseNumbers[section.id] = summaryVerseCounter
-                            }
-                        }
 
                         currentSong.sections.forEachIndexed { index, section ->
                             key(section.id) {  // CRITICAL: Use section.id (UUID) not index - same as cards
@@ -941,8 +943,8 @@ fun PlayerScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
 
-                                // Get verse number from map (matches cards numbering)
-                                val verseNum = summaryVerseNumbers[section.id] ?: 0
+                                // Get verse number from SHARED map (same as cards)
+                                val verseNum = verseNumbers[section.id] ?: 0
 
                                 // Circle label - use intelligent abbreviation from custom labels
                                 val circleLabel = abbreviateLabel(section, verseNum)
@@ -1225,17 +1227,7 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
-                // Build verse numbers map based on CURRENT array order
-                // This recalculates every recomposition, so numbers match current order
-                val verseNumbers = mutableMapOf<String, Int>()
-                var verseCounter = 0
-                currentSong.sections.forEach { section ->
-                    if (section.type == SectionType.VERSE) {
-                        verseCounter++
-                        verseNumbers[section.id] = verseCounter
-                    }
-                }
-
+                // verseNumbers map already created above (shared with summary circles)
                 // Section rendering loop
                 currentSong.sections.forEachIndexed { index, section ->
                     key(section.id) {  // Use stable UUID for identity across reordering
