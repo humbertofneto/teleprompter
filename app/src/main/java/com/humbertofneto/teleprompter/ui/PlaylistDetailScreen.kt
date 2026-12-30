@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -572,15 +573,16 @@ fun PlaylistSongItem(
                 }
             }
 
-            // Remove button
+            // Remove button (trash icon)
             IconButton(
                 onClick = onRemove,
                 modifier = Modifier.size(iconSize)
             ) {
-                Text(
-                    text = "✕",
-                    fontSize = iconFontSize,
-                    color = Color(0xFFE57373)
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Remove from playlist",
+                    tint = Color(0xFFE57373),
+                    modifier = Modifier.fillMaxSize(0.7f)
                 )
             }
         }
