@@ -434,6 +434,21 @@ fun PlayerScreen(
         else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
     }
 
+    // CRITICAL: Build verse numbers map at TOP LEVEL, right after currentSong
+    // This ensures SINGLE source of truth for BOTH summary circles AND cards
+    // Must be at same composition level as currentSong to avoid desynchronization
+    val verseNumbers = remember(currentSong) {
+        val map = mutableMapOf<String, Int>()
+        var counter = 0
+        currentSong?.sections?.forEach { section ->
+            if (section.type == SectionType.VERSE) {
+                counter++
+                map[section.id] = counter
+            }
+        }
+        map
+    }
+
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
         scrollState.scrollTo(0)
@@ -880,17 +895,7 @@ fun PlayerScreen(
                         Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
                     }
 
-                    // CRITICAL: Build verse numbers map ONCE for BOTH summary circles AND cards
-                    // This ensures both use the SAME numbering - single source of truth
-                    val verseNumbers = mutableMapOf<String, Int>()
-                    var verseCounter = 0
-                    currentSong.sections.forEach { section ->
-                        if (section.type == SectionType.VERSE) {
-                            verseCounter++
-                            verseNumbers[section.id] = verseCounter
-                        }
-                    }
-
+                    // verseNumbers map already created at top level (after currentSong)
                     // Section Navigation Summary Row (fixed below title/metadata)
                     // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
                     val isLargeScreen = screenWidth >= 600.dp
