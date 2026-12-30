@@ -18,7 +18,8 @@ data class ChordProSong(
 data class Section(
     val type: SectionType,
     val lines: List<Line>,
-    val label: String? = null  // Phase 1: Section labels (e.g., "Verse 1", "Chorus (2x)")
+    val label: String? = null,  // Phase 1: Section labels (e.g., "Verse 1", "Chorus (2x)")
+    val id: String = java.util.UUID.randomUUID().toString()  // Unique ID for drag & drop tracking
 )
 
 enum class SectionType {

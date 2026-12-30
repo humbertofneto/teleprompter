@@ -75,9 +75,11 @@ class ChordProParser {
                         pendingComment = directive.substringAfter(":").trim()
                     }
                     directive == "chorus" || directive == "c" -> {
-                        // Repeat last chorus
+                        // Repeat last chorus - CREATE A COPY to avoid duplicate Section objects in array
+                        // If we reuse the same object, multiple positions point to same Section
+                        // This breaks position tracking in drag & drop (map keys conflict)
                         if (lastChorus != null) {
-                            sections.add(lastChorus)
+                            sections.add(lastChorus.copy())
                         }
                     }
                     directive.startsWith("start_of_") || directive.startsWith("sov") ||

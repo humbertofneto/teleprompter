@@ -608,35 +608,11 @@ fun PlayerScreen(
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
-                // CRITICAL: Use (currentSong, index) as key to handle duplicate Section objects
-                // Some songs have duplicate sections (e.g., multiple INTROs that are the same Section object)
-                // Using Section alone as key causes conflicts - multiple positions map to same key
-                // Solution: Use stable pair (currentSong identity, index) as key
-                val sectionPositionMap = remember { mutableStateMapOf<Pair<Any, Int>, Float>() }
-                val sectionHeightMap = remember { mutableStateMapOf<Pair<Any, Int>, Float>() }
-
-                // Helper functions to access maps with proper keys
-                fun getSectionTop(song: Song, idx: Int): Float? =
-                    sectionPositionMap[song to idx]
-                fun getSectionHeight(song: Song, idx: Int): Float? =
-                    sectionHeightMap[song to idx]
-                fun setSectionTop(song: Song, idx: Int, value: Float) {
-                    sectionPositionMap[song to idx] = value
-                }
-                fun setSectionHeight(song: Song, idx: Int, value: Float) {
-                    sectionHeightMap[song to idx] = value
-                }
-
-                // Clear maps when currentSong changes (after reordering)
-                val lastSong = remember { mutableStateOf(currentSong) }
-                SideEffect {
-                    if (lastSong.value !== currentSong) {
-                        sectionPositionMap.clear()
-                        sectionHeightMap.clear()
-                        lastSong.value = currentSong
-                        android.util.Log.d("DRAG_DROP", "🔄 Position maps cleared in SideEffect (currentSong changed)")
-                    }
-                }
+                // CRITICAL: Use Section.id as key (UUID) for stable identity across reordering
+                // Each Section has unique ID that never changes, even when array is reordered
+                // This eliminates all timing issues - maps never need to be cleared!
+                val sectionPositions = remember { mutableStateMapOf<String, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<String, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
@@ -654,7 +630,7 @@ fun PlayerScreen(
                         // Active section = most advanced section that has reached the reading line
                         var activeIndex = 0
                         currentSong.sections.forEachIndexed { index, section ->
-                            val position = getSectionTop(currentSong, index)
+                            val position = sectionPositions[section.id]
                             if (position != null && position <= readingLineY && index > activeIndex) {
                                 activeIndex = index
                             }
@@ -684,7 +660,7 @@ fun PlayerScreen(
 
                                 if (shouldJump) {
                                     val targetSection = currentSong.sections.getOrNull(currentPending)
-                                    val rawTargetPos = if (targetSection != null) getSectionTop(currentSong, currentPending)?.toInt() ?: 0 else 0
+                                    val rawTargetPos = if (targetSection != null) sectionPositions[targetSection.id]?.toInt() ?: 0 else 0
                                     // Subtract offset (150px) so section appears near top but not at the very top
                                     val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -750,7 +726,7 @@ fun PlayerScreen(
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
                                 val targetSection2 = currentSong.sections.getOrNull(currentPending2)
-                                val rawTargetPos = if (targetSection2 != null) getSectionTop(currentSong, currentPending2)?.toInt() ?: 0 else 0
+                                val rawTargetPos = if (targetSection2 != null) sectionPositions[targetSection2.id]?.toInt() ?: 0 else 0
                                 // Subtract offset (150px) so section appears near top but not at the very top
                                 val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -1143,10 +1119,10 @@ fun PlayerScreen(
                                                         val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                         val newContent = serializer.serialize(reorderedSong)
 
-                                                        // Update baseSong immediately
-                                                        // Position maps use remember(baseSong), so auto-recreate on next recomposition
+                                                        // Update baseSong immediately so UI recomposes with new order
+                                                        // Position maps use Section.id (UUID) so remain valid across reordering
                                                         baseSong = reorderedSong
-                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated - position maps will recreate")
+                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated (position maps remain valid via Section.id)")
 
                                                         scope.launch {
                                                             try {
@@ -1185,7 +1161,7 @@ fun PlayerScreen(
                                                         pendingSectionIndex = index
                                                     } else if (!isPlaying) {
                                                         // Not playing: instant jump (consistent with card click)
-                                                        val rawTarget = getSectionTop(currentSong, index)?.toInt() ?: 0
+                                                        val rawTarget = sectionPositions[section.id]?.toInt() ?: 0
                                                         // Subtract offset (150px) so section appears near top but not at the very top
                                                         val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
                                                         android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
@@ -1237,7 +1213,7 @@ fun PlayerScreen(
                 // Section rendering loop
                 var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
-                    key(index) {
+                    key(section.id) {  // Use stable UUID for identity across reordering
                         // Count verses for numbering
                         if (section.type == SectionType.VERSE) {
                             verseCount++
@@ -1344,8 +1320,8 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
                             .onGloballyPositioned { coordinates ->
-                                setSectionTop(currentSong, index, coordinates.positionInParent().y)
-                                setSectionHeight(currentSong, index, coordinates.size.height.toFloat())
+                                sectionPositions[section.id] = coordinates.positionInParent().y
+                                sectionHeights[section.id] = coordinates.size.height.toFloat()
                             }
                             .then(
                                 if (isDragging) {
@@ -1378,8 +1354,8 @@ fun PlayerScreen(
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
-                                            val draggingHeight = getSectionHeight(currentSong, index) ?: 0f
-                                            val draggingCenterY = (getSectionTop(currentSong, index) ?: 0f) + dragOffset + (draggingHeight / 2f)
+                                            val draggingHeight = sectionHeights[section.id] ?: 0f
+                                            val draggingCenterY = (sectionPositions[section.id] ?: 0f) + dragOffset + (draggingHeight / 2f)
 
                                             // Auto-scroll detection: check if dragging near screen edges
                                             val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
@@ -1406,8 +1382,8 @@ fun PlayerScreen(
                                                     draggingCenterY
                                                 } else {
                                                     // Use actual position for other sections
-                                                    val top = getSectionTop(currentSong, i)
-                                                    val height = getSectionHeight(currentSong, i)
+                                                    val top = sectionPositions[sec.id]
+                                                    val height = sectionHeights[sec.id]
                                                     if (top != null && height != null) {
                                                         top + (height / 2f)
                                                     } else {
@@ -1501,11 +1477,11 @@ fun PlayerScreen(
                                                 val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
                                                 val newContent = serializer.serialize(reorderedSong)
 
-                                                // Update baseSong immediately
-                                                // Position maps use remember(baseSong), so they'll auto-recreate (empty) on next recomposition
-                                                // Then onGloballyPositioned will repopulate with CORRECT positions from reordered UI
+                                                // Update baseSong immediately so UI recomposes with new order
+                                                // Position maps use Section.id (UUID) so they remain valid across reordering
+                                                // No need to clear maps - each Section has stable unique ID!
                                                 baseSong = reorderedSong
-                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated - position maps will recreate on recomposition")
+                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated (position maps remain valid via Section.id)")
 
                                                 android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
 
@@ -1544,7 +1520,7 @@ fun PlayerScreen(
                                         // Simple tap - navigate to section (only if not dragging)
                                         if (draggingIndex == null) {
                                             scope.launch {
-                                                val targetPosition = getSectionTop(currentSong, index) ?: 0f
+                                                val targetPosition = sectionPositions[section.id] ?: 0f
                                                 val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
                                                 scrollState.scrollTo(jumpTarget)
                                             }
