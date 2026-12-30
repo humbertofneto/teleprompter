@@ -1084,54 +1084,57 @@ fun PlayerScreen(
                                                     if (index != toIndex) {
                                                         android.util.Log.d("SUMMARY_DRAG", "📍 DROP: from=$index → to=$toIndex")
 
-                                                        // Simple reorder: remove from old position, insert at new position
-                                                        val newSections = currentSong.sections.toMutableList()
+                                                        // CRITICAL: Reorder baseSong (untransposed), not currentSong
+                                                        if (baseSong == null) {
+                                                            android.util.Log.e("SUMMARY_DRAG", "❌ baseSong is null, cannot reorder")
+                                                        } else {
+                                                            val newSections = baseSong.sections.toMutableList()
 
-                                                        // LOG: Original order (with first words to distinguish sections)
-                                                        val sectionLabel = { s: Section ->
-                                                            val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
-                                                                when (it) {
-                                                                    is LinePart.Text -> it.text
-                                                                    is LinePart.ChordedText -> it.text
+                                                            // LOG: Original order (with first words to distinguish sections)
+                                                            val sectionLabel = { s: Section ->
+                                                                val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
+                                                                    when (it) {
+                                                                        is LinePart.Text -> it.text
+                                                                        is LinePart.ChordedText -> it.text
+                                                                    }
+                                                                }?.take(15) ?: ""
+                                                                "${s.type}(${preview}...)"
+                                                            }
+                                                            android.util.Log.d("SUMMARY_DRAG", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+
+                                                            val movedSection = newSections.removeAt(index)
+                                                            android.util.Log.d("SUMMARY_DRAG", "REMOVED ${sectionLabel(movedSection)} from $index")
+                                                            android.util.Log.d("SUMMARY_DRAG", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+
+                                                            // toIndex is calculated as final position (index + positionChange)
+                                                            // Count how many elements come before toIndex in original array (excluding index itself)
+                                                            val elementsBefore = (0 until toIndex).count { it != index }
+                                                            android.util.Log.d("SUMMARY_DRAG", "INSERT at $elementsBefore (toIndex=$toIndex, index=$index)")
+                                                            newSections.add(elementsBefore, movedSection)
+
+                                                            android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $elementsBefore: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                            android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $elementsBefore")
+
+                                                            // Create reordered song from baseSong
+                                                            val reorderedSong = baseSong.copy(sections = newSections)
+
+                                                            // Serialize
+                                                            val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                            val newContent = serializer.serialize(reorderedSong)
+
+                                                            // Update baseSong → remember() recalculates currentSong → Compose recomposes
+                                                            baseSong = reorderedSong
+                                                            android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated → currentSong will recalculate → Compose recomposes")
+
+                                                            scope.launch {
+                                                                try {
+                                                                    viewModel?.updateSongContent(songId!!, newContent)
+                                                                    chordProContent = newContent
+
+                                                                    android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
+                                                                } catch (e: Exception) {
+                                                                    android.util.Log.e("SUMMARY_DRAG", "❌ Save failed: ${e.message}")
                                                                 }
-                                                            }?.take(15) ?: ""
-                                                            "${s.type}(${preview}...)"
-                                                        }
-                                                        android.util.Log.d("SUMMARY_DRAG", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-
-                                                        val movedSection = newSections.removeAt(index)
-                                                        android.util.Log.d("SUMMARY_DRAG", "REMOVED ${sectionLabel(movedSection)} from $index")
-                                                        android.util.Log.d("SUMMARY_DRAG", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-
-                                                        // toIndex is calculated as final position (index + positionChange)
-                                                        // Count how many elements come before toIndex in original array (excluding index itself)
-                                                        val elementsBefore = (0 until toIndex).count { it != index }
-                                                        android.util.Log.d("SUMMARY_DRAG", "INSERT at $elementsBefore (toIndex=$toIndex, index=$index)")
-                                                        newSections.add(elementsBefore, movedSection)
-
-                                                        android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $elementsBefore: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-                                                        android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $elementsBefore")
-
-                                                        // Create reordered song
-                                                        val reorderedSong = currentSong.copy(sections = newSections)
-
-                                                        // Serialize
-                                                        val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
-                                                        val newContent = serializer.serialize(reorderedSong)
-
-                                                        // Update baseSong immediately so UI recomposes with new order
-                                                        // Position maps use Section.id (UUID) so remain valid across reordering
-                                                        baseSong = reorderedSong
-                                                        android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated (position maps remain valid via Section.id)")
-
-                                                        scope.launch {
-                                                            try {
-                                                                viewModel?.updateSongContent(songId!!, newContent)
-                                                                chordProContent = newContent
-
-                                                                android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
-                                                            } catch (e: Exception) {
-                                                                android.util.Log.e("SUMMARY_DRAG", "❌ Save failed: ${e.message}")
                                                             }
                                                         }
                                                     }
@@ -1449,57 +1452,62 @@ fun PlayerScreen(
                                             if (index != toIndex) {
                                                 android.util.Log.d("DRAG_DROP", "📍 DROP: from=$index → to=$toIndex")
 
-                                                // Simple reorder: remove from old position, insert at new position
-                                                val newSections = currentSong.sections.toMutableList()
+                                                // CRITICAL: Always reorder baseSong (untransposed), not currentSong
+                                                // If we reorder currentSong when transposition is active, we save the TRANSPOSED version!
+                                                // Also, Compose won't detect change because we're not updating baseSong
+                                                if (baseSong == null) {
+                                                    android.util.Log.e("DRAG_DROP", "❌ baseSong is null, cannot reorder")
+                                                } else {
+                                                    val newSections = baseSong.sections.toMutableList()
 
-                                                // LOG: Original order (with first words to distinguish sections)
-                                                val sectionLabel = { s: Section ->
-                                                    val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
-                                                        when (it) {
-                                                            is LinePart.Text -> it.text
-                                                            is LinePart.ChordedText -> it.text
+                                                    // LOG: Original order (with first words to distinguish sections)
+                                                    val sectionLabel = { s: Section ->
+                                                        val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
+                                                            when (it) {
+                                                                is LinePart.Text -> it.text
+                                                                is LinePart.ChordedText -> it.text
+                                                            }
+                                                        }?.take(15) ?: ""
+                                                        "${s.type}(${preview}...)"
+                                                    }
+                                                    android.util.Log.d("DRAG_DROP", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+
+                                                    val movedSection = newSections.removeAt(index)
+                                                    android.util.Log.d("DRAG_DROP", "REMOVED ${sectionLabel(movedSection)} from $index")
+                                                    android.util.Log.d("DRAG_DROP", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+
+                                                    // toIndex is already the correct insert position (number of sections before)
+                                                    // After removeAt, we insert at toIndex directly
+                                                    android.util.Log.d("DRAG_DROP", "INSERT at $toIndex")
+                                                    newSections.add(toIndex, movedSection)
+
+                                                    android.util.Log.d("DRAG_DROP", "AFTER ADD at $toIndex: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                    android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $toIndex")
+
+                                                    // Create reordered song from baseSong (not currentSong!)
+                                                    val reorderedSong = baseSong.copy(sections = newSections)
+
+                                                    // Serialize
+                                                    val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                    val newContent = serializer.serialize(reorderedSong)
+
+                                                    // Update baseSong - remember(baseSong, transposeSemitones) will recalculate currentSong
+                                                    // This triggers recomposition with correct order
+                                                    baseSong = reorderedSong
+                                                    android.util.Log.d("DRAG_DROP", "🔄 baseSong updated → currentSong will recalculate → Compose recomposes")
+
+                                                    android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
+
+                                                    // Save asynchronously
+                                                    scope.launch {
+                                                        try {
+                                                            viewModel?.updateSongContent(songId!!, newContent)
+                                                            chordProContent = newContent
+
+                                                            android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
+                                                        } catch (e: Exception) {
+                                                            android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
                                                         }
-                                                    }?.take(15) ?: ""
-                                                    "${s.type}(${preview}...)"
-                                                }
-                                                android.util.Log.d("DRAG_DROP", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-
-                                                val movedSection = newSections.removeAt(index)
-                                                android.util.Log.d("DRAG_DROP", "REMOVED ${sectionLabel(movedSection)} from $index")
-                                                android.util.Log.d("DRAG_DROP", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-
-                                                // toIndex is already the correct insert position (number of sections before)
-                                                // After removeAt, we insert at toIndex directly
-                                                android.util.Log.d("DRAG_DROP", "INSERT at $toIndex")
-                                                newSections.add(toIndex, movedSection)
-
-                                                android.util.Log.d("DRAG_DROP", "AFTER ADD at $toIndex: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
-                                                android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $toIndex")
-
-                                                // Create reordered song (same Section objects, new order)
-                                                val reorderedSong = currentSong.copy(sections = newSections)
-
-                                                // Serialize
-                                                val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
-                                                val newContent = serializer.serialize(reorderedSong)
-
-                                                // Update baseSong immediately so UI recomposes with new order
-                                                // Position maps use Section.id (UUID) so they remain valid across reordering
-                                                // No need to clear maps - each Section has stable unique ID!
-                                                baseSong = reorderedSong
-                                                android.util.Log.d("DRAG_DROP", "🔄 baseSong updated (position maps remain valid via Section.id)")
-
-                                                android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
-
-                                                // Save asynchronously
-                                                scope.launch {
-                                                    try {
-                                                        viewModel?.updateSongContent(songId!!, newContent)
-                                                        chordProContent = newContent
-
-                                                        android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
-                                                    } catch (e: Exception) {
-                                                        android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
                                                     }
                                                 }
                                             }
