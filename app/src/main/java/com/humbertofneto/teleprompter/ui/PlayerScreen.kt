@@ -1070,17 +1070,20 @@ fun PlayerScreen(
                                                 if (draggingSummaryIndex == index) {
                                                     summaryDragOffset += dragAmount.x
 
-                                                    // Drop target calculation with generous threshold
-                                                    // Use 70px per circle estimate with 40% threshold (30px)
+                                                    // Calculate using REAL circle width (varies by label length)
                                                     val totalSections = currentSong.sections.size
-                                                    val estimatedWidthPx = 70f
-                                                    val threshold = 30f // 40% of 70px for intuitive drops
 
-                                                    // Calculate position change with threshold
+                                                    // Convert summaryCircleWidth (Dp) to pixels
+                                                    val circleWidthPx = with(density) { summaryCircleWidth.toPx() }
+
+                                                    // Adaptive threshold: 40% of circle width (same logic as vertical)
+                                                    val threshold = circleWidthPx * 0.4f
+
+                                                    // Calculate position change based on actual circle width
                                                     val positionChange = if (summaryDragOffset > threshold) {
-                                                        ((summaryDragOffset - threshold) / estimatedWidthPx).toInt() + 1
+                                                        ((summaryDragOffset - threshold) / circleWidthPx).toInt() + 1
                                                     } else if (summaryDragOffset < -threshold) {
-                                                        ((summaryDragOffset + threshold) / estimatedWidthPx).toInt() - 1
+                                                        ((summaryDragOffset + threshold) / circleWidthPx).toInt() - 1
                                                     } else {
                                                         0
                                                     }

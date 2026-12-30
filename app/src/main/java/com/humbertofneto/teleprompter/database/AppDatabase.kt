@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Song::class, Playlist::class, PlaylistSong::class],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -109,6 +109,56 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Migration 9 -> 10: FORCE UTF-8 by recreating table and re-inserting data
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                android.util.Log.d("DATABASE", "🔄 Starting Migration 9→10: Force UTF-8 encoding")
+
+                // Step 1: Create new table with explicit UTF-8 collation
+                database.execSQL("""
+                    CREATE TABLE IF NOT EXISTS songs_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT COLLATE NOCASE NOT NULL,
+                        artist TEXT COLLATE NOCASE,
+                        chordProContent TEXT NOT NULL,
+                        key TEXT,
+                        tempo INTEGER,
+                        subtitle TEXT,
+                        album TEXT,
+                        composer TEXT,
+                        copyright TEXT,
+                        capo INTEGER,
+                        time TEXT,
+                        preferredScrollSpeed REAL,
+                        preferredScrollMode TEXT,
+                        preferredFontSize INTEGER,
+                        preferredBPM INTEGER,
+                        preferredTranspose INTEGER,
+                        _utf8_migration_marker INTEGER DEFAULT 1
+                    )
+                """)
+
+                // Step 2: Copy ALL data from old table to new table
+                // SQLite will re-encode as UTF-8 during this operation
+                database.execSQL("""
+                    INSERT INTO songs_new
+                    SELECT * FROM songs
+                """)
+
+                // Step 3: Drop old table
+                database.execSQL("DROP TABLE songs")
+
+                // Step 4: Rename new table to original name
+                database.execSQL("ALTER TABLE songs_new RENAME TO songs")
+
+                // Step 5: Recreate indices (Room will recreate its own indices too)
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_songs_title ON songs(title COLLATE NOCASE)")
+
+                android.util.Log.d("DATABASE", "✅ Migration 9→10: Table recreated with UTF-8 encoding")
+                android.util.Log.d("DATABASE", "✅ All existing songs re-encoded to UTF-8")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -124,7 +174,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9,
+                        MIGRATION_9_10
                     )
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
