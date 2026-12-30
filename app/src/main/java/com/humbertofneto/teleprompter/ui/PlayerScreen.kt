@@ -1248,7 +1248,7 @@ fun PlayerScreen(
                     // User wants sections to KEEP their original identity (Verse 2 stays "Verse 2")
                     val sectionLabel = when {
                         // If section has a label (from file), ALWAYS use it - NEVER recalculate!
-                        section.label != null -> section.label!!.uppercase()
+                        section.label != null -> section.label.uppercase()
                         // Only use verseNumbers for verses WITHOUT labels in file
                         section.type == SectionType.VERSE -> "VERSE ${verseNumbers[section.id]}"
                         // Other section types: use type name
