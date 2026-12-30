@@ -1293,7 +1293,7 @@ fun PlayerScreen(
 
                     // Circle identifier label (V1, C, B, I, O, EN, IN, INST, T)
                     val circleLabel = when (section.type) {
-                        SectionType.VERSE -> "V$verseCount"
+                        SectionType.VERSE -> "V$verseNum"
                         SectionType.CHORUS -> "C"
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
