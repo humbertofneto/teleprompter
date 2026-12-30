@@ -800,17 +800,17 @@ fun PlayerScreen(
 
                 // Helper function to abbreviate section labels for summary circles
                 fun abbreviateLabel(section: Section, verseNumber: Int): String {
-                    // CRITICAL: For verses, ignore generic "Verse N" labels - use verseNumber param
-                    // Generic labels may be stale after reordering
+                    // CRITICAL: PRESERVE original labels! Never recalculate based on position.
+                    // User wants sections to keep their identity when reordering
                     val customLabel = section.label
-                    val hasGenericVerseLabel = customLabel?.matches(Regex("Verse \\d+")) == true
 
-                    if (customLabel != null && !hasGenericVerseLabel) {
+                    // If section has a label, ALWAYS use it (including "Verse N")
+                    if (customLabel != null) {
                         val lower = customLabel.lowercase()
                         return when {
-                            // Custom verse labels (not "Verse N" pattern)
+                            // ALL verse labels (including "Verse 1", "Verse 2") - extract number
                             lower.contains("verse") -> {
-                                val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: verseNumber.toString()
+                                val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: "?"
                                 "V$num"
                             }
                             lower.contains("pre") && lower.contains("chorus") -> "PC"
@@ -830,7 +830,7 @@ fun PlayerScreen(
                         }
                     }
 
-                    // No custom label, use type-based defaults
+                    // No label in file - use type-based defaults with verseNumber param
                     return when (section.type) {
                         SectionType.VERSE -> "V$verseNumber"
                         SectionType.CHORUS -> "C"
@@ -1244,22 +1244,14 @@ fun PlayerScreen(
                     key(section.id) {  // Use stable UUID for identity across reordering
 
                     // Determine section label and colors (sober QME style)
-                    // CRITICAL: For verses, ignore generic "Verse N" labels and use current position
-                    // This fixes reordering identity: labels in file may be stale after reorder
+                    // CRITICAL: PRESERVE original labels when reordering!
+                    // User wants sections to KEEP their original identity (Verse 2 stays "Verse 2")
                     val sectionLabel = when {
-                        // VERSES: Check if label is generic "Verse N" or custom
-                        section.type == SectionType.VERSE -> {
-                            val hasGenericLabel = section.label?.matches(Regex("Verse \\d+")) == true
-                            if (section.label != null && !hasGenericLabel) {
-                                // Custom label like "Solo Verse", "Pre-Verse" - preserve it
-                                section.label
-                            } else {
-                                // Generic or no label - use current position from verseNumbers map
-                                "VERSE ${verseNumbers[section.id]}"
-                            }
-                        }
-                        // Other section types: use label if exists, otherwise type name
-                        section.label != null -> section.label
+                        // If section has a label (from file), ALWAYS use it - NEVER recalculate!
+                        section.label != null -> section.label!!.uppercase()
+                        // Only use verseNumbers for verses WITHOUT labels in file
+                        section.type == SectionType.VERSE -> "VERSE ${verseNumbers[section.id]}"
+                        // Other section types: use type name
                         section.type == SectionType.CHORUS -> "CHORUS"
                         section.type == SectionType.BRIDGE -> "BRIDGE"
                         section.type == SectionType.INTRO -> "INTRO"
