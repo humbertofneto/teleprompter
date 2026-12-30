@@ -903,21 +903,22 @@ fun PlayerScreen(
                         var tempVerseCount = 0
                         currentSong.sections.forEachIndexed { index, section ->
                             key(index) {
-                                // Windows Taskbar-style animation - open space at drop position
-                                val shouldOpenSummarySpace = draggingSummaryIndex != null && summaryDropTargetIndex != null &&
+                                // SIMPLIFIED: Show clear drop indicator bar instead of moving circles
+                                val shouldShowDropIndicator = draggingSummaryIndex != null && summaryDropTargetIndex != null &&
                                     index == summaryDropTargetIndex && draggingSummaryIndex != index
-                                val summaryExtraSpacing by animateDpAsState(
-                                    targetValue = if (shouldOpenSummarySpace) 24.dp else 0.dp,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMedium
-                                    ),
-                                    label = "summary_spacing"
-                                )
 
-                                // Extra spacing before this circle to show drop position
-                                if (summaryExtraSpacing > 0.dp) {
-                                    Spacer(modifier = Modifier.width(summaryExtraSpacing))
+                                // Drop indicator bar before this circle
+                                if (shouldShowDropIndicator) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(4.dp)
+                                            .height(summaryCircleSize)
+                                            .background(
+                                                color = Color(0xFF43A047),
+                                                shape = RoundedCornerShape(2.dp)
+                                            )
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                 }
 
                                 // Count verses for numbering
@@ -1024,13 +1025,10 @@ fun PlayerScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .then(
-                                        if (isDraggingSummary) {
-                                            Modifier.offset(x = with(LocalDensity.current) { summaryDragOffset.toDp() })
-                                        } else Modifier
-                                    )
-                                    .alpha(if (isDraggingSummary) 0.7f else if (draggingSummaryIndex != null) 0.5f else pulseAlpha)
-                                    .scale(if (isDraggingSummary) 1.1f else 1f)
+                                    // SIMPLIFIED: Don't offset the circle - keep it in place
+                                    // Only show visual indicator at drop position
+                                    .alpha(if (isDraggingSummary) 0.9f else if (draggingSummaryIndex != null) 0.5f else pulseAlpha)
+                                    .scale(if (isDraggingSummary) 1.15f else 1f)
                                     .size(height = summaryCircleSize, width = summaryCircleWidth)
                                     .border(
                                         width = if (isDraggingSummary) 3.dp else 2.dp,
@@ -1085,10 +1083,12 @@ fun PlayerScreen(
                                                         android.util.Log.d("SUMMARY_DRAG", "📍 DROP: from=$index → to=$toIndex")
 
                                                         // CRITICAL: Reorder baseSong (untransposed), not currentSong
-                                                        if (baseSong == null) {
+                                                        // Capture baseSong in local variable for smart cast
+                                                        val currentBaseSong = baseSong
+                                                        if (currentBaseSong == null) {
                                                             android.util.Log.e("SUMMARY_DRAG", "❌ baseSong is null, cannot reorder")
                                                         } else {
-                                                            val newSections = baseSong.sections.toMutableList()
+                                                            val newSections = currentBaseSong.sections.toMutableList()
 
                                                             // LOG: Original order (with first words to distinguish sections)
                                                             val sectionLabel = { s: Section ->
@@ -1116,7 +1116,7 @@ fun PlayerScreen(
                                                             android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $elementsBefore")
 
                                                             // Create reordered song from baseSong
-                                                            val reorderedSong = baseSong.copy(sections = newSections)
+                                                            val reorderedSong = currentBaseSong.copy(sections = newSections)
 
                                                             // Serialize
                                                             val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
@@ -1455,10 +1455,12 @@ fun PlayerScreen(
                                                 // CRITICAL: Always reorder baseSong (untransposed), not currentSong
                                                 // If we reorder currentSong when transposition is active, we save the TRANSPOSED version!
                                                 // Also, Compose won't detect change because we're not updating baseSong
-                                                if (baseSong == null) {
+                                                // Capture baseSong in local variable for smart cast
+                                                val currentBaseSong = baseSong
+                                                if (currentBaseSong == null) {
                                                     android.util.Log.e("DRAG_DROP", "❌ baseSong is null, cannot reorder")
                                                 } else {
-                                                    val newSections = baseSong.sections.toMutableList()
+                                                    val newSections = currentBaseSong.sections.toMutableList()
 
                                                     // LOG: Original order (with first words to distinguish sections)
                                                     val sectionLabel = { s: Section ->
@@ -1485,7 +1487,7 @@ fun PlayerScreen(
                                                     android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $toIndex")
 
                                                     // Create reordered song from baseSong (not currentSong!)
-                                                    val reorderedSong = baseSong.copy(sections = newSections)
+                                                    val reorderedSong = currentBaseSong.copy(sections = newSections)
 
                                                     // Serialize
                                                     val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
