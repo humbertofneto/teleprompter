@@ -911,7 +911,16 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        var tempVerseCount = 0
+                        // Build verse numbers map based on CURRENT array order (same as cards)
+                        val summaryVerseNumbers = mutableMapOf<String, Int>()
+                        var summaryVerseCounter = 0
+                        currentSong.sections.forEach { section ->
+                            if (section.type == SectionType.VERSE) {
+                                summaryVerseCounter++
+                                summaryVerseNumbers[section.id] = summaryVerseCounter
+                            }
+                        }
+
                         currentSong.sections.forEachIndexed { index, section ->
                             key(section.id) {  // CRITICAL: Use section.id (UUID) not index - same as cards
                                 // SIMPLIFIED: Show clear drop indicator bar instead of moving circles
@@ -932,13 +941,11 @@ fun PlayerScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
 
-                                // Count verses for numbering
-                                if (section.type == SectionType.VERSE) {
-                                    tempVerseCount++
-                                }
+                                // Get verse number from map (matches cards numbering)
+                                val verseNum = summaryVerseNumbers[section.id] ?: 0
 
                                 // Circle label - use intelligent abbreviation from custom labels
-                                val circleLabel = abbreviateLabel(section, tempVerseCount)
+                                val circleLabel = abbreviateLabel(section, verseNum)
 
                             // Section color (MUST match main section badges exactly)
                             val sectionColor = when (section.type) {
@@ -1218,19 +1225,25 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
+                // Build verse numbers map based on CURRENT array order
+                // This recalculates every recomposition, so numbers match current order
+                val verseNumbers = mutableMapOf<String, Int>()
+                var verseCounter = 0
+                currentSong.sections.forEach { section ->
+                    if (section.type == SectionType.VERSE) {
+                        verseCounter++
+                        verseNumbers[section.id] = verseCounter
+                    }
+                }
+
                 // Section rendering loop
-                var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
                     key(section.id) {  // Use stable UUID for identity across reordering
-                        // Count verses for numbering
-                        if (section.type == SectionType.VERSE) {
-                            verseCount++
-                        }
 
                     // Determine section label and colors (sober QME style)
                     // Phase 1: Use custom label if provided, otherwise use default
                     val defaultLabel = when (section.type) {
-                        SectionType.VERSE -> "VERSE $verseCount"
+                        SectionType.VERSE -> "VERSE ${verseNumbers[section.id]}"
                         SectionType.CHORUS -> "CHORUS"
                         SectionType.BRIDGE -> "BRIDGE"
                         SectionType.INTRO -> "INTRO"
