@@ -608,20 +608,33 @@ fun PlayerScreen(
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
-                // CRITICAL: Use Section object as key (not index) for stable identity across reorders
-                val sectionPositions = remember { mutableStateMapOf<Section, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Section, Float>() }
+                // CRITICAL: Use (currentSong, index) as key to handle duplicate Section objects
+                // Some songs have duplicate sections (e.g., multiple INTROs that are the same Section object)
+                // Using Section alone as key causes conflicts - multiple positions map to same key
+                // Solution: Use stable pair (currentSong identity, index) as key
+                val sectionPositionMap = remember { mutableStateMapOf<Pair<Any, Int>, Float>() }
+                val sectionHeightMap = remember { mutableStateMapOf<Pair<Any, Int>, Float>() }
 
-                // CRITICAL: Use SideEffect to clear maps SYNCHRONOUSLY when baseSong changes
-                // SideEffect runs DURING composition (not after like LaunchedEffect)
-                // This ensures maps are cleared BEFORE onGloballyPositioned runs in this composition
-                val lastBaseSong = remember { mutableStateOf(baseSong) }
+                // Helper functions to access maps with proper keys
+                fun getSectionTop(song: Song, idx: Int): Float? =
+                    sectionPositionMap[song to idx]
+                fun getSectionHeight(song: Song, idx: Int): Float? =
+                    sectionHeightMap[song to idx]
+                fun setSectionTop(song: Song, idx: Int, value: Float) {
+                    sectionPositionMap[song to idx] = value
+                }
+                fun setSectionHeight(song: Song, idx: Int, value: Float) {
+                    sectionHeightMap[song to idx] = value
+                }
+
+                // Clear maps when currentSong changes (after reordering)
+                val lastSong = remember { mutableStateOf(currentSong) }
                 SideEffect {
-                    if (lastBaseSong.value !== baseSong) {
-                        sectionPositions.clear()
-                        sectionHeights.clear()
-                        lastBaseSong.value = baseSong
-                        android.util.Log.d("DRAG_DROP", "🔄 Position maps cleared in SideEffect (baseSong changed)")
+                    if (lastSong.value !== currentSong) {
+                        sectionPositionMap.clear()
+                        sectionHeightMap.clear()
+                        lastSong.value = currentSong
+                        android.util.Log.d("DRAG_DROP", "🔄 Position maps cleared in SideEffect (currentSong changed)")
                     }
                 }
                 val activeSectionIndex by remember {
@@ -641,7 +654,7 @@ fun PlayerScreen(
                         // Active section = most advanced section that has reached the reading line
                         var activeIndex = 0
                         currentSong.sections.forEachIndexed { index, section ->
-                            val position = sectionPositions[section]
+                            val position = getSectionTop(currentSong, index)
                             if (position != null && position <= readingLineY && index > activeIndex) {
                                 activeIndex = index
                             }
@@ -671,7 +684,7 @@ fun PlayerScreen(
 
                                 if (shouldJump) {
                                     val targetSection = currentSong.sections.getOrNull(currentPending)
-                                    val rawTargetPos = if (targetSection != null) sectionPositions[targetSection]?.toInt() ?: 0 else 0
+                                    val rawTargetPos = if (targetSection != null) getSectionTop(currentSong, currentPending)?.toInt() ?: 0 else 0
                                     // Subtract offset (150px) so section appears near top but not at the very top
                                     val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -737,7 +750,7 @@ fun PlayerScreen(
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
                                 val targetSection2 = currentSong.sections.getOrNull(currentPending2)
-                                val rawTargetPos = if (targetSection2 != null) sectionPositions[targetSection2]?.toInt() ?: 0 else 0
+                                val rawTargetPos = if (targetSection2 != null) getSectionTop(currentSong, currentPending2)?.toInt() ?: 0 else 0
                                 // Subtract offset (150px) so section appears near top but not at the very top
                                 val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -1172,7 +1185,7 @@ fun PlayerScreen(
                                                         pendingSectionIndex = index
                                                     } else if (!isPlaying) {
                                                         // Not playing: instant jump (consistent with card click)
-                                                        val rawTarget = sectionPositions[section]?.toInt() ?: 0
+                                                        val rawTarget = getSectionTop(currentSong, index)?.toInt() ?: 0
                                                         // Subtract offset (150px) so section appears near top but not at the very top
                                                         val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
                                                         android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
@@ -1331,8 +1344,8 @@ fun PlayerScreen(
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
                             .onGloballyPositioned { coordinates ->
-                                sectionPositions[section] = coordinates.positionInParent().y
-                                sectionHeights[section] = coordinates.size.height.toFloat()
+                                setSectionTop(currentSong, index, coordinates.positionInParent().y)
+                                setSectionHeight(currentSong, index, coordinates.size.height.toFloat())
                             }
                             .then(
                                 if (isDragging) {
@@ -1365,8 +1378,8 @@ fun PlayerScreen(
                                             dragOffset = newOffset.coerceAtLeast(minOffset)
 
                                             // Calculate dragging section's center position
-                                            val draggingHeight = sectionHeights[section] ?: 0f
-                                            val draggingCenterY = (sectionPositions[section] ?: 0f) + dragOffset + (draggingHeight / 2f)
+                                            val draggingHeight = getSectionHeight(currentSong, index) ?: 0f
+                                            val draggingCenterY = (getSectionTop(currentSong, index) ?: 0f) + dragOffset + (draggingHeight / 2f)
 
                                             // Auto-scroll detection: check if dragging near screen edges
                                             val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
@@ -1393,8 +1406,8 @@ fun PlayerScreen(
                                                     draggingCenterY
                                                 } else {
                                                     // Use actual position for other sections
-                                                    val top = sectionPositions[sec]
-                                                    val height = sectionHeights[sec]
+                                                    val top = getSectionTop(currentSong, i)
+                                                    val height = getSectionHeight(currentSong, i)
                                                     if (top != null && height != null) {
                                                         top + (height / 2f)
                                                     } else {
@@ -1531,7 +1544,7 @@ fun PlayerScreen(
                                         // Simple tap - navigate to section (only if not dragging)
                                         if (draggingIndex == null) {
                                             scope.launch {
-                                                val targetPosition = sectionPositions[section] ?: 0f
+                                                val targetPosition = getSectionTop(currentSong, index) ?: 0f
                                                 val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
                                                 scrollState.scrollTo(jumpTarget)
                                             }
