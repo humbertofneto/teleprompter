@@ -902,7 +902,7 @@ fun PlayerScreen(
                     ) {
                         var tempVerseCount = 0
                         currentSong.sections.forEachIndexed { index, section ->
-                            key(index) {
+                            key(section.id) {  // CRITICAL: Use section.id (UUID) not index - same as cards
                                 // SIMPLIFIED: Show clear drop indicator bar instead of moving circles
                                 val shouldShowDropIndicator = draggingSummaryIndex != null && summaryDropTargetIndex != null &&
                                     index == summaryDropTargetIndex && draggingSummaryIndex != index
