@@ -1368,17 +1368,25 @@ fun PlayerScreen(
                                                 else -> 0
                                             }
 
-                                            // SIMPLIFIED: Estimate section height and calculate position change
-                                            // Average section height ~400px, threshold 200px (50%)
+                                            // Calculate position change using REAL section heights from map
+                                            // Much more accurate than fixed 400px estimate
                                             val totalSections = currentSong.sections.size
-                                            val estimatedHeightPx = 400f
-                                            val threshold = 200f
 
-                                            // Calculate position change based on drag offset
+                                            // Get ACTUAL height of dragged section (or use 300px default if not measured yet)
+                                            val draggedHeight = sectionHeights[section.id] ?: 300f
+
+                                            // Threshold is 40% of section height (more intuitive than fixed 200px)
+                                            // Small sections = small threshold, large sections = large threshold
+                                            val threshold = draggedHeight * 0.4f
+
+                                            // Calculate how many sections we've moved past
+                                            // Uses dragged section's own height as reference
                                             val positionChange = if (dragOffset > threshold) {
-                                                ((dragOffset - threshold) / estimatedHeightPx).toInt() + 1
+                                                // Moving down: each draggedHeight worth of movement = 1 position
+                                                ((dragOffset - threshold) / draggedHeight).toInt() + 1
                                             } else if (dragOffset < -threshold) {
-                                                ((dragOffset + threshold) / estimatedHeightPx).toInt() - 1
+                                                // Moving up: each draggedHeight worth of movement = 1 position
+                                                ((dragOffset + threshold) / draggedHeight).toInt() - 1
                                             } else {
                                                 0
                                             }
