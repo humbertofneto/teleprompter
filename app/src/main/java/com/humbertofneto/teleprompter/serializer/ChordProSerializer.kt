@@ -47,6 +47,16 @@ class ChordProSerializer {
         song.tempo?.let { builder.append("{tempo: $it}\n") }
 
         // === SECTIONS ===
+        // Build verse numbers map to preserve identity when saving
+        var verseCounter = 0
+        val verseNumbers = mutableMapOf<Int, Int>()
+        song.sections.forEachIndexed { index, section ->
+            if (section.type == SectionType.VERSE) {
+                verseCounter++
+                verseNumbers[index] = verseCounter
+            }
+        }
+
         song.sections.forEachIndexed { index, section ->
             if (index > 0) {
                 builder.append("\n") // Blank line between sections
@@ -56,9 +66,28 @@ class ChordProSerializer {
             val sectionDirective = getSectionStartDirective(section)
             builder.append(sectionDirective)
 
-            // Add custom label if exists
-            if (section.label != null) {
-                builder.append(": ${section.label}")
+            // CRITICAL: Preserve verse identity through labels
+            // For VERSES: Always save "Verse N" based on CURRENT position in array
+            // This ensures identity survives reorder + save + reload cycles
+            // For custom labels (non-numeric): preserve them
+            val labelToSave = when {
+                section.type == SectionType.VERSE -> {
+                    val currentNumber = verseNumbers[index]!!
+                    // Check if section has custom non-numeric label
+                    val hasCustomLabel = section.label != null &&
+                                       !section.label!!.matches(Regex("Verse \\d+"))
+                    if (hasCustomLabel) {
+                        section.label // Preserve custom label like "Pre-Verse", "Solo Verse"
+                    } else {
+                        "Verse $currentNumber" // Always save position-based number
+                    }
+                }
+                section.label != null -> section.label // Other sections: preserve label if exists
+                else -> null
+            }
+
+            if (labelToSave != null) {
+                builder.append(": $labelToSave")
             }
             builder.append("}\n")
 

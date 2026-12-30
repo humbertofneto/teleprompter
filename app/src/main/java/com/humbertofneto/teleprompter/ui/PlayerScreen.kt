@@ -800,12 +800,15 @@ fun PlayerScreen(
 
                 // Helper function to abbreviate section labels for summary circles
                 fun abbreviateLabel(section: Section, verseNumber: Int): String {
-                    // If custom label exists, try to abbreviate it intelligently
+                    // CRITICAL: For verses, ignore generic "Verse N" labels - use verseNumber param
+                    // Generic labels may be stale after reordering
                     val customLabel = section.label
-                    if (customLabel != null) {
+                    val hasGenericVerseLabel = customLabel?.matches(Regex("Verse \\d+")) == true
+
+                    if (customLabel != null && !hasGenericVerseLabel) {
                         val lower = customLabel.lowercase()
                         return when {
-                            // Extract number from label if present (e.g., "Verse 1" → "V1", "Bridge 2" → "B2")
+                            // Custom verse labels (not "Verse N" pattern)
                             lower.contains("verse") -> {
                                 val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: verseNumber.toString()
                                 "V$num"
@@ -1241,20 +1244,32 @@ fun PlayerScreen(
                     key(section.id) {  // Use stable UUID for identity across reordering
 
                     // Determine section label and colors (sober QME style)
-                    // Phase 1: Use custom label if provided, otherwise use default
-                    val defaultLabel = when (section.type) {
-                        SectionType.VERSE -> "VERSE ${verseNumbers[section.id]}"
-                        SectionType.CHORUS -> "CHORUS"
-                        SectionType.BRIDGE -> "BRIDGE"
-                        SectionType.INTRO -> "INTRO"
-                        SectionType.OUTRO -> "OUTRO"
-                        SectionType.ENDING -> "ENDING"
-                        SectionType.INTERLUDE -> "INTERLUDE"
-                        SectionType.INST -> "INST"
-                        SectionType.TAB -> "TAB"
+                    // CRITICAL: For verses, ignore generic "Verse N" labels and use current position
+                    // This fixes reordering identity: labels in file may be stale after reorder
+                    val sectionLabel = when {
+                        // VERSES: Check if label is generic "Verse N" or custom
+                        section.type == SectionType.VERSE -> {
+                            val hasGenericLabel = section.label?.matches(Regex("Verse \\d+")) == true
+                            if (section.label != null && !hasGenericLabel) {
+                                // Custom label like "Solo Verse", "Pre-Verse" - preserve it
+                                section.label
+                            } else {
+                                // Generic or no label - use current position from verseNumbers map
+                                "VERSE ${verseNumbers[section.id]}"
+                            }
+                        }
+                        // Other section types: use label if exists, otherwise type name
+                        section.label != null -> section.label
+                        section.type == SectionType.CHORUS -> "CHORUS"
+                        section.type == SectionType.BRIDGE -> "BRIDGE"
+                        section.type == SectionType.INTRO -> "INTRO"
+                        section.type == SectionType.OUTRO -> "OUTRO"
+                        section.type == SectionType.ENDING -> "ENDING"
+                        section.type == SectionType.INTERLUDE -> "INTERLUDE"
+                        section.type == SectionType.INST -> "INST"
+                        section.type == SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
-                    val sectionLabel = section.label ?: defaultLabel
 
                     // Section color (original color for each type)
                     val sectionColor = when (section.type) {
