@@ -1349,6 +1349,15 @@ fun PlayerScreen(
                                         if (draggingIndex == index) {
                                             dragOffset += dragAmount.y
 
+                                            // Auto-scroll when dragging near screen edges
+                                            val touchY = change.position.y
+                                            val autoScrollZone = 150f
+                                            autoScrollDirection = when {
+                                                touchY < autoScrollZone && scrollState.value > 0 -> -1 // Near top
+                                                touchY > screenHeightPx - autoScrollZone && scrollState.value < scrollState.maxValue -> 1 // Near bottom
+                                                else -> 0
+                                            }
+
                                             // SIMPLIFIED: Estimate section height and calculate position change
                                             // Average section height ~400px, threshold 200px (50%)
                                             val totalSections = currentSong.sections.size
@@ -1447,14 +1456,14 @@ fun PlayerScreen(
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
-                                        // Auto-scroll removed for simplicity
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     },
                                     onDragCancel = {
                                         // Reset drag state on cancel
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
-                                        // Auto-scroll removed for simplicity
+                                        autoScrollDirection = 0 // Stop auto-scroll
                                     }
                                 )
                             }
