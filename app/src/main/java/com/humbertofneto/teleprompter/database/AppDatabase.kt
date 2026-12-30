@@ -166,6 +166,10 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "teleprompter_database"
                 )
+                    // ✅ DEVELOPMENT MODE: Destroy and rebuild database on schema changes
+                    // Remove this line before production release
+                    .fallbackToDestructiveMigration()
+                    // Keep migrations for reference (not used with fallbackToDestructiveMigration)
                     .addMigrations(
                         MIGRATION_1_2,
                         MIGRATION_2_3,
