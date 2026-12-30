@@ -883,6 +883,17 @@ fun PlayerScreen(
                     // Section Navigation Summary Row (fixed below title/metadata)
                     // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
                     val isLargeScreen = screenWidth >= 600.dp
+                    val isSmallScreen = screenWidth < 360.dp
+
+                    // Calculate circle size once for all circles and drop indicator
+                    val summaryCircleSize = when {
+                        isLargeScreen && isLandscape -> 56.dp  // Tablet landscape: biggest
+                        isLargeScreen -> 48.dp                  // Tablet portrait: big
+                        isLandscape -> 40.dp               // Phone landscape: medium-large
+                        isSmallScreen -> 28.dp             // Small screen: compact
+                        else -> 36.dp                      // Phone portrait: medium
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -912,7 +923,7 @@ fun PlayerScreen(
                                     Box(
                                         modifier = Modifier
                                             .width(4.dp)
-                                            .height(40.dp)  // Fixed height for drop indicator
+                                            .height(summaryCircleSize)  // Matches circle size for responsiveness
                                             .background(
                                                 color = Color(0xFF43A047),
                                                 shape = RoundedCornerShape(2.dp)
@@ -961,16 +972,10 @@ fun PlayerScreen(
                             // Text color should match circle color (so text pulses blue too when pending)
                             val textColor = circleColor
 
-                            // Circle size - fully responsive, larger by default but smaller on tiny screens
+                            // Circle width - varies by label length, height already calculated above
+                            // Need screen size flags for width calculation
                             val isTablet = screenWidth >= 600.dp
                             val isSmallScreen = screenWidth < 360.dp
-                            val summaryCircleSize = when {
-                                isTablet && isLandscape -> 56.dp  // Tablet landscape: biggest
-                                isTablet -> 48.dp                  // Tablet portrait: big
-                                isLandscape -> 40.dp               // Phone landscape: medium-large
-                                isSmallScreen -> 28.dp             // Small screen: compact to avoid scroll
-                                else -> 36.dp                      // Phone portrait: medium (increased)
-                            }
                             val summaryCircleWidth = when (circleLabel.length) {
                                 1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
                                 2 -> when {  // Two chars (PC, IL, V1, B2)
