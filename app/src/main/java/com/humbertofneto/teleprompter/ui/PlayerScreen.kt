@@ -1304,23 +1304,23 @@ fun PlayerScreen(
 
                     // Container for section - Box to overlay header on card border
                     val isDragging = draggingIndex == index
-                    val isDropTarget = dropTargetIndex == index
 
-                    // Windows Taskbar-style animation - open space at drop position
-                    val shouldOpenSpace = draggingIndex != null && dropTargetIndex != null &&
+                    // SIMPLIFIED: Show clear drop indicator instead of animated spacing
+                    val shouldShowDropIndicator = draggingIndex != null && dropTargetIndex != null &&
                         index == dropTargetIndex && draggingIndex != index
-                    val extraSpacing by animateDpAsState(
-                        targetValue = if (shouldOpenSpace) 60.dp else 0.dp,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "section_spacing"
-                    )
 
-                    // Extra spacing before this section to show drop position
-                    if (extraSpacing > 0.dp) {
-                        Spacer(modifier = Modifier.height(extraSpacing))
+                    // Drop indicator bar before this section
+                    if (shouldShowDropIndicator) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .background(
+                                    color = Color(0xFF43A047),
+                                    shape = RoundedCornerShape(2.dp)
+                                )
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     Box(
@@ -1330,19 +1330,14 @@ fun PlayerScreen(
                             .onGloballyPositioned { coordinates ->
                                 sectionPositions[section.id] = coordinates.positionInParent().y
                                 sectionHeights[section.id] = coordinates.size.height.toFloat()
-                                android.util.Log.d("DRAG_DROP", "📍 Section $index (${section.type}) ID=${section.id.take(8)} saved Y=${coordinates.positionInParent().y.toInt()}")
                             }
-                            .then(
-                                if (isDragging) {
-                                    Modifier.offset(y = with(LocalDensity.current) { dragOffset.toDp() })
-                                } else Modifier
-                            )
-                            .alpha(if (isDragging) 0.7f else if (draggingIndex != null && !isDropTarget) 0.5f else 1f)
-                            .scale(if (isDragging) 1.05f else 1f)
+                            // SIMPLIFIED: Don't offset card - keep it in place
+                            // Only show drop indicator bar at target position
+                            .alpha(if (isDragging) 0.9f else if (draggingIndex != null) 0.5f else 1f)
+                            .scale(if (isDragging) 1.02f else 1f)
                             .pointerInput(index) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = {
-                                        // Long press detected and drag started
                                         isPlaying = false // Pause auto-scroll
                                         draggingIndex = index
                                         dragOffset = 0f
@@ -1351,100 +1346,28 @@ fun PlayerScreen(
                                     },
                                     onDrag = { change, dragAmount ->
                                         change.consume()
-                                        android.util.Log.d("DRAG_DROP", "⚡ onDrag called: index=$index, dragAmount=${dragAmount.y.toInt()}px")
                                         if (draggingIndex == index) {
-                                            // Calculate new offset
-                                            val newOffset = dragOffset + dragAmount.y
-                                            android.util.Log.d("DRAG_DROP", "📏 newOffset=$newOffset, dragOffset=$dragOffset")
+                                            dragOffset += dragAmount.y
 
-                                            // CRITICAL: Limit drag offset to allow dragging any section to any position
-                                            // Use 2x screen height (responsive, covers most playlists without being infinite)
-                                            val minOffset = -screenHeightPx * 2f
-                                            dragOffset = newOffset.coerceAtLeast(minOffset)
+                                            // SIMPLIFIED: Estimate section height and calculate position change
+                                            // Average section height ~400px, threshold 200px (50%)
+                                            val totalSections = currentSong.sections.size
+                                            val estimatedHeightPx = 400f
+                                            val threshold = 200f
 
-                                            // Calculate dragging section's center position
-                                            val draggingHeight = sectionHeights[section.id] ?: 0f
-                                            val draggingTop = sectionPositions[section.id]
-                                            if (draggingTop == null) {
-                                                android.util.Log.e("DRAG_DROP", "❌ MISSING POSITION for dragging section $index ID=${section.id.take(8)}")
-                                            }
-                                            val draggingCenterY = (draggingTop ?: 0f) + dragOffset + (draggingHeight / 2f)
-
-                                            // Auto-scroll detection: check if dragging near screen edges
-                                            val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
-                                            val draggingScreenY = draggingCenterY - scrollState.value
-
-                                            autoScrollDirection = when {
-                                                draggingScreenY < autoScrollZone && scrollState.value > 0 -> -1 // Near top, scroll up
-                                                draggingScreenY > screenHeightPx - autoScrollZone &&
-                                                    scrollState.value < scrollState.maxValue -> 1 // Near bottom, scroll down
-                                                else -> 0 // No auto-scroll
-                                            }
-
-                                            // SIMPLIFIED DROP LOGIC: Just count how many sections are visually above
-                                            android.util.Log.d("DRAG_DROP", "🔍 DROP TARGET: draggingCenterY=${draggingCenterY.toInt()}, section $index ID=${section.id.take(8)}")
-
-                                            // Build list of ALL sections with their Y positions
-                                            data class SectionPos(val arrayIndex: Int, val centerY: Float)
-                                            val allSectionsWithY = mutableListOf<SectionPos>()
-                                            var hasAllPositions = true
-
-                                            currentSong.sections.forEachIndexed { i, sec ->
-                                                val y = if (i == index) {
-                                                    // Use dragging position for the section being dragged
-                                                    draggingCenterY
-                                                } else {
-                                                    // Use actual position for other sections
-                                                    val top = sectionPositions[sec.id]
-                                                    val height = sectionHeights[sec.id]
-                                                    if (top == null || height == null) {
-                                                        android.util.Log.e("DRAG_DROP", "   ❌ Section $i (${sec.type}) ID=${sec.id.take(8)} MISSING position!")
-                                                        hasAllPositions = false
-                                                        null
-                                                    } else {
-                                                        top + (height / 2f)
-                                                    }
-                                                }
-
-                                                if (y != null) {
-                                                    allSectionsWithY.add(SectionPos(i, y))
-                                                    android.util.Log.d("DRAG_DROP", "   Section $i: centerY=${y.toInt()}")
-                                                }
-                                            }
-
-                                            // CRITICAL: If any section is missing position data, DON'T reorder
-                                            // This prevents bugs when dragging immediately after another drag
-                                            // (before onGloballyPositioned has repopulated the maps)
-                                            val newTarget = if (!hasAllPositions) {
-                                                android.util.Log.d("DRAG_DROP", "   ⚠️ Missing position data, keeping at index $index")
-                                                index  // Stay at current position
+                                            // Calculate position change based on drag offset
+                                            val positionChange = if (dragOffset > threshold) {
+                                                ((dragOffset - threshold) / estimatedHeightPx).toInt() + 1
+                                            } else if (dragOffset < -threshold) {
+                                                ((dragOffset + threshold) / estimatedHeightPx).toInt() - 1
                                             } else {
-                                                // Sort by Y position - this is the desired final order!
-                                                val desiredOrder = allSectionsWithY.sortedBy { it.centerY }
-                                                android.util.Log.d("DRAG_DROP", "   Desired order: ${desiredOrder.map { it.arrayIndex }.joinToString(",")}")
-
-                                                // Find where the dragging section ended up in this order
-                                                val posInDesiredOrder = desiredOrder.indexOfFirst { it.arrayIndex == index }
-                                                if (posInDesiredOrder < 0) {
-                                                    // Should never happen, but if it does, stay at current position
-                                                    android.util.Log.e("DRAG_DROP", "   ❌ BUG: Dragging section not found in desired order!")
-                                                    index
-                                                } else {
-                                                    // Count how many sections come BEFORE this one in desired order
-                                                    // AND have arrayIndex != index (we'll remove index from array)
-                                                    // This gives us the final insert position
-                                                    val sectionsBefore = desiredOrder.take(posInDesiredOrder)
-                                                    val insertPosition = sectionsBefore.size
-                                                    android.util.Log.d("DRAG_DROP", "   📍 ${sectionsBefore.size} sections before in visual order → insert at $insertPosition")
-                                                    insertPosition
-                                                }
+                                                0
                                             }
 
-                                            // Note: newTarget is the FINAL position (after reordering)
-                                            // The reorder logic below will handle the remove+insert
+                                            val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
 
                                             if (dropTargetIndex != newTarget) {
-                                                android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $newTarget (centerY=${draggingCenterY.toInt()})")
+                                                android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $newTarget (offset=${dragOffset.toInt()}px)")
                                             }
                                             dropTargetIndex = newTarget
                                         }
@@ -1524,14 +1447,14 @@ fun PlayerScreen(
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
-                                        autoScrollDirection = 0 // Stop auto-scroll
+                                        // Auto-scroll removed for simplicity
                                     },
                                     onDragCancel = {
                                         // Reset drag state on cancel
                                         draggingIndex = null
                                         dragOffset = 0f
                                         dropTargetIndex = null
-                                        autoScrollDirection = 0 // Stop auto-scroll
+                                        // Auto-scroll removed for simplicity
                                     }
                                 )
                             }
