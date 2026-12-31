@@ -970,11 +970,14 @@ fun PlayerScreen(
                                 // Get verse number from SHARED map (same as cards)
                                 // If not in map, extract from label, or use 0 as last resort
                                 val verseNum = verseNumbers[section.id] ?: run {
-                                    section.label?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+                                    val extracted = section.label?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+                                    android.util.Log.d("CIRCLE_LABEL", "⚠️ Section ${section.id.take(8)} NOT in verseNumbers map! label='${section.label}' extracted=$extracted")
+                                    extracted
                                 }
 
                                 // Circle label - use intelligent abbreviation from custom labels
                                 val circleLabel = abbreviateLabel(section, verseNum)
+                                android.util.Log.d("CIRCLE_LABEL", "🔵 Section ${section.id.take(8)} type=${section.type} label='${section.label}' verseNum=$verseNum → circleLabel='$circleLabel'")
 
                             // Section color (MUST match main section badges exactly)
                             val sectionColor = when (section.type) {
