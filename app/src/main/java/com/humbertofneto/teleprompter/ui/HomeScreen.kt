@@ -1,16 +1,22 @@
 package com.humbertofneto.teleprompter.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +37,8 @@ fun HomeScreen(
     onImportClick: () -> Unit,
     recentSongs: List<Song> = emptyList(),
     onSongClick: (Int) -> Unit = {},
+    onLongClickSong: (Song) -> Unit = {},
+    onDeleteSong: (Song) -> Unit = {},
     selectedTab: Int = 0,
     onTabChange: (Int) -> Unit = {}
 ) {
@@ -146,6 +154,8 @@ fun HomeScreen(
                             RecentSongItem(
                                 song = song,
                                 onClick = { onSongClick(song.id) },
+                                onLongClick = { onLongClickSong(song) },
+                                onDeleteClick = { onDeleteSong(song) },
                                 isSmallScreen = isSmallScreen,
                                 isLandscape = isLandscape
                             )
@@ -163,20 +173,24 @@ fun HomeScreen(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 fun RecentSongItem(
     song: Song,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    onDeleteClick: () -> Unit = {},
     isSmallScreen: Boolean = false,
     isLandscape: Boolean = false
 ) {
     val cardPadding = if (isSmallScreen || isLandscape) 10.dp else 16.dp
     val titleSize = if (isSmallScreen || isLandscape) 14.sp else 16.sp
     val subtitleSize = if (isSmallScreen || isLandscape) 12.sp else 14.sp
+    val deleteIconSize = if (isSmallScreen || isLandscape) 32.dp else 40.dp
 
     Card(
         modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xE61E1E1E)
         ),
@@ -185,6 +199,10 @@ fun RecentSongItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
                 .padding(cardPadding),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -243,6 +261,19 @@ fun RecentSongItem(
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
+            }
+
+            // Delete button (trash icon - outlined)
+            IconButton(
+                onClick = onDeleteClick,
+                modifier = Modifier.size(deleteIconSize)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = "Delete song",
+                    tint = Color(0xFFE57373),
+                    modifier = Modifier.fillMaxSize(0.7f)
+                )
             }
         }
     }
