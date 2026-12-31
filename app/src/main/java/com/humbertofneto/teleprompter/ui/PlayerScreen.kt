@@ -443,10 +443,11 @@ fun PlayerScreen(
     val lastCalculatedSongId = remember { mutableStateOf<Int?>(null) }
 
     // Calculate ONLY when songId changes (new song), NOT when baseSong changes (reorder)
-    if (songId != lastCalculatedSongId.value && baseSong != null) {
+    val currentBaseSongForCalc = baseSong  // Capture for smart cast
+    if (songId != lastCalculatedSongId.value && currentBaseSongForCalc != null) {
         val map = mutableMapOf<String, Int>()
         var counter = 0
-        baseSong.sections.forEach { section ->
+        currentBaseSongForCalc.sections.forEach { section ->
             if (section.type == SectionType.VERSE) {
                 counter++
                 map[section.id] = counter
@@ -1156,7 +1157,7 @@ fun PlayerScreen(
                                                             // LOG: Show verse labels after reorder
                                                             android.util.Log.d("SUMMARY_DRAG", "🏷️ LABELS AFTER REORDER:")
                                                             newSections.forEachIndexed { i, s ->
-                                                                if (s.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                                                                if (s.type == SectionType.VERSE) {
                                                                     android.util.Log.d("SUMMARY_DRAG", "   [$i] VERSE id=${s.id.take(8)} label='${s.label}'")
                                                                 }
                                                             }
@@ -1482,7 +1483,7 @@ fun PlayerScreen(
                                                     // LOG: Show verse labels after reorder
                                                     android.util.Log.d("DRAG_DROP", "🏷️ LABELS AFTER REORDER:")
                                                     newSections.forEachIndexed { i, s ->
-                                                        if (s.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                                                        if (s.type == SectionType.VERSE) {
                                                             android.util.Log.d("DRAG_DROP", "   [$i] VERSE id=${s.id.take(8)} label='${s.label}'")
                                                         }
                                                     }
