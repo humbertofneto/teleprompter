@@ -24,12 +24,19 @@ class ChordProParser {
         var currentSectionLabel: String? = null
         var currentSectionLines = mutableListOf<Line>()
         var pendingComment: String? = null // Store comment for implicit sections
+        var pendingSectionId: String? = null // Store section UUID from comment
         var lastChorus: Section? = null // Store last chorus for {chorus} directive
 
         for (line in lines) {
             val trimmed = line.trim()
 
             if (trimmed.isEmpty()) continue
+
+            // Parse section ID comments (# section_id: UUID)
+            if (trimmed.startsWith("# section_id:")) {
+                pendingSectionId = trimmed.substringAfter("# section_id:").trim()
+                continue // Skip to next line
+            }
 
             // Parse directives
             if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
@@ -75,9 +82,11 @@ class ChordProParser {
                         pendingComment = directive.substringAfter(":").trim()
                     }
                     directive == "chorus" || directive == "c" -> {
-                        // Repeat last chorus
+                        // Repeat last chorus - CREATE A COPY to avoid duplicate Section objects in array
+                        // If we reuse the same object, multiple positions point to same Section
+                        // This breaks position tracking in drag & drop (map keys conflict)
                         if (lastChorus != null) {
-                            sections.add(lastChorus)
+                            sections.add(lastChorus.copy())
                         }
                     }
                     directive.startsWith("start_of_") || directive.startsWith("sov") ||
@@ -85,9 +94,15 @@ class ChordProParser {
                     directive.startsWith("sot") -> {
                         // Save previous section if exists
                         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-                            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
+                            sections.add(Section(
+                                type = currentSectionType,
+                                lines = currentSectionLines.toList(),
+                                label = currentSectionLabel,
+                                id = pendingSectionId ?: java.util.UUID.randomUUID().toString()
+                            ))
                             currentSectionLines.clear()
                             currentSectionLabel = null
+                            pendingSectionId = null // Clear after use
                         }
 
                         // Parse section type and optional label
@@ -127,8 +142,14 @@ class ChordProParser {
                     directive.startsWith("eot") -> {
                         // Section ended, save it
                         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-                            val section = Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel)
+                            val section = Section(
+                                type = currentSectionType,
+                                lines = currentSectionLines.toList(),
+                                label = currentSectionLabel,
+                                id = pendingSectionId ?: java.util.UUID.randomUUID().toString()
+                            )
                             sections.add(section)
+                            pendingSectionId = null // Clear after use
 
                             // Save chorus for potential {chorus} directive later
                             if (currentSectionType == SectionType.CHORUS) {
@@ -165,7 +186,38 @@ class ChordProParser {
 
         // Save last section if exists
         if (currentSectionType != null && currentSectionLines.isNotEmpty()) {
-            sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
+            sections.add(Section(
+                type = currentSectionType,
+                lines = currentSectionLines.toList(),
+                label = currentSectionLabel,
+                id = pendingSectionId ?: java.util.UUID.randomUUID().toString()
+            ))
+        }
+
+        // CRITICAL: Assign permanent labels to verses
+        // This preserves verse identity through reordering!
+        // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
+        // Handle: null, "Verse" (no number), "Verse 1" (with number)
+        var verseCounter = 0
+        val sectionsWithLabels = sections.map { section ->
+            if (section.type == SectionType.VERSE) {
+                val label = section.label
+                val hasNumber = label?.contains(Regex("\\d+")) == true
+
+                if (label != null && hasNumber) {
+                    // Label has number ("Verse 1", "Verse 2") - preserve it!
+                    android.util.Log.d("PARSER", "✅ VERSE has label with number: '${label}' → preserved, id=${section.id.take(8)}")
+                    section
+                } else {
+                    // No label OR label without number ("Verse") - assign number
+                    verseCounter++
+                    val newLabel = "Verse $verseCounter"
+                    android.util.Log.d("PARSER", "🏷️ VERSE had label='${label}' (no number) → assigned '${newLabel}', id=${section.id.take(8)}")
+                    section.copy(label = newLabel, id = section.id) // CRITICAL: Preserve UUID!
+                }
+            } else {
+                section
+            }
         }
 
         return ChordProSong(
@@ -173,7 +225,7 @@ class ChordProParser {
             artist = artist,
             key = key,
             tempo = tempo,
-            sections = sections,
+            sections = sectionsWithLabels,
             subtitle = subtitle,
             album = album,
             composer = composer,

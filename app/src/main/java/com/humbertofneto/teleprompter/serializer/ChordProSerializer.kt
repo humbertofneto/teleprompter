@@ -47,18 +47,46 @@ class ChordProSerializer {
         song.tempo?.let { builder.append("{tempo: $it}\n") }
 
         // === SECTIONS ===
+        // Build verse numbers map to preserve identity when saving
+        var verseCounter = 0
+        val verseNumbers = mutableMapOf<Int, Int>()
+        song.sections.forEachIndexed { index, section ->
+            if (section.type == SectionType.VERSE) {
+                verseCounter++
+                verseNumbers[index] = verseCounter
+            }
+        }
+
         song.sections.forEachIndexed { index, section ->
             if (index > 0) {
                 builder.append("\n") // Blank line between sections
             }
 
+            // CRITICAL: Save section UUID for stable identity across saves/loads
+            // This allows verse numbers to remain consistent even after reordering
+            builder.append("# section_id: ${section.id}\n")
+
             // Start of section directive
             val sectionDirective = getSectionStartDirective(section)
             builder.append(sectionDirective)
 
-            // Add custom label if exists
-            if (section.label != null) {
-                builder.append(": ${section.label}")
+            // CRITICAL: PRESERVE original labels when saving!
+            // User wants sections to keep their identity (Verse 2 stays "Verse 2")
+            // Only generate "Verse N" for verses WITHOUT labels
+            val labelToSave = when {
+                // If section has a label (ANY label, including "Verse 1", "Verse 2"), PRESERVE it!
+                section.label != null -> section.label
+                // Only generate "Verse N" for verses WITHOUT labels in memory
+                section.type == SectionType.VERSE -> {
+                    val currentNumber = verseNumbers[index]!!
+                    "Verse $currentNumber"
+                }
+                // Other sections without labels: save nothing
+                else -> null
+            }
+
+            if (labelToSave != null) {
+                builder.append(": $labelToSave")
             }
             builder.append("}\n")
 

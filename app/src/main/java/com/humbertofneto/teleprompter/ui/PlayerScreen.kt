@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.humbertofneto.teleprompter.model.LinePart
 import com.humbertofneto.teleprompter.model.Line
+import com.humbertofneto.teleprompter.model.Section
 import com.humbertofneto.teleprompter.model.SectionType
 import com.humbertofneto.teleprompter.parser.ChordProParser
 import com.humbertofneto.teleprompter.transpose.TransposeEngine
@@ -364,7 +365,7 @@ fun PlayerScreen(
     // Auto-scroll while dragging
     LaunchedEffect(autoScrollDirection) {
         while (autoScrollDirection != 0) {
-            val scrollAmount = autoScrollDirection * 15 // pixels per frame
+            val scrollAmount = autoScrollDirection * 60 // pixels per frame - increased for better responsiveness
             val newValue = (scrollState.value + scrollAmount).coerceIn(0, scrollState.maxValue)
             scrollState.animateScrollTo(newValue)
             delay(16.milliseconds) // ~60fps
@@ -428,10 +429,49 @@ fun PlayerScreen(
     }
 
     val currentSong = remember(baseSong, transposeSemitones) {
-        if (baseSong == null) null
-        else if (transposeSemitones == 0) baseSong
-        else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
+        val song = baseSong  // Capture in local variable for smart cast
+        if (song == null) null
+        else if (transposeSemitones == 0) song
+        else transposeEngine.transposeSong(song, transposeSemitones)
     }
+
+    // CRITICAL: Build verse numbers map ONCE based on ORIGINAL order from database
+    // NEVER recalculate after reordering! This preserves verse identity.
+    // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
+    val verseNumbersState = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val lastProcessedSongIdentifier = remember { mutableStateOf<String?>(null) }
+
+    // Use first section's ID as unique identifier for the song content
+    // This ensures we only recalculate when the ACTUAL song content changes
+    val songContentIdentifier = baseSong?.sections?.firstOrNull()?.id
+
+    // Calculate ONLY when the song content actually changes (not just songId)
+    // This prevents calculating with wrong baseSong when songId changes before baseSong loads
+    LaunchedEffect(songContentIdentifier) {
+        val currentSong = baseSong
+
+        if (currentSong != null && songContentIdentifier != null &&
+            songContentIdentifier != lastProcessedSongIdentifier.value) {
+
+            val map = mutableMapOf<String, Int>()
+            var counter = 0
+            currentSong.sections.forEach { section ->
+                if (section.type == SectionType.VERSE) {
+                    counter++
+                    map[section.id] = counter
+                }
+            }
+            verseNumbersState.value = map
+            lastProcessedSongIdentifier.value = songContentIdentifier
+            android.util.Log.d("VERSE_NUMBERS", "🔢 Calculated verse numbers for songId=$songId, identifier=${songContentIdentifier.take(8)}: $map")
+        } else if (currentSong == null) {
+            android.util.Log.d("VERSE_NUMBERS", "⏳ Waiting for baseSong to load for songId=$songId")
+        } else if (songContentIdentifier == lastProcessedSongIdentifier.value) {
+            android.util.Log.d("VERSE_NUMBERS", "⏭️ Skipping recalc - already processed identifier=${songContentIdentifier?.take(8)}")
+        }
+    }
+
+    val verseNumbers = verseNumbersState.value
 
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
@@ -470,6 +510,11 @@ fun PlayerScreen(
     LaunchedEffect(transposeSemitones) {
         if (songId != null && viewModel != null && dbSong != null) {
             viewModel.updateTranspose(songId, transposeSemitones)
+            // Also update the displayed key in the database (for lists)
+            // currentSong has the transposed key calculated by TransposeEngine
+            currentSong?.key?.let { transposedKey ->
+                viewModel.updateKey(songId, transposedKey)
+            }
         }
     }
 
@@ -607,8 +652,11 @@ fun PlayerScreen(
                 val maxCharsPerLine = (availableWidthPx / charWidthPx).toInt()
 
                 // Sections with cards - track positions for active state (MOVED BEFORE SUMMARY)
-                val sectionPositions = remember { mutableStateMapOf<Int, Float>() }
-                val sectionHeights = remember { mutableStateMapOf<Int, Float>() }
+                // CRITICAL: Use Section.id as key (UUID) for stable identity across reordering
+                // Each Section has unique ID that never changes, even when array is reordered
+                // This eliminates all timing issues - maps never need to be cleared!
+                val sectionPositions = remember { mutableStateMapOf<String, Float>() }
+                val sectionHeights = remember { mutableStateMapOf<String, Float>() }
                 val activeSectionIndex by remember {
                     derivedStateOf {
                         if (sectionPositions.isEmpty()) return@derivedStateOf 0
@@ -624,10 +672,10 @@ fun PlayerScreen(
                         val readingLineY = currentScroll + 150f
 
                         // Active section = most advanced section that has reached the reading line
-                        // Optimized: iterate once instead of filter + maxByOrNull
                         var activeIndex = 0
-                        for ((index, position) in sectionPositions) {
-                            if (position <= readingLineY && index > activeIndex) {
+                        currentSong.sections.forEachIndexed { index, section ->
+                            val position = sectionPositions[section.id]
+                            if (position != null && position <= readingLineY && index > activeIndex) {
                                 activeIndex = index
                             }
                         }
@@ -655,7 +703,8 @@ fun PlayerScreen(
                                 val shouldJump = activeSectionIndex != lastActiveSectionTracked
 
                                 if (shouldJump) {
-                                    val rawTargetPos = sectionPositions[currentPending]?.toInt() ?: 0
+                                    val targetSection = currentSong.sections.getOrNull(currentPending)
+                                    val rawTargetPos = if (targetSection != null) sectionPositions[targetSection.id]?.toInt() ?: 0 else 0
                                     // Subtract offset (150px) so section appears near top but not at the very top
                                     val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -720,7 +769,8 @@ fun PlayerScreen(
                             // If reached end AND has pending, jump immediately (can't wait for section change)
                             val currentPending2 = pendingSectionIndex
                             if (currentPending2 != null && lastScrollValue >= scrollState.maxValue) {
-                                val rawTargetPos = sectionPositions[currentPending2]?.toInt() ?: 0
+                                val targetSection2 = currentSong.sections.getOrNull(currentPending2)
+                                val rawTargetPos = if (targetSection2 != null) sectionPositions[targetSection2.id]?.toInt() ?: 0 else 0
                                 // Subtract offset (150px) so section appears near top but not at the very top
                                 val targetPos = (rawTargetPos - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
 
@@ -778,13 +828,16 @@ fun PlayerScreen(
                 }
 
                 // Helper function to abbreviate section labels for summary circles
-                fun abbreviateLabel(section: com.humbertofneto.teleprompter.model.Section, verseNumber: Int): String {
-                    // If custom label exists, try to abbreviate it intelligently
+                fun abbreviateLabel(section: Section, verseNumber: Int): String {
+                    // CRITICAL: PRESERVE original labels! Never recalculate based on position.
+                    // User wants sections to keep their identity when reordering
                     val customLabel = section.label
+
+                    // If section has a label, ALWAYS use it (including "Verse N")
                     if (customLabel != null) {
                         val lower = customLabel.lowercase()
                         return when {
-                            // Extract number from label if present (e.g., "Verse 1" → "V1", "Bridge 2" → "B2")
+                            // ALL verse labels (including "Verse 1", "Verse 2") - extract number
                             lower.contains("verse") -> {
                                 val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: verseNumber.toString()
                                 "V$num"
@@ -806,7 +859,7 @@ fun PlayerScreen(
                         }
                     }
 
-                    // No custom label, use type-based defaults
+                    // No label in file - use type-based defaults with verseNumber param
                     return when (section.type) {
                         SectionType.VERSE -> "V$verseNumber"
                         SectionType.CHORUS -> "C"
@@ -874,9 +927,21 @@ fun PlayerScreen(
                         Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
                     }
 
+                    // verseNumbers map already created at top level (after currentSong)
                     // Section Navigation Summary Row (fixed below title/metadata)
                     // Responsive: on large screens fills width with SpacedBy, on small screens scrolls horizontally
                     val isLargeScreen = screenWidth >= 600.dp
+                    val isSmallScreen = screenWidth < 360.dp
+
+                    // Calculate circle size once for all circles and drop indicator
+                    val summaryCircleSize = when {
+                        isLargeScreen && isLandscape -> 56.dp  // Tablet landscape: biggest
+                        isLargeScreen -> 48.dp                  // Tablet portrait: big
+                        isLandscape -> 40.dp               // Phone landscape: medium-large
+                        isSmallScreen -> 28.dp             // Small screen: compact
+                        else -> 36.dp                      // Phone portrait: medium
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -894,27 +959,38 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        var tempVerseCount = 0
+
                         currentSong.sections.forEachIndexed { index, section ->
-                            key(index) {
-                                // Drop indicator bar - show BEFORE the drop target position
-                                if (summaryDropTargetIndex == index && draggingSummaryIndex != null && draggingSummaryIndex != index) {
+                            key(section.id) {  // CRITICAL: Use section.id (UUID) not index - same as cards
+                                // SIMPLIFIED: Show clear drop indicator bar instead of moving circles
+                                val shouldShowDropIndicator = draggingSummaryIndex != null && summaryDropTargetIndex != null &&
+                                    index == summaryDropTargetIndex && draggingSummaryIndex != index
+
+                                // Drop indicator bar before this circle
+                                if (shouldShowDropIndicator) {
                                     Box(
                                         modifier = Modifier
                                             .width(4.dp)
-                                            .height(32.dp)
-                                            .background(Color(0xFF43A047), shape = RoundedCornerShape(2.dp))
+                                            .height(summaryCircleSize)  // Matches circle size for responsiveness
+                                            .background(
+                                                color = Color(0xFF43A047),
+                                                shape = RoundedCornerShape(2.dp)
+                                            )
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
 
-                                // Count verses for numbering
-                                if (section.type == SectionType.VERSE) {
-                                    tempVerseCount++
+                                // Get verse number from SHARED map (same as cards)
+                                // If not in map, extract from label, or use 0 as last resort
+                                val verseNum = verseNumbers[section.id] ?: run {
+                                    val extracted = section.label?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+                                    android.util.Log.d("CIRCLE_LABEL", "⚠️ Section ${section.id.take(8)} NOT in verseNumbers map! label='${section.label}' extracted=$extracted")
+                                    extracted
                                 }
 
                                 // Circle label - use intelligent abbreviation from custom labels
-                                val circleLabel = abbreviateLabel(section, tempVerseCount)
+                                val circleLabel = abbreviateLabel(section, verseNum)
+                                android.util.Log.d("CIRCLE_LABEL", "🔵 Section ${section.id.take(8)} type=${section.type} label='${section.label}' verseNum=$verseNum → circleLabel='$circleLabel'")
 
                             // Section color (MUST match main section badges exactly)
                             val sectionColor = when (section.type) {
@@ -948,16 +1024,10 @@ fun PlayerScreen(
                             // Text color should match circle color (so text pulses blue too when pending)
                             val textColor = circleColor
 
-                            // Circle size - fully responsive, larger by default but smaller on tiny screens
+                            // Circle width - varies by label length, height already calculated above
+                            // Need screen size flags for width calculation
                             val isTablet = screenWidth >= 600.dp
                             val isSmallScreen = screenWidth < 360.dp
-                            val summaryCircleSize = when {
-                                isTablet && isLandscape -> 56.dp  // Tablet landscape: biggest
-                                isTablet -> 48.dp                  // Tablet portrait: big
-                                isLandscape -> 40.dp               // Phone landscape: medium-large
-                                isSmallScreen -> 28.dp             // Small screen: compact to avoid scroll
-                                else -> 36.dp                      // Phone portrait: medium (increased)
-                            }
                             val summaryCircleWidth = when (circleLabel.length) {
                                 1 -> summaryCircleSize  // Single char (V, C, B, I, O, T, ?)
                                 2 -> when {  // Two chars (PC, IL, V1, B2)
@@ -1012,13 +1082,10 @@ fun PlayerScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .then(
-                                        if (isDraggingSummary) {
-                                            Modifier.offset(x = with(LocalDensity.current) { summaryDragOffset.toDp() })
-                                        } else Modifier
-                                    )
-                                    .alpha(if (isDraggingSummary) 0.7f else if (draggingSummaryIndex != null) 0.5f else pulseAlpha)
-                                    .scale(if (isDraggingSummary) 1.1f else 1f)
+                                    // SIMPLIFIED: Don't offset the circle - keep it in place
+                                    // Only show visual indicator at drop position
+                                    .alpha(if (isDraggingSummary) 0.9f else if (draggingSummaryIndex != null) 0.5f else pulseAlpha)
+                                    .scale(if (isDraggingSummary) 1.15f else 1f)
                                     .size(height = summaryCircleSize, width = summaryCircleWidth)
                                     .border(
                                         width = if (isDraggingSummary) 3.dp else 2.dp,
@@ -1041,14 +1108,29 @@ fun PlayerScreen(
                                                 if (draggingSummaryIndex == index) {
                                                     summaryDragOffset += dragAmount.x
 
-                                                    // Calculate drop target based on horizontal position
-                                                    // Simple approach: estimate based on drag distance
+                                                    // Calculate using REAL circle width (varies by label length)
                                                     val totalSections = currentSong.sections.size
-                                                    // Estimate: ~50dp average width per circle + spacing
-                                                    val estimatedWidthPx = 150f
-                                                    val positionChange = (summaryDragOffset / estimatedWidthPx).toInt()
+
+                                                    // Convert summaryCircleWidth (Dp) to pixels
+                                                    val circleWidthPx = with(density) { summaryCircleWidth.toPx() }
+
+                                                    // Adaptive threshold: 40% of circle width (same logic as vertical)
+                                                    val threshold = circleWidthPx * 0.4f
+
+                                                    // Calculate position change based on actual circle width
+                                                    val positionChange = if (summaryDragOffset > threshold) {
+                                                        ((summaryDragOffset - threshold) / circleWidthPx).toInt() + 1
+                                                    } else if (summaryDragOffset < -threshold) {
+                                                        ((summaryDragOffset + threshold) / circleWidthPx).toInt() - 1
+                                                    } else {
+                                                        0
+                                                    }
+
                                                     val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
 
+                                                    if (summaryDropTargetIndex != newTarget) {
+                                                        android.util.Log.d("SUMMARY_DRAG", "🎯 Target: $index → $newTarget (offset=${summaryDragOffset.toInt()}px)")
+                                                    }
                                                     summaryDropTargetIndex = newTarget
                                                 }
                                             },
@@ -1058,32 +1140,69 @@ fun PlayerScreen(
                                                     val toIndex = summaryDropTargetIndex ?: index
 
                                                     if (index != toIndex) {
-                                                        android.util.Log.d("SUMMARY_DRAG", "📍 Dropping summary circle $index to position $toIndex")
+                                                        android.util.Log.d("SUMMARY_DRAG", "📍 DROP: from=$index → to=$toIndex")
 
-                                                        // Reorder sections with index adjustment
-                                                        val newSections = currentSong.sections.toMutableList()
-                                                        val movedSection = newSections.removeAt(index)
-                                                        // When moving right, adjust target index because removeAt shifts everything
-                                                        val adjustedToIndex = if (index < toIndex) toIndex - 1 else toIndex
-                                                        newSections.add(adjustedToIndex, movedSection)
+                                                        // CRITICAL: Reorder baseSong (untransposed), not currentSong
+                                                        // Capture baseSong in local variable for smart cast
+                                                        val currentBaseSong = baseSong
+                                                        if (currentBaseSong == null) {
+                                                            android.util.Log.e("SUMMARY_DRAG", "❌ baseSong is null, cannot reorder")
+                                                        } else {
+                                                            val newSections = currentBaseSong.sections.toMutableList()
 
-                                                        android.util.Log.d("SUMMARY_DRAG", "📍 Adjusted drop: from=$index to=$toIndex adjusted=$adjustedToIndex")
+                                                            // LOG: Original order (with first words to distinguish sections)
+                                                            val sectionLabel = { s: Section ->
+                                                                val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
+                                                                    when (it) {
+                                                                        is LinePart.Text -> it.text
+                                                                        is LinePart.ChordedText -> it.text
+                                                                    }
+                                                                }?.take(15) ?: ""
+                                                                "${s.type}(${preview}...)"
+                                                            }
+                                                            android.util.Log.d("SUMMARY_DRAG", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                        // Create reordered song
-                                                        val reorderedSong = currentSong.copy(sections = newSections)
+                                                            val movedSection = newSections.removeAt(index)
+                                                            android.util.Log.d("SUMMARY_DRAG", "REMOVED ${sectionLabel(movedSection)} from $index")
+                                                            android.util.Log.d("SUMMARY_DRAG", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                        // Serialize and save
-                                                        val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
-                                                        val newContent = serializer.serialize(reorderedSong)
+                                                            // toIndex is calculated as final position (index + positionChange)
+                                                            // Count how many elements come before toIndex in original array (excluding index itself)
+                                                            val elementsBefore = (0 until toIndex).count { it != index }
+                                                            android.util.Log.d("SUMMARY_DRAG", "INSERT at $elementsBefore (toIndex=$toIndex, index=$index)")
+                                                            newSections.add(elementsBefore, movedSection)
 
-                                                        scope.launch {
-                                                            try {
-                                                                viewModel?.updateSongContent(songId!!, newContent)
-                                                                chordProContent = newContent
-                                                                baseSong = parser.parse(newContent)
-                                                                android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
-                                                            } catch (e: Exception) {
-                                                                android.util.Log.e("SUMMARY_DRAG", "❌ Save failed: ${e.message}")
+                                                            android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $elementsBefore: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                            android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $elementsBefore")
+
+                                                            // LOG: Show verse labels after reorder
+                                                            android.util.Log.d("SUMMARY_DRAG", "🏷️ LABELS AFTER REORDER:")
+                                                            newSections.forEachIndexed { i, s ->
+                                                                if (s.type == SectionType.VERSE) {
+                                                                    android.util.Log.d("SUMMARY_DRAG", "   [$i] VERSE id=${s.id.take(8)} label='${s.label}'")
+                                                                }
+                                                            }
+
+                                                            // Create reordered song from baseSong
+                                                            val reorderedSong = currentBaseSong.copy(sections = newSections)
+
+                                                            // Serialize
+                                                            val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                            val newContent = serializer.serialize(reorderedSong)
+
+                                                            // Update baseSong → remember() recalculates currentSong → Compose recomposes
+                                                            baseSong = reorderedSong
+                                                            android.util.Log.d("SUMMARY_DRAG", "🔄 baseSong updated → currentSong will recalculate → Compose recomposes")
+
+                                                            scope.launch {
+                                                                try {
+                                                                    viewModel?.updateSongContent(songId!!, newContent)
+                                                                    chordProContent = newContent
+
+                                                                    android.util.Log.d("SUMMARY_DRAG", "✅ Sections reordered from summary and saved")
+                                                                } catch (e: Exception) {
+                                                                    android.util.Log.e("SUMMARY_DRAG", "❌ Save failed: ${e.message}")
+                                                                }
                                                             }
                                                         }
                                                     }
@@ -1113,7 +1232,7 @@ fun PlayerScreen(
                                                         pendingSectionIndex = index
                                                     } else if (!isPlaying) {
                                                         // Not playing: instant jump (consistent with card click)
-                                                        val rawTarget = sectionPositions[index]?.toInt() ?: 0
+                                                        val rawTarget = sectionPositions[section.id]?.toInt() ?: 0
                                                         // Subtract offset (150px) so section appears near top but not at the very top
                                                         val clampedTarget = (rawTarget - 150).coerceAtLeast(0).coerceAtMost(scrollState.maxValue)
                                                         android.util.Log.d("AUTOSCROLL", "=== CLICK (not playing): label='$circleLabel', index=$index, raw=$rawTarget, target=$clampedTarget, maxValue=${scrollState.maxValue} ===")
@@ -1162,30 +1281,37 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 24.dp))
 
+                // verseNumbers map already created above (shared with summary circles)
                 // Section rendering loop
-                var verseCount = 0
                 currentSong.sections.forEachIndexed { index, section ->
-                    key(index) {
-                        // Count verses for numbering
-                        if (section.type == SectionType.VERSE) {
-                            verseCount++
-                        }
+                    key(section.id) {  // Use stable UUID for identity across reordering
 
                     // Determine section label and colors (sober QME style)
-                    // Phase 1: Use custom label if provided, otherwise use default
-                    val defaultLabel = when (section.type) {
-                        SectionType.VERSE -> "VERSE $verseCount"
-                        SectionType.CHORUS -> "CHORUS"
-                        SectionType.BRIDGE -> "BRIDGE"
-                        SectionType.INTRO -> "INTRO"
-                        SectionType.OUTRO -> "OUTRO"
-                        SectionType.ENDING -> "ENDING"
-                        SectionType.INTERLUDE -> "INTERLUDE"
-                        SectionType.INST -> "INST"
-                        SectionType.TAB -> "TAB"
+                    // CRITICAL: PRESERVE original labels when reordering!
+                    // User wants sections to KEEP their original identity (Verse 2 stays "Verse 2")
+                    val sectionLabel = when {
+                        // If section has a label (from file), ALWAYS use it - NEVER recalculate!
+                        section.label != null -> {
+                            android.util.Log.d("SECTION_LABEL", "Section ${section.id.take(8)} has label='${section.label}' → display='${section.label.uppercase()}'")
+                            section.label.uppercase()
+                        }
+                        // Only use verseNumbers for verses WITHOUT labels in file
+                        section.type == SectionType.VERSE -> {
+                            val num = verseNumbers[section.id] ?: 0
+                            android.util.Log.d("SECTION_LABEL", "Section ${section.id.take(8)} NO LABEL, using verseNumbers[$section.id.take(8))] = $num")
+                            "VERSE $num"
+                        }
+                        // Other section types: use type name
+                        section.type == SectionType.CHORUS -> "CHORUS"
+                        section.type == SectionType.BRIDGE -> "BRIDGE"
+                        section.type == SectionType.INTRO -> "INTRO"
+                        section.type == SectionType.OUTRO -> "OUTRO"
+                        section.type == SectionType.ENDING -> "ENDING"
+                        section.type == SectionType.INTERLUDE -> "INTERLUDE"
+                        section.type == SectionType.INST -> "INST"
+                        section.type == SectionType.TAB -> "TAB"
                         else -> section.type.name
                     }
-                    val sectionLabel = section.label ?: defaultLabel
 
                     // Section color (original color for each type)
                     val sectionColor = when (section.type) {
@@ -1224,7 +1350,7 @@ fun PlayerScreen(
 
                     // Circle identifier label (V1, C, B, I, O, EN, IN, INST, T)
                     val circleLabel = when (section.type) {
-                        SectionType.VERSE -> "V$verseCount"
+                        SectionType.VERSE -> "V${verseNumbers[section.id]}"
                         SectionType.CHORUS -> "C"
                         SectionType.BRIDGE -> "B"
                         SectionType.INTRO -> "I"
@@ -1248,27 +1374,40 @@ fun PlayerScreen(
 
                     // Container for section - Box to overlay header on card border
                     val isDragging = draggingIndex == index
-                    val isDropTarget = dropTargetIndex == index
+
+                    // SIMPLIFIED: Show clear drop indicator instead of animated spacing
+                    val shouldShowDropIndicator = draggingIndex != null && dropTargetIndex != null &&
+                        index == dropTargetIndex && draggingIndex != index
+
+                    // Drop indicator bar before this section
+                    if (shouldShowDropIndicator) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .background(
+                                    color = Color(0xFF43A047),
+                                    shape = RoundedCornerShape(2.dp)
+                                )
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
 
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
                             .onGloballyPositioned { coordinates ->
-                                sectionPositions[index] = coordinates.positionInParent().y
-                                sectionHeights[index] = coordinates.size.height.toFloat()
+                                sectionPositions[section.id] = coordinates.positionInParent().y
+                                sectionHeights[section.id] = coordinates.size.height.toFloat()
                             }
-                            .then(
-                                if (isDragging) {
-                                    Modifier.offset(y = with(LocalDensity.current) { dragOffset.toDp() })
-                                } else Modifier
-                            )
-                            .alpha(if (isDragging) 0.7f else if (draggingIndex != null && !isDropTarget) 0.5f else 1f)
-                            .scale(if (isDragging) 1.05f else 1f)
+                            // SIMPLIFIED: Don't offset card - keep it in place
+                            // Only show drop indicator bar at target position
+                            .alpha(if (isDragging) 0.9f else if (draggingIndex != null) 0.5f else 1f)
+                            .scale(if (isDragging) 1.02f else 1f)
                             .pointerInput(index) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = {
-                                        // Long press detected and drag started
                                         isPlaying = false // Pause auto-scroll
                                         draggingIndex = index
                                         dragOffset = 0f
@@ -1280,43 +1419,44 @@ fun PlayerScreen(
                                         if (draggingIndex == index) {
                                             dragOffset += dragAmount.y
 
-                                            // Use dragging section's center to find which section we're overlapping
-                                            val draggingHeight = sectionHeights[index] ?: 0f
-                                            val draggingCenterY = (sectionPositions[index] ?: 0f) + dragOffset + (draggingHeight / 2f)
-
-                                            // Auto-scroll detection: check if dragging near screen edges
-                                            val autoScrollZone = 150f // pixels from edge to trigger auto-scroll
-                                            val draggingScreenY = draggingCenterY - scrollState.value
-
+                                            // Auto-scroll when dragging near screen edges
+                                            val touchY = change.position.y
+                                            val autoScrollZone = 150f
                                             autoScrollDirection = when {
-                                                draggingScreenY < autoScrollZone && scrollState.value > 0 -> -1 // Near top, scroll up
-                                                draggingScreenY > screenHeightPx - autoScrollZone &&
-                                                    scrollState.value < scrollState.maxValue -> 1 // Near bottom, scroll down
-                                                else -> 0 // No auto-scroll
+                                                touchY < autoScrollZone && scrollState.value > 0 -> -1 // Near top
+                                                touchY > screenHeightPx - autoScrollZone && scrollState.value < scrollState.maxValue -> 1 // Near bottom
+                                                else -> 0
                                             }
 
-                                            // Find which section the dragging center is closest to
-                                            val sortedIndices = sectionPositions.keys.sorted()
-                                            var targetIndex = index
+                                            // Calculate position change using REAL section heights from map
+                                            // Much more accurate than fixed 400px estimate
+                                            val totalSections = currentSong.sections.size
 
-                                            // Find the section whose center is closest to dragging center
-                                            var minDistance = Float.MAX_VALUE
-                                            for (i in sortedIndices) {
-                                                val secTop = sectionPositions[i] ?: continue
-                                                val secHeight = sectionHeights[i] ?: 0f
-                                                val secCenter = secTop + (secHeight / 2f)
+                                            // Get ACTUAL height of dragged section (or use 300px default if not measured yet)
+                                            val draggedHeight = sectionHeights[section.id] ?: 300f
 
-                                                val dist = kotlin.math.abs(draggingCenterY - secCenter)
-                                                if (dist < minDistance) {
-                                                    minDistance = dist
-                                                    targetIndex = i
-                                                }
+                                            // Threshold is 40% of section height (more intuitive than fixed 200px)
+                                            // Small sections = small threshold, large sections = large threshold
+                                            val threshold = draggedHeight * 0.4f
+
+                                            // Calculate how many sections we've moved past
+                                            // Uses dragged section's own height as reference
+                                            val positionChange = if (dragOffset > threshold) {
+                                                // Moving down: each draggedHeight worth of movement = 1 position
+                                                ((dragOffset - threshold) / draggedHeight).toInt() + 1
+                                            } else if (dragOffset < -threshold) {
+                                                // Moving up: each draggedHeight worth of movement = 1 position
+                                                ((dragOffset + threshold) / draggedHeight).toInt() - 1
+                                            } else {
+                                                0
                                             }
 
-                                            if (dropTargetIndex != targetIndex) {
-                                                android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $targetIndex (offset=${dragOffset.toInt()}px)")
+                                            val newTarget = (index + positionChange).coerceIn(0, totalSections - 1)
+
+                                            if (dropTargetIndex != newTarget) {
+                                                android.util.Log.d("DRAG_DROP", "🎯 Target: $index → $newTarget (offset=${dragOffset.toInt()}px)")
                                             }
-                                            dropTargetIndex = targetIndex
+                                            dropTargetIndex = newTarget
                                         }
                                     },
                                     onDragEnd = {
@@ -1325,37 +1465,74 @@ fun PlayerScreen(
                                             val toIndex = dropTargetIndex ?: index
 
                                             if (index != toIndex) {
-                                                val oldOrder = currentSong.sections.joinToString(",") { it.type.name.take(2) }
-                                                android.util.Log.d("DRAG_DROP", "📍 DROP: index=$index → toIndex=$toIndex | Before: [$oldOrder]")
+                                                android.util.Log.d("DRAG_DROP", "📍 DROP: from=$index → to=$toIndex")
 
-                                                // Reorder sections
-                                                val newSections = currentSong.sections.toMutableList()
-                                                val movedSection = newSections.removeAt(index)
+                                                // CRITICAL: Always reorder baseSong (untransposed), not currentSong
+                                                // If we reorder currentSong when transposition is active, we save the TRANSPOSED version!
+                                                // Also, Compose won't detect change because we're not updating baseSong
+                                                // Capture baseSong in local variable for smart cast
+                                                val currentBaseSong = baseSong
+                                                if (currentBaseSong == null) {
+                                                    android.util.Log.e("DRAG_DROP", "❌ baseSong is null, cannot reorder")
+                                                } else {
+                                                    val newSections = currentBaseSong.sections.toMutableList()
 
-                                                // Adjust target: after removeAt, indices shift
-                                                // If moving down (index < toIndex), decrement toIndex
-                                                // If moving up (index > toIndex), toIndex stays same
-                                                val finalIndex = if (index < toIndex) toIndex - 1 else toIndex
-                                                newSections.add(finalIndex, movedSection)
+                                                    // LOG: Original order (with first words to distinguish sections)
+                                                    val sectionLabel = { s: Section ->
+                                                        val preview = s.lines.firstOrNull()?.parts?.joinToString("") {
+                                                            when (it) {
+                                                                is LinePart.Text -> it.text
+                                                                is LinePart.ChordedText -> it.text
+                                                            }
+                                                        }?.take(15) ?: ""
+                                                        "${s.type}(${preview}...)"
+                                                    }
+                                                    android.util.Log.d("DRAG_DROP", "BEFORE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                val newOrder = newSections.joinToString(",") { it.type.name.take(2) }
-                                                android.util.Log.d("DRAG_DROP", "✅ DONE: adjusted to=$finalIndex | After: [$newOrder]")
+                                                    val movedSection = newSections.removeAt(index)
+                                                    android.util.Log.d("DRAG_DROP", "REMOVED ${sectionLabel(movedSection)} from $index")
+                                                    android.util.Log.d("DRAG_DROP", "AFTER REMOVE: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
 
-                                                // Create reordered song
-                                                val reorderedSong = currentSong.copy(sections = newSections)
+                                                    // toIndex is already the correct insert position (number of sections before)
+                                                    // After removeAt, we insert at toIndex directly
+                                                    android.util.Log.d("DRAG_DROP", "INSERT at $toIndex")
+                                                    newSections.add(toIndex, movedSection)
 
-                                                // Serialize and save
-                                                val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
-                                                val newContent = serializer.serialize(reorderedSong)
+                                                    android.util.Log.d("DRAG_DROP", "AFTER ADD at $toIndex: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
+                                                    android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $toIndex")
 
-                                                scope.launch {
-                                                    try {
-                                                        viewModel?.updateSongContent(songId!!, newContent)
-                                                        chordProContent = newContent
-                                                        baseSong = parser.parse(newContent)
-                                                        android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
-                                                    } catch (e: Exception) {
-                                                        android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
+                                                    // LOG: Show verse labels after reorder
+                                                    android.util.Log.d("DRAG_DROP", "🏷️ LABELS AFTER REORDER:")
+                                                    newSections.forEachIndexed { i, s ->
+                                                        if (s.type == SectionType.VERSE) {
+                                                            android.util.Log.d("DRAG_DROP", "   [$i] VERSE id=${s.id.take(8)} label='${s.label}'")
+                                                        }
+                                                    }
+
+                                                    // Create reordered song from baseSong (not currentSong!)
+                                                    val reorderedSong = currentBaseSong.copy(sections = newSections)
+
+                                                    // Serialize
+                                                    val serializer = com.humbertofneto.teleprompter.serializer.ChordProSerializer()
+                                                    val newContent = serializer.serialize(reorderedSong)
+
+                                                    // Update baseSong - remember(baseSong, transposeSemitones) will recalculate currentSong
+                                                    // This triggers recomposition with correct order
+                                                    baseSong = reorderedSong
+                                                    android.util.Log.d("DRAG_DROP", "🔄 baseSong updated → currentSong will recalculate → Compose recomposes")
+
+                                                    android.util.Log.d("DRAG_DROP", "💾 Saving reordered content...")
+
+                                                    // Save asynchronously
+                                                    scope.launch {
+                                                        try {
+                                                            viewModel?.updateSongContent(songId!!, newContent)
+                                                            chordProContent = newContent
+
+                                                            android.util.Log.d("DRAG_DROP", "✅ Sections reordered and saved")
+                                                        } catch (e: Exception) {
+                                                            android.util.Log.e("DRAG_DROP", "❌ Save failed: ${e.message}")
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1382,7 +1559,7 @@ fun PlayerScreen(
                                         // Simple tap - navigate to section (only if not dragging)
                                         if (draggingIndex == null) {
                                             scope.launch {
-                                                val targetPosition = sectionPositions[index] ?: 0f
+                                                val targetPosition = sectionPositions[section.id] ?: 0f
                                                 val jumpTarget = (targetPosition - 150).coerceAtLeast(0f).toInt()
                                                 scrollState.scrollTo(jumpTarget)
                                             }
@@ -1443,16 +1620,7 @@ fun PlayerScreen(
                         }
                     }
 
-                        // Placeholder indicator (shows where section will drop)
-                        if (isDropTarget && draggingIndex != null && draggingIndex != index) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .background(Color(0xFF43A047))
-                                    .align(Alignment.TopCenter)
-                            )
-                        }
+                        // Drop indicator removed - now using animated spacing above
 
                         // Header row overlay - ON THE BORDERLINE
                         Row(
