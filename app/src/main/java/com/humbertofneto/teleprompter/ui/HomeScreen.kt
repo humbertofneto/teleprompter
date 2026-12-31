@@ -74,8 +74,8 @@ fun HomeScreen(
         ) {
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val isSmallScreen = maxWidth < 400.dp
-            val isVerySmallScreen = maxWidth < 360.dp
+            val isSmallScreen = this.maxWidth < 400.dp
+            val isVerySmallScreen = this.maxWidth < 360.dp
             val padding = if (isLandscape) 8.dp else if (isSmallScreen) 16.dp else 24.dp
             val titleSize = if (isLandscape) 16.sp else if (isSmallScreen) 20.sp else 24.sp
             val subtitleSize = if (isLandscape) 11.sp else if (isVerySmallScreen) 11.sp else if (isSmallScreen) 12.sp else 14.sp
