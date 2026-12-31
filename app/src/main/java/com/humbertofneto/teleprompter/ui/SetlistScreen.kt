@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -346,15 +348,16 @@ fun PlaylistItem(
                 }
             }
 
-            // Delete button
+            // Delete button (trash icon - outlined)
             IconButton(
                 onClick = onDelete,
                 modifier = Modifier.size(iconSize)
             ) {
-                Text(
-                    text = "✕",
-                    fontSize = iconFontSize,
-                    color = Color(0xFFE57373)
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = "Delete playlist",
+                    tint = Color(0xFFE57373),
+                    modifier = Modifier.fillMaxSize(0.7f)
                 )
             }
         }
