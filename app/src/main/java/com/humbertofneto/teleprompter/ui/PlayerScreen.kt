@@ -438,26 +438,31 @@ fun PlayerScreen(
     // CRITICAL: Build verse numbers map ONCE based on ORIGINAL order from database
     // NEVER recalculate after reordering! This preserves verse identity.
     // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
-    // Use LaunchedEffect to ensure calculation happens ONCE per songId change
     val verseNumbersState = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val lastProcessedSongId = remember { mutableStateOf<Int?>(null) }
 
-    // Calculate ONLY when songId changes (new song), NOT when baseSong changes (reorder)
-    LaunchedEffect(songId) {
-        val song = baseSong  // Capture in local variable for smart cast
-        if (song != null) {
+    // Calculate when songId changes OR when baseSong loads (from null to non-null)
+    // But NOT when baseSong changes due to reordering (songId stays same)
+    LaunchedEffect(songId, baseSong) {
+        // Only recalculate if this is a new songId we haven't processed yet
+        val shouldRecalculate = songId != lastProcessedSongId.value && baseSong != null
+
+        if (shouldRecalculate) {
             val map = mutableMapOf<String, Int>()
             var counter = 0
-            song.sections.forEach { section ->
+            baseSong.sections.forEach { section ->
                 if (section.type == SectionType.VERSE) {
                     counter++
                     map[section.id] = counter
                 }
             }
             verseNumbersState.value = map
+            lastProcessedSongId.value = songId
             android.util.Log.d("VERSE_NUMBERS", "🔢 Calculated verse numbers for songId=$songId: $map")
+        } else if (baseSong == null) {
+            android.util.Log.d("VERSE_NUMBERS", "⏳ Waiting for baseSong to load for songId=$songId")
         } else {
-            verseNumbersState.value = emptyMap()
-            android.util.Log.d("VERSE_NUMBERS", "⚠️ baseSong is null for songId=$songId")
+            android.util.Log.d("VERSE_NUMBERS", "⏭️ Skipping recalc - already processed songId=$songId")
         }
     }
 
