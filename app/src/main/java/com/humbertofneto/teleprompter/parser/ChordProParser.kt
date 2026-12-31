@@ -182,11 +182,14 @@ class ChordProParser {
 
                 if (label != null && hasNumber) {
                     // Label has number ("Verse 1", "Verse 2") - preserve it!
+                    android.util.Log.d("PARSER", "✅ VERSE has label with number: '${label}' → preserved, id=${section.id.take(8)}")
                     section
                 } else {
                     // No label OR label without number ("Verse") - assign number
                     verseCounter++
-                    section.copy(label = "Verse $verseCounter")
+                    val newLabel = "Verse $verseCounter"
+                    android.util.Log.d("PARSER", "🏷️ VERSE had label='${label}' (no number) → assigned '${newLabel}', id=${section.id.take(8)}")
+                    section.copy(label = newLabel)
                 }
             } else {
                 section

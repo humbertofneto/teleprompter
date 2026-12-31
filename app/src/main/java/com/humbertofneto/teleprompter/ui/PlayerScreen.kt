@@ -435,24 +435,29 @@ fun PlayerScreen(
         else transposeEngine.transposeSong(song, transposeSemitones)
     }
 
-    // CRITICAL: Build verse numbers map based on ORIGINAL order from database
-    // Use remember(songId, baseSong) so it recalculates when song changes,
-    // but NOT when only the order changes (reordering preserves baseSong reference)
+    // CRITICAL: Build verse numbers map ONCE based on ORIGINAL order from database
+    // NEVER recalculate after reordering! This preserves verse identity.
     // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
-    val verseNumbers = remember(songId, baseSong) {
+    // Use separate state to track the songId that we calculated for
+    val verseNumbersState = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val lastCalculatedSongId = remember { mutableStateOf<Int?>(null) }
+
+    // Calculate ONLY when songId changes (new song), NOT when baseSong changes (reorder)
+    if (songId != lastCalculatedSongId.value && baseSong != null) {
         val map = mutableMapOf<String, Int>()
-        val song = baseSong  // Capture in local variable for smart cast
-        if (song != null) {
-            var counter = 0
-            song.sections.forEach { section ->
-                if (section.type == SectionType.VERSE) {
-                    counter++
-                    map[section.id] = counter
-                }
+        var counter = 0
+        baseSong.sections.forEach { section ->
+            if (section.type == SectionType.VERSE) {
+                counter++
+                map[section.id] = counter
             }
         }
-        map
+        verseNumbersState.value = map
+        lastCalculatedSongId.value = songId
+        android.util.Log.d("VERSE_NUMBERS", "🔢 Calculated verse numbers for songId=$songId: $map")
     }
+
+    val verseNumbers = verseNumbersState.value
 
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
@@ -1148,6 +1153,14 @@ fun PlayerScreen(
                                                             android.util.Log.d("SUMMARY_DRAG", "AFTER ADD at $elementsBefore: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
                                                             android.util.Log.d("SUMMARY_DRAG", "✅ DONE: moved to position $elementsBefore")
 
+                                                            // LOG: Show verse labels after reorder
+                                                            android.util.Log.d("SUMMARY_DRAG", "🏷️ LABELS AFTER REORDER:")
+                                                            newSections.forEachIndexed { i, s ->
+                                                                if (s.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                                                                    android.util.Log.d("SUMMARY_DRAG", "   [$i] VERSE id=${s.id.take(8)} label='${s.label}'")
+                                                                }
+                                                            }
+
                                                             // Create reordered song from baseSong
                                                             val reorderedSong = currentBaseSong.copy(sections = newSections)
 
@@ -1256,9 +1269,16 @@ fun PlayerScreen(
                     // User wants sections to KEEP their original identity (Verse 2 stays "Verse 2")
                     val sectionLabel = when {
                         // If section has a label (from file), ALWAYS use it - NEVER recalculate!
-                        section.label != null -> section.label.uppercase()
+                        section.label != null -> {
+                            android.util.Log.d("SECTION_LABEL", "Section ${section.id.take(8)} has label='${section.label}' → display='${section.label.uppercase()}'")
+                            section.label.uppercase()
+                        }
                         // Only use verseNumbers for verses WITHOUT labels in file
-                        section.type == SectionType.VERSE -> "VERSE ${verseNumbers[section.id]}"
+                        section.type == SectionType.VERSE -> {
+                            val num = verseNumbers[section.id] ?: 0
+                            android.util.Log.d("SECTION_LABEL", "Section ${section.id.take(8)} NO LABEL, using verseNumbers[$section.id.take(8))] = $num")
+                            "VERSE $num"
+                        }
                         // Other section types: use type name
                         section.type == SectionType.CHORUS -> "CHORUS"
                         section.type == SectionType.BRIDGE -> "BRIDGE"
@@ -1458,6 +1478,14 @@ fun PlayerScreen(
 
                                                     android.util.Log.d("DRAG_DROP", "AFTER ADD at $toIndex: ${newSections.mapIndexed { i, s -> "$i:${sectionLabel(s)}" }.joinToString(", ")}")
                                                     android.util.Log.d("DRAG_DROP", "✅ DONE: moved to position $toIndex")
+
+                                                    // LOG: Show verse labels after reorder
+                                                    android.util.Log.d("DRAG_DROP", "🏷️ LABELS AFTER REORDER:")
+                                                    newSections.forEachIndexed { i, s ->
+                                                        if (s.type == com.humbertofneto.teleprompter.model.SectionType.VERSE) {
+                                                            android.util.Log.d("DRAG_DROP", "   [$i] VERSE id=${s.id.take(8)} label='${s.label}'")
+                                                        }
+                                                    }
 
                                                     // Create reordered song from baseSong (not currentSong!)
                                                     val reorderedSong = currentBaseSong.copy(sections = newSections)
