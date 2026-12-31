@@ -434,20 +434,27 @@ fun PlayerScreen(
         else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
     }
 
-    // CRITICAL: Build verse numbers map at TOP LEVEL, right after currentSong
-    // This ensures SINGLE source of truth for BOTH summary circles AND cards
-    // Must be at same composition level as currentSong to avoid desynchronization
-    val verseNumbers = remember(currentSong) {
-        val map = mutableMapOf<String, Int>()
-        var counter = 0
-        currentSong?.sections?.forEach { section ->
-            if (section.type == SectionType.VERSE) {
-                counter++
-                map[section.id] = counter
+    // CRITICAL: Build verse numbers map ONCE based on ORIGINAL order from database
+    // NEVER recalculate after reordering! This preserves verse identity.
+    // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
+    val initialVerseNumbers = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+
+    // Calculate verse numbers ONLY when song changes (songId), NOT when reordering (baseSong)
+    LaunchedEffect(songId) {
+        if (baseSong != null) {
+            val map = mutableMapOf<String, Int>()
+            var counter = 0
+            baseSong.sections.forEach { section ->
+                if (section.type == SectionType.VERSE) {
+                    counter++
+                    map[section.id] = counter
+                }
             }
+            initialVerseNumbers.value = map
         }
-        map
     }
+
+    val verseNumbers = initialVerseNumbers.value
 
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
