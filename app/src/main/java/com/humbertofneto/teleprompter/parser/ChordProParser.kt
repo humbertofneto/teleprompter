@@ -213,7 +213,7 @@ class ChordProParser {
                     verseCounter++
                     val newLabel = "Verse $verseCounter"
                     android.util.Log.d("PARSER", "🏷️ VERSE had label='${label}' (no number) → assigned '${newLabel}', id=${section.id.take(8)}")
-                    section.copy(label = newLabel)
+                    section.copy(label = newLabel, id = section.id) // CRITICAL: Preserve UUID!
                 }
             } else {
                 section
