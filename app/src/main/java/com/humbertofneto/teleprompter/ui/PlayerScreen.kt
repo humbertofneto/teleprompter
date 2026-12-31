@@ -444,13 +444,16 @@ fun PlayerScreen(
     // Calculate when songId changes OR when baseSong loads (from null to non-null)
     // But NOT when baseSong changes due to reordering (songId stays same)
     LaunchedEffect(songId, baseSong) {
+        // Capture baseSong in local variable for smart cast
+        val currentSong = baseSong
+
         // Only recalculate if this is a new songId we haven't processed yet
-        val shouldRecalculate = songId != lastProcessedSongId.value && baseSong != null
+        val shouldRecalculate = songId != lastProcessedSongId.value && currentSong != null
 
         if (shouldRecalculate) {
             val map = mutableMapOf<String, Int>()
             var counter = 0
-            baseSong.sections.forEach { section ->
+            currentSong.sections.forEach { section ->
                 if (section.type == SectionType.VERSE) {
                     counter++
                     map[section.id] = counter
@@ -459,7 +462,7 @@ fun PlayerScreen(
             verseNumbersState.value = map
             lastProcessedSongId.value = songId
             android.util.Log.d("VERSE_NUMBERS", "🔢 Calculated verse numbers for songId=$songId: $map")
-        } else if (baseSong == null) {
+        } else if (currentSong == null) {
             android.util.Log.d("VERSE_NUMBERS", "⏳ Waiting for baseSong to load for songId=$songId")
         } else {
             android.util.Log.d("VERSE_NUMBERS", "⏭️ Skipping recalc - already processed songId=$songId")
