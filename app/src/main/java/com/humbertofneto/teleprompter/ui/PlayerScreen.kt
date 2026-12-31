@@ -441,10 +441,11 @@ fun PlayerScreen(
 
     // Calculate verse numbers ONLY when song changes (songId), NOT when reordering (baseSong)
     LaunchedEffect(songId) {
-        if (baseSong != null) {
+        val song = baseSong  // Capture in local variable for smart cast
+        if (song != null) {
             val map = mutableMapOf<String, Int>()
             var counter = 0
-            baseSong.sections.forEach { section ->
+            song.sections.forEach { section ->
                 if (section.type == SectionType.VERSE) {
                     counter++
                     map[section.id] = counter
