@@ -497,6 +497,11 @@ fun PlayerScreen(
     LaunchedEffect(transposeSemitones) {
         if (songId != null && viewModel != null && dbSong != null) {
             viewModel.updateTranspose(songId, transposeSemitones)
+            // Also update the displayed key in the database (for lists)
+            // currentSong has the transposed key calculated by TransposeEngine
+            currentSong?.key?.let { transposedKey ->
+                viewModel.updateKey(songId, transposedKey)
+            }
         }
     }
 
