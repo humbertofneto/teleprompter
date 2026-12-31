@@ -429,9 +429,10 @@ fun PlayerScreen(
     }
 
     val currentSong = remember(baseSong, transposeSemitones) {
-        if (baseSong == null) null
-        else if (transposeSemitones == 0) baseSong
-        else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
+        val song = baseSong  // Capture in local variable for smart cast
+        if (song == null) null
+        else if (transposeSemitones == 0) song
+        else transposeEngine.transposeSong(song, transposeSemitones)
     }
 
     // CRITICAL: Build verse numbers map based on ORIGINAL order from database
@@ -440,9 +441,10 @@ fun PlayerScreen(
     // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
     val verseNumbers = remember(songId, baseSong) {
         val map = mutableMapOf<String, Int>()
-        if (baseSong != null) {
+        val song = baseSong  // Capture in local variable for smart cast
+        if (song != null) {
             var counter = 0
-            baseSong.sections.forEach { section ->
+            song.sections.forEach { section ->
                 if (section.type == SectionType.VERSE) {
                     counter++
                     map[section.id] = counter
