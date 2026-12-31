@@ -62,6 +62,10 @@ class ChordProSerializer {
                 builder.append("\n") // Blank line between sections
             }
 
+            // CRITICAL: Save section UUID for stable identity across saves/loads
+            // This allows verse numbers to remain consistent even after reordering
+            builder.append("# section_id: ${section.id}\n")
+
             // Start of section directive
             val sectionDirective = getSectionStartDirective(section)
             builder.append(sectionDirective)
