@@ -439,18 +439,20 @@ fun PlayerScreen(
     // NEVER recalculate after reordering! This preserves verse identity.
     // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
     val verseNumbersState = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-    val lastProcessedSongId = remember { mutableStateOf<Int?>(null) }
+    val lastProcessedSongIdentifier = remember { mutableStateOf<String?>(null) }
 
-    // Calculate when songId changes OR when baseSong loads (from null to non-null)
-    // But NOT when baseSong changes due to reordering (songId stays same)
-    LaunchedEffect(songId, baseSong) {
-        // Capture baseSong in local variable for smart cast
+    // Use first section's ID as unique identifier for the song content
+    // This ensures we only recalculate when the ACTUAL song content changes
+    val songContentIdentifier = baseSong?.sections?.firstOrNull()?.id
+
+    // Calculate ONLY when the song content actually changes (not just songId)
+    // This prevents calculating with wrong baseSong when songId changes before baseSong loads
+    LaunchedEffect(songContentIdentifier) {
         val currentSong = baseSong
 
-        // Only recalculate if this is a new songId we haven't processed yet
-        val shouldRecalculate = songId != lastProcessedSongId.value && currentSong != null
+        if (currentSong != null && songContentIdentifier != null &&
+            songContentIdentifier != lastProcessedSongIdentifier.value) {
 
-        if (shouldRecalculate) {
             val map = mutableMapOf<String, Int>()
             var counter = 0
             currentSong.sections.forEach { section ->
@@ -460,12 +462,12 @@ fun PlayerScreen(
                 }
             }
             verseNumbersState.value = map
-            lastProcessedSongId.value = songId
-            android.util.Log.d("VERSE_NUMBERS", "🔢 Calculated verse numbers for songId=$songId: $map")
+            lastProcessedSongIdentifier.value = songContentIdentifier
+            android.util.Log.d("VERSE_NUMBERS", "🔢 Calculated verse numbers for songId=$songId, identifier=${songContentIdentifier.take(8)}: $map")
         } else if (currentSong == null) {
             android.util.Log.d("VERSE_NUMBERS", "⏳ Waiting for baseSong to load for songId=$songId")
-        } else {
-            android.util.Log.d("VERSE_NUMBERS", "⏭️ Skipping recalc - already processed songId=$songId")
+        } else if (songContentIdentifier == lastProcessedSongIdentifier.value) {
+            android.util.Log.d("VERSE_NUMBERS", "⏭️ Skipping recalc - already processed identifier=${songContentIdentifier?.take(8)}")
         }
     }
 
