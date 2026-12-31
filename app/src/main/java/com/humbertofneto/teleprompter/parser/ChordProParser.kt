@@ -170,19 +170,25 @@ class ChordProParser {
             sections.add(Section(currentSectionType, currentSectionLines.toList(), currentSectionLabel))
         }
 
-        // CRITICAL: Assign permanent labels to verses WITHOUT labels
+        // CRITICAL: Assign permanent labels to verses
         // This preserves verse identity through reordering!
         // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
+        // Handle: null, "Verse" (no number), "Verse 1" (with number)
         var verseCounter = 0
         val sectionsWithLabels = sections.map { section ->
-            if (section.type == SectionType.VERSE && section.label == null) {
-                verseCounter++
-                section.copy(label = "Verse $verseCounter")
-            } else {
-                if (section.type == SectionType.VERSE) {
-                    // Verse with existing label - still count it for numbering sequence
+            if (section.type == SectionType.VERSE) {
+                val label = section.label
+                val hasNumber = label?.contains(Regex("\\d+")) == true
+
+                if (label != null && hasNumber) {
+                    // Label has number ("Verse 1", "Verse 2") - preserve it!
+                    section
+                } else {
+                    // No label OR label without number ("Verse") - assign number
                     verseCounter++
+                    section.copy(label = "Verse $verseCounter")
                 }
+            } else {
                 section
             }
         }

@@ -434,28 +434,23 @@ fun PlayerScreen(
         else transposeEngine.transposeSong(baseSong!!, transposeSemitones)
     }
 
-    // CRITICAL: Build verse numbers map ONCE based on ORIGINAL order from database
-    // NEVER recalculate after reordering! This preserves verse identity.
+    // CRITICAL: Build verse numbers map based on ORIGINAL order from database
+    // Use remember(songId, baseSong) so it recalculates when song changes,
+    // but NOT when only the order changes (reordering preserves baseSong reference)
     // User wants "Verse 2" to stay "Verse 2" when moved above "Verse 1"
-    val initialVerseNumbers = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-
-    // Calculate verse numbers ONLY when song changes (songId), NOT when reordering (baseSong)
-    LaunchedEffect(songId) {
-        val song = baseSong  // Capture in local variable for smart cast
-        if (song != null) {
-            val map = mutableMapOf<String, Int>()
+    val verseNumbers = remember(songId, baseSong) {
+        val map = mutableMapOf<String, Int>()
+        if (baseSong != null) {
             var counter = 0
-            song.sections.forEach { section ->
+            baseSong.sections.forEach { section ->
                 if (section.type == SectionType.VERSE) {
                     counter++
                     map[section.id] = counter
                 }
             }
-            initialVerseNumbers.value = map
         }
+        map
     }
-
-    val verseNumbers = initialVerseNumbers.value
 
     // Reset scroll position when transpose changes (content layout changes)
     LaunchedEffect(transposeSemitones) {
@@ -818,7 +813,7 @@ fun PlayerScreen(
                         return when {
                             // ALL verse labels (including "Verse 1", "Verse 2") - extract number
                             lower.contains("verse") -> {
-                                val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: "?"
+                                val num = customLabel.filter { it.isDigit() }.takeIf { it.isNotEmpty() } ?: verseNumber.toString()
                                 "V$num"
                             }
                             lower.contains("pre") && lower.contains("chorus") -> "PC"
@@ -960,7 +955,10 @@ fun PlayerScreen(
                                 }
 
                                 // Get verse number from SHARED map (same as cards)
-                                val verseNum = verseNumbers[section.id] ?: 0
+                                // If not in map, extract from label, or use 0 as last resort
+                                val verseNum = verseNumbers[section.id] ?: run {
+                                    section.label?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+                                }
 
                                 // Circle label - use intelligent abbreviation from custom labels
                                 val circleLabel = abbreviateLabel(section, verseNum)
